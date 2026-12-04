@@ -19,6 +19,7 @@ Models split text into different tokens, so they are compared on words, which ev
 - **A word** is a word by the Unicode standard's rules ([UAX #29](https://unicode.org/reports/tr29/#Word_Boundaries)) that holds a letter or a digit: `don't`, `3.14`, `snake_case` and `example.com` are one word each.
 - **The whitespace before a word belongs to it.** Almost every tokenizer does the same (` the` is one token), so a word's edges are token edges.
 - **Punctuation and symbols belong to no word.** Models are scored on them, but never asked about them. Words hold 89% of the panel's loss on November 2026's documents.
+- **Size:** November 2026's 3.6 million words average 4.8 bytes, and 99% are 13 bytes or shorter.
 - **Chinese and Japanese:** each Chinese character or hiragana is a word, and a run of katakana is one word. The standard has no dictionary, so these aren't a reader's words.
 - **A model's loss on a word** is the loss of the word's tokens, in nats. A token that straddles two words is split between them by bytes. That is rare: on one document, 98.8% to 99.9% of words had token edges at both ends under four tokenizers, and their loss matched the tokens' sum exactly.
 - **The panel** is the 62 open models whose tokenizer is a `tokenizer.json`, which loads without running code from the model's repo. Kimi Linear and Nanbeige ship other formats and wait for a run on Modal.
@@ -84,7 +85,7 @@ Answer with the candidates' numbers, in order.
    - **A word some model bet on** (gave more than an even chance, which the saved scores can tell) picks words a better model would know. In the first biomedical paper: `RP` after `RE+,`, `mutation` after "no constitutional deleterious", `sterile` after "6 g of". 64% of all words have a bettor, and every document has ten. The ten average 7 to 14 bits, and half have one or two bettors of 62.
    - With a bet, the real word is itself an open model's guess, so nothing about it gives it away among the candidates.
    - The bet-on words follow model quality: the open models' loss on them ranks the models as their benchmark score does (Spearman 0.91, though the same models chose the words). The best open models bet on 20% to 28% of them, the weakest on under 1%.
-   - Not known: whether the frontier models find them too easy. Some repeat a name from earlier in the document. A pilot answers it.
+   - Not known: whether the frontier models find them too easy. A third of them repeat a word from earlier in the document. A pilot answers it.
 2. **The order among the guesses.** Three ways, the first two free once the guesses exist:
    - by how well the models that made a guess did on the real word, as the earlier plan had it
    - by how many models made it
