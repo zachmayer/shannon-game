@@ -1,0 +1,188 @@
+"""What each lab's API is sent, read from Pydantic AI's requests on a transport that answers from memory.
+"The least reasoning a model allows" is Pydantic AI's mapping, so an upgrade that moves it fails here."""
+
+import asyncio
+import json
+from typing import Any
+
+import httpx2
+import pytest
+from pydantic_ai import models
+from pydantic_ai.models import Model, create_async_httpx2_client
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.google import GoogleModel
+from pydantic_ai.models.openai import OpenAIResponsesModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
+from pydantic_ai.providers.google import GoogleProvider
+from pydantic_ai.providers.openai import OpenAIProvider
+
+from shannon_game import answers
+from shannon_game.questions import GUESS, RANDOM, REAL, Candidate, Question
+
+RANKING = {"ranking": [2, 1, 3]}
+ANTHROPIC = {
+    "id": "msg_1",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude",
+    "content": [{"type": "tool_use", "id": "toolu_1", "name": "final_result", "input": RANKING}],
+    "stop_reason": "tool_use",
+    "stop_sequence": None,
+    "usage": {
+        "input_tokens": 100,
+        "output_tokens": 300,
+        "cache_creation_input_tokens": 400,
+        "cache_read_input_tokens": 1500,
+    },
+}
+OPENAI = {
+    "id": "resp_1",
+    "object": "response",
+    "created_at": 1796400000,
+    "model": "gpt",
+    "status": "completed",
+    "output": [
+        {
+            "type": "function_call",
+            "id": "fc_1",
+            "call_id": "call_1",
+            "name": "final_result",
+            "arguments": json.dumps(RANKING),
+            "status": "completed",
+        }
+    ],
+    "parallel_tool_calls": True,
+    "tool_choice": "auto",
+    "tools": [],
+    "usage": {
+        "input_tokens": 2000,
+        "input_tokens_details": {"cached_tokens": 1500},
+        "output_tokens": 300,
+        "output_tokens_details": {"reasoning_tokens": 256},
+        "total_tokens": 2300,
+    },
+}
+GOOGLE = {
+    "candidates": [
+        {
+            "content": {
+                "role": "model",
+                "parts": [{"functionCall": {"name": "final_result", "args": RANKING}}],
+            },
+            "finishReason": "STOP",
+            "index": 0,
+        }
+    ],
+    "usageMetadata": {
+        "promptTokenCount": 2000,
+        "cachedContentTokenCount": 1500,
+        "candidatesTokenCount": 44,
+        "thoughtsTokenCount": 256,
+        "totalTokenCount": 2300,
+    },
+    "modelVersion": "gemini",
+    "responseId": "r",
+}
+TEXT = "# T\nhi there you"
+QUESTION = Question(
+    "web_a",
+    12,
+    [
+        Candidate("you", GUESS, 1, "good", 0.8),
+        Candidate("there", REAL, 0, "", 0.0),
+        Candidate("T", RANDOM, 0, "", 0.0),
+    ],
+)
+
+
+@pytest.fixture(autouse=True)
+def _requests_reach_only_the_stand_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests send real requests, to a transport that answers from memory, at a made-up host."""
+    monkeypatch.setattr(models, "ALLOW_MODEL_REQUESTS", True)
+
+
+class Lab:
+    """A stand-in for a lab's API: it keeps each request's body and answers with a fixed reply."""
+
+    def __init__(self, reply: dict[str, Any]) -> None:
+        self.reply = reply
+        self.bodies: list[dict[str, Any]] = []
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        self.bodies.append(json.loads(request.content))
+        return httpx2.Response(200, json=self.reply)
+
+    def client(self) -> httpx2.AsyncClient:
+        return create_async_httpx2_client(transport=httpx2.MockTransport(self))
+
+
+def asked(model: Model, lab: Lab, *, cache_point: bool) -> tuple[dict[str, Any], Any]:
+    """The body of the one request the model's lab received for QUESTION, and the usage reported back."""
+    content = answers.prompt(TEXT, QUESTION, [6], cache_point=cache_point)
+    ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, 3))
+    assert (ranking, error) == ([2, 1, 3], "")
+    (body,) = lab.bodies
+    return body, usage
+
+
+@pytest.mark.parametrize(
+    ("name", "thinking", "effort"),
+    [
+        ("claude-fable-5-1", {"type": "adaptive"}, "low"),  # can't stop thinking: its least effort
+        ("claude-opus-5-5", {"type": "adaptive"}, "low"),
+        ("claude-sonnet-5-5", {"type": "between_tools"}, None),  # no thinking before an answer
+        ("claude-haiku-5-5", {"type": "disabled"}, None),
+    ],
+)
+def test_claude_reasons_as_little_as_it_allows_and_caches_the_text(
+    name: str, thinking: dict[str, str], effort: str | None
+) -> None:
+    lab = Lab(ANTHROPIC)
+    provider = AnthropicProvider(
+        api_key="none", base_url="http://anthropic.invalid", http_client=lab.client()
+    )
+    body, usage = asked(AnthropicModel(name, provider=provider), lab, cache_point=True)
+    assert body["thinking"] == thinking
+    assert body.get("output_config", {}).get("effort") == effort
+    assert body["max_tokens"] == answers.MAX_TOKENS
+    first, second, ask = body["messages"][0]["content"]
+    assert (first["text"], second["text"]) == ("<document>\n# T\nhi", " there")
+    assert "cache_control" not in first  # one mark, on the text's last piece
+    assert second["cache_control"]["type"] == "ephemeral"
+    assert ask["text"].startswith("\n</document>\n<candidates>")
+    # every token read, the cache's included
+    assert (usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens) == (2000, 1500, 400)
+
+
+@pytest.mark.parametrize(
+    ("name", "effort"),
+    [("gpt-6-astra", "low"), ("gpt-6.1-sol", "low"), ("gpt-6.1-terra", "none"), ("gpt-6-luna", "none")],
+)
+def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
+    lab = Lab(OPENAI)
+    provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
+    body, usage = asked(OpenAIResponsesModel(name, provider=provider), lab, cache_point=False)
+    assert body["reasoning"]["effort"] == effort
+    assert body["max_output_tokens"] == answers.MAX_TOKENS
+    (part,) = body["input"][0]["content"]
+    assert part["text"].startswith("<document>\n# T\nhi there\n</document>")
+    assert (usage.input_tokens, usage.cache_read_tokens, usage.output_tokens) == (2000, 1500, 300)
+
+
+@pytest.mark.parametrize(
+    ("name", "level"),
+    [("gemini-3.1-pro-preview", "LOW"), ("gemini-3.8-flash", "LOW"), ("gemini-3.5-flash-lite", "MINIMAL")],
+)
+def test_gemini_reasons_as_little_as_it_allows(name: str, level: str) -> None:
+    lab = Lab(GOOGLE)
+    provider = GoogleProvider(api_key="none", base_url="http://google.invalid", http_client=lab.client())
+    body, usage = asked(GoogleModel(name, provider=provider), lab, cache_point=False)
+    assert body["generationConfig"]["thinkingConfig"]["thinking_level"] == level
+    assert body["generationConfig"]["maxOutputTokens"] == answers.MAX_TOKENS
+    (part,) = body["contents"][0]["parts"]
+    assert part["text"].startswith("<document>\n# T\nhi there\n</document>")
+    assert (usage.input_tokens, usage.cache_read_tokens, usage.output_tokens) == (
+        2000,
+        1500,
+        300,
+    )  # thoughts count

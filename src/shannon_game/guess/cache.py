@@ -54,8 +54,12 @@ def missing(models: list[inputs.Model], wanted: list[Asked]) -> dict[inputs.Mode
     """Each model's documents with the cuts it hasn't continued yet, leaving out models with none."""
     todo = {}
     for model in models:
-        rest = [(doc, [cut for cut in cuts if cut not in cached(doc, model)]) for doc, cuts in wanted]
-        if rest := [(doc, cuts) for doc, cuts in rest if cuts]:
+        rest = []
+        for document, cuts in wanted:
+            done = cached(document, model)
+            if left := [cut for cut in cuts if cut not in done]:
+                rest.append((document, left))
+        if rest:
             todo[model] = rest
     return todo
 

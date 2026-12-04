@@ -36,7 +36,7 @@ questions: ## A question for every hard word the open models have guessed at, in
 	uv run --locked sg questions
 
 answers: ## Ask closed models through their APIs, which costs money: make answers MODELS='gpt-6-luna claude-haiku-5-5'
-	uv run --locked sg answers $(addprefix --model ,$(MODELS))
+	PYDANTIC_AI_NO_BANNER=1 uv run --locked sg answers $(addprefix --model ,$(MODELS))
 
 report: ## Score every closed model that has answered every question, into outputs/results/models.csv
 	uv run --locked sg report

@@ -4,15 +4,13 @@ from pathlib import Path
 
 import pytest
 from everything_is_tokens import inputs
-from pydantic_ai import CachePoint, models
+from pydantic_ai import CachePoint
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from shannon_game import answers
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.questions import GUESS, RANDOM, REAL, Candidate, Question
-
-models.ALLOW_MODEL_REQUESTS = False  # no test may call an API
 
 DOCUMENT = inputs.Document("web_a", "# T\nhi there you", published="2026-11-17T00:00:00+00:00", domain="web")
 CANDIDATES = [

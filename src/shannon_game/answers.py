@@ -13,6 +13,7 @@ from pathlib import Path
 from everything_is_tokens import inputs
 from pydantic import BaseModel
 from pydantic_ai import Agent, CachePoint, ModelRetry, RunContext
+from pydantic_ai.capabilities import RetryOnModelErrors
 from pydantic_ai.exceptions import ModelContextWindowExceededError, UnexpectedModelBehavior
 from pydantic_ai.messages import UserContent
 from pydantic_ai.models import Model
@@ -25,6 +26,8 @@ ANSWERS = Path("outputs/answers")
 ASKER_VERSION = 1  # bump when a change alters what models are asked, so every cached answer is redone
 MAX_TOKENS = 4096  # the most a model may write for one answer, reasoning included
 ROUGH_OUTPUT = 1000  # tokens an answer is taken to write, reasoning included, when a run's cost is guessed
+TRIES = 5  # attempts at a request that fails for a passing reason, such as a rate limit
+WAIT = 60.0  # the longest wait between them, in seconds
 AGAIN = 2  # times a model is asked again after an answer that isn't a full ranking
 # Everything that decides an answer besides the text, the candidates and the model: part of every cache key.
 ASKING = f"asker {ASKER_VERSION}, least reasoning, {MAX_TOKENS} output tokens, asked again {AGAIN} times"
@@ -59,6 +62,8 @@ def asker(model: Model | str) -> Agent[int, Ranking]:
         retries={"output": AGAIN},
         # thinking False: no reasoning, or the least the model allows where it can't be turned off
         model_settings={"thinking": False, "max_tokens": MAX_TOKENS},
+        # a rate limit, an overloaded or failing server, a dropped connection: wait and try again
+        capabilities=[RetryOnModelErrors(max_attempts=TRIES, max_delay=WAIT)],
     )
 
     @made.output_validator
