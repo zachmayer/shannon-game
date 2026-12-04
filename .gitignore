@@ -5,3 +5,5 @@ __pycache__/
 .hypothesis/
 .claude/worktrees/
 outputs/words/
+outputs/guesses/
+*.partial

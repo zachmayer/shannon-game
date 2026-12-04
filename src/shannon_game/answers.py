@@ -1,0 +1,222 @@
+"""Answers: each closed model ranks each question's candidates, through its lab's API with Pydantic AI.
+outputs/answers/ keeps one JSON file per (document, model): the ranking for each of the document's
+questions, and the tokens it took."""
+
+import asyncio
+import json
+import tempfile
+from collections.abc import Iterator, Sequence
+from dataclasses import asdict, dataclass
+from itertools import pairwise
+from pathlib import Path
+
+from everything_is_tokens import inputs
+from pydantic import BaseModel
+from pydantic_ai import Agent, CachePoint, ModelRetry, RunContext
+from pydantic_ai.exceptions import ModelContextWindowExceededError, UnexpectedModelBehavior
+from pydantic_ai.messages import UserContent
+from pydantic_ai.models import Model
+from pydantic_ai.usage import RunUsage
+
+from shannon_game.closed import MILLION, ClosedModel, Usage
+from shannon_game.questions import Question
+
+ANSWERS = Path("outputs/answers")
+ASKER_VERSION = 1  # bump when a change alters what models are asked, so every cached answer is redone
+MAX_TOKENS = 4096  # the most a model may write for one answer, reasoning included
+ROUGH_OUTPUT = 1000  # tokens an answer is taken to write, reasoning included, when a run's cost is guessed
+AGAIN = 2  # times a model is asked again after an answer that isn't a full ranking
+# Everything that decides an answer besides the text, the candidates and the model: part of every cache key.
+ASKING = f"asker {ASKER_VERSION}, least reasoning, {MAX_TOKENS} output tokens, asked again {AGAIN} times"
+INSTRUCTIONS = """\
+You will be given the start of a document, inside <document> tags. It stops just before one word.
+Then you will be given numbered candidates for that word, inside <candidates> tags.
+Rank every candidate by how likely it is to be the document's next word, most likely first.
+Answer with the candidates' numbers in that order, each number once."""
+
+
+class Ranking(BaseModel):
+    ranking: list[int]
+
+
+@dataclass(frozen=True)
+class Answer:
+    candidates: list[str]  # the candidates as they were shown, so a changed question is asked again
+    ranking: list[int] | None  # the candidates' numbers, most likely first: None if the model gave none
+    error: str  # why there is no ranking: "" if there is one
+    requests: int  # API calls: more than one when the model was asked again
+    usage: Usage
+
+
+def asker(model: Model | str) -> Agent[int, Ranking]:
+    """An agent that asks the model for a ranking. Its dependency is the number of candidates: an answer
+    that doesn't hold each of their numbers once is sent back."""
+    made = Agent(
+        model,
+        output_type=Ranking,
+        deps_type=int,
+        instructions=INSTRUCTIONS,
+        retries={"output": AGAIN},
+        # thinking False: no reasoning, or the least the model allows where it can't be turned off
+        model_settings={"thinking": False, "max_tokens": MAX_TOKENS},
+    )
+
+    @made.output_validator
+    def full(context: RunContext[int], answer: Ranking) -> Ranking:
+        if sorted(answer.ranking) != list(range(1, context.deps + 1)):
+            msg = f"Rank each of the {context.deps} candidates once: every number from 1 to {context.deps}."
+            raise ModelRetry(msg)
+        return answer
+
+    return made
+
+
+def prompt(
+    text: str, question: Question, earlier: Sequence[int] = (), *, cache_point: bool = False
+) -> list[UserContent]:
+    """What a model reads for one question: the text before the word, then the candidates.
+
+    With cache_point, the text is split where the document's earlier questions stopped (earlier, their
+    start offsets in order) and marked for the prompt cache after its last piece. Anthropic caches a prompt
+    only up to the end of a piece, so this lets each question read what the one before it wrote. The pieces
+    join into the same text."""
+    data = text.encode("utf-8")
+    cuts = [0, *earlier, question.start] if cache_point else [0, question.start]
+    pieces = [data[a:b].decode("utf-8") for a, b in pairwise(cuts)]
+    listed = "\n".join(
+        f'<candidate number="{number}">{candidate.word}</candidate>'
+        for number, candidate in enumerate(question.candidates, start=1)
+    )
+    ask = f"\n</document>\n<candidates>\n{listed}\n</candidates>"
+    pieces[0] = "<document>\n" + pieces[0]
+    return [*pieces, CachePoint(), ask] if cache_point else ["".join(pieces) + ask]
+
+
+def path(doc_id: str, model_name: str) -> Path:
+    return ANSWERS / doc_id / f"{model_name}.json"
+
+
+def cached(document: inputs.Document, model: ClosedModel) -> dict[int, Answer]:
+    """The model's answers to the document's questions, by the question's start: none, unless the file was
+    made from this exact text, through this API name, under the current ASKING."""
+    file = path(document.doc_id, model.name)
+    if not file.exists():
+        return {}
+    record = json.loads(file.read_text())
+    if (record["text_sha256"], record["api"], record["asking"]) != (document.sha256, model.api, ASKING):
+        return {}
+    return {
+        int(start): Answer(
+            answer["candidates"],
+            answer["ranking"],
+            answer["error"],
+            answer["requests"],
+            Usage(**answer["usage"]),
+        )
+        for start, answer in record["answers"].items()
+    }
+
+
+def answered(found: dict[int, Answer], question: Question) -> Answer | None:
+    """The cached answer to this question, if it was asked with these candidates in this order."""
+    answer = found.get(question.start)
+    shown = [candidate.word for candidate in question.candidates]
+    return answer if answer is not None and answer.candidates == shown else None
+
+
+def save(model: ClosedModel, document: inputs.Document, answers: dict[int, Answer]) -> None:
+    """The pair's file, written whole or not at all."""
+    file = path(document.doc_id, model.name)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    record = {
+        "doc_id": document.doc_id,
+        "text_sha256": document.sha256,
+        "model": model.name,
+        "api": model.api,
+        "asking": ASKING,
+        "answers": {str(start): asdict(answer) for start, answer in sorted(answers.items())},
+    }
+    with tempfile.NamedTemporaryFile("w", dir=file.parent, suffix=".partial", delete=False) as partial:
+        partial.write(json.dumps(record, ensure_ascii=False) + "\n")
+    Path(partial.name).replace(file)
+
+
+async def ask(
+    made: Agent[int, Ranking], content: Sequence[UserContent], count: int
+) -> tuple[list[int] | None, str, RunUsage]:
+    """One question's ranking, or why there is none. A model that can't give a full ranking, refuses, runs
+    out of output or can't fit the text has no ranking: that is the model's answer. Any other failure (the
+    key, the rate limit, the network) is raised, so the question is asked again on the next run."""
+    usage = RunUsage()
+    try:
+        result = await made.run(content, deps=count, usage=usage)
+    except (UnexpectedModelBehavior, ModelContextWindowExceededError) as failure:
+        return None, f"{type(failure).__name__}: {failure}", usage
+    return result.output.ranking, "", usage
+
+
+async def ask_document(
+    made: Agent[int, Ranking], model: ClosedModel, document: inputs.Document, asked: list[Question]
+) -> int:
+    """Answer the document's questions the model hasn't answered, in the text's order, saving each as it
+    arrives: each prompt extends the one before, which is what a prompt cache needs. Returns how many it
+    asked."""
+    found = cached(document, model)
+    answers = {q.start: answer for q in asked if (answer := answered(found, q)) is not None}
+    todo = [question for question in sorted(asked, key=lambda q: q.start) if question.start not in answers]
+    starts = sorted(question.start for question in asked)
+    for question in todo:
+        earlier = [start for start in starts if start < question.start]
+        content = prompt(document.text, question, earlier, cache_point=model.api.startswith("anthropic:"))
+        ranking, error, usage = await ask(made, content, len(question.candidates))
+        answers[question.start] = Answer(
+            [candidate.word for candidate in question.candidates],
+            ranking,
+            error,
+            usage.requests,
+            Usage(usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens, usage.output_tokens),
+        )
+        save(model, document, answers)
+    return len(todo)
+
+
+async def ask_all(
+    model: ClosedModel, documents: dict[str, inputs.Document], asked: list[Question], concurrency: int
+) -> list[str]:
+    """Answer every question the model hasn't answered, a few documents at a time. Returns a line per
+    document that failed: its questions are asked again on the next run."""
+    made = asker(model.api)
+    by_document: dict[str, list[Question]] = {}
+    for question in asked:
+        by_document.setdefault(question.doc_id, []).append(question)
+    gate = asyncio.Semaphore(concurrency)
+
+    async def one(doc_id: str) -> int:
+        async with gate:
+            return await ask_document(made, model, documents[doc_id], by_document[doc_id])
+
+    results = await asyncio.gather(*(one(doc_id) for doc_id in by_document), return_exceptions=True)
+    return [
+        f"{model.name}  {doc_id}  {type(result).__name__}: {result}"
+        for doc_id, result in zip(by_document, results, strict=True)
+        if isinstance(result, BaseException)
+    ]
+
+
+def unanswered(
+    model: ClosedModel, documents: dict[str, inputs.Document], asked: list[Question]
+) -> Iterator[Question]:
+    """The questions the model has no current answer to."""
+    found: dict[str, dict[int, Answer]] = {}
+    for question in asked:
+        if question.doc_id not in found:
+            found[question.doc_id] = cached(documents[question.doc_id], model)
+        if answered(found[question.doc_id], question) is None:
+            yield question
+
+
+def rough_usd(model: ClosedModel, asked: list[Question]) -> float:
+    """Roughly what the questions cost at list prices with nothing cached: a token read for every three
+    bytes before the word, and ROUGH_OUTPUT tokens written per answer."""
+    read = sum(question.start for question in asked) / 3
+    return (read * model.input_usd + len(asked) * ROUGH_OUTPUT * model.output_usd) / MILLION

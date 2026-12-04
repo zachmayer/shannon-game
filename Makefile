@@ -1,10 +1,12 @@
 # Shannon Game Benchmark. `make` lists the targets; each runs through uv.
 .DEFAULT_GOAL := help
-.PHONY: help install words lint test check
+.PHONY: help install words hard guesses prune questions answers report lint test check
 
 # everything-is-tokens' score cache. It isn't in git: the default is where the submodule's own `make all`
 # puts it, and a machine with the scores elsewhere passes that folder (make words SCORES=...).
 SCORES ?= everything-is-tokens/outputs/scores
+# The closed models to ask, by their names in inputs/models.toml (make answers MODELS='...').
+MODELS ?=
 # uv's installer puts uv in ~/.local/bin
 export PATH := $(HOME)/.local/bin:$(PATH)
 
@@ -18,6 +20,26 @@ install: ## The everything-is-tokens submodule and the Python packages (needs uv
 
 words: ## Each open model's loss on every word of every document, into outputs/words/ (about 25 minutes)
 	uv run --locked sg words --scores $(SCORES)
+
+hard: ## Each document's ten hardest words, into outputs/results/hard_words.csv
+	uv run --locked sg hard
+
+##@ Run on Modal (set it up first: everything-is-tokens/modal/README.md)
+guesses: ## Every open model's guess at every hard word, into outputs/guesses/ (ARGS='--per-domain 5' for a pilot)
+	uv run --locked modal run modal/app.py::guess $(ARGS)
+
+prune: ## After a run, delete the models' weights on Modal: the Volume everything-is-tokens shares
+	uv run --locked modal volume delete everything-is-tokens-weights --yes --allow-missing
+
+##@ Ask the closed models (their keys: README.md)
+questions: ## A question for every hard word the open models have guessed at, into outputs/results/candidates.csv
+	uv run --locked sg questions
+
+answers: ## Ask closed models through their APIs, which costs money: make answers MODELS='gpt-6-luna claude-haiku-5-5'
+	uv run --locked sg answers $(addprefix --model ,$(MODELS))
+
+report: ## Score every closed model that has answered every question, into outputs/results/models.csv
+	uv run --locked sg report
 
 ##@ Development
 lint: ## ruff (lint, format check) and ty

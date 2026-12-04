@@ -3,3 +3,13 @@
 - `words/`: one `<doc_id>.npz` per document, from `make words`. Not in git: 0.8 GB for November 2026.
   - Each holds the document's words (the UTF-8 byte offsets where a word's whitespace starts, where the word starts and where it ends) and each panel model's loss on each word, in nats.
   - A file is rebuilt when its document's text changes, when the panel's models change in the submodule's `inputs/models.toml`, when the submodule's `SCORING` changes, or when `WORDS_VERSION` changes in `src/shannon_game/panel.py`.
+- `guesses/`: one `<doc_id>/<model>.json` per document and open model, from `make guesses`. Not in git.
+  - Each holds the 16 tokens of text the model wrote where each of the document's hard words starts, keyed by the byte offset.
+  - A file is redone when its document's text, the model's entry in the submodule's `inputs/models.toml`, the submodule's `SCORING` or `GUESSER_VERSION` changes. A hard word it doesn't cover is added to it.
+- `answers/`: one `<doc_id>/<model>.json` per document and closed model, from `make answers`. Not in git.
+  - Each holds, for each of the document's questions, the candidates as shown, the model's ranking (or why it gave none), the API calls it took and the tokens the API reported.
+  - A file is redone when its document's text, the model's API name or `ASKER_VERSION` changes. A question is asked again when its candidates change.
+- `results/`: in git.
+  - `hard_words.csv`: each document's ten hardest words, hardest first, from `make hard`: where the whitespace before the word starts, where the word starts and ends (UTF-8 byte offsets), the panel's median loss in nats, the 60 characters before it and the word.
+  - `candidates.csv`: each question's candidates in the order shown, from `make questions`: the word, its kind (`real`, `guess` or `random`), how many open models guessed it, and the best of them with its Everything is Tokens score.
+  - `models.csv`: each closed model's score and its three parts, from `make report`, with the share of questions it ranked the real word first on, the questions it gave no ranking for, and its cost at list prices.

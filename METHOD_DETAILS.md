@@ -2,15 +2,30 @@
 
 *Written by Claude Fable 5.2.*
 
-Steps 1 and 2 run. Steps 3 to 6 are the design, not yet built. [Open decisions](#open-decisions) lists what Zach hasn't settled.
+Every step is built. Steps 1 and 2 have run on all of November 2026's documents, and step 3 on a pilot of 65. No closed model has been asked yet: [Open](#open) lists what waits on Zach.
+
+## Contents
+
+- [Inputs](#inputs)
+- [1. Words](#1-words)
+- [2. Hard words](#2-hard-words)
+- [3. Guesses](#3-guesses)
+- [4. Questions](#4-questions)
+- [5. Answers](#5-answers)
+- [6. Score](#6-score)
+- [Open](#open)
 
 ## Inputs
 
-Everything comes from [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens), the submodule in `everything-is-tokens/`, at the commit pinned here:
+From [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens), the submodule in `everything-is-tokens/`, at the commit pinned here:
 
 - **Documents:** `inputs/documents/`, one month's documents, all first published that month. November 2026 has 616.
-- **Open models:** `inputs/models.toml`, 64 models that fit one GPU.
+- **Open models:** `inputs/models.toml`, 64 models that fit one GPU, and each one's score in `outputs/results/models.csv`.
 - **Scores:** `outputs/scores/`, each model's loss on each of its own tokens of each document. Not in git: 11 GB.
+
+From this repo:
+
+- **Closed models:** [`inputs/models.toml`](inputs/models.toml), the general text models the OpenAI, Anthropic and Gemini APIs list as current, each with its release date and list prices.
 
 ## 1. Words
 
@@ -22,44 +37,77 @@ Models split text into different tokens, so they are compared on words, which ev
 - **Size:** November 2026's 3.6 million words average 4.8 bytes, and 99% are 13 bytes or shorter.
 - **Chinese and Japanese:** each Chinese character or hiragana is a word, and a run of katakana is one word. The standard has no dictionary, so these aren't a reader's words.
 - **A model's loss on a word** is the loss of the word's tokens, in nats. A token that straddles two words is split between them by bytes. That is rare: on one document, 98.8% to 99.9% of words had token edges at both ends under four tokenizers, and their loss matched the tokens' sum exactly.
-- **The panel** is the 62 open models whose tokenizer is a `tokenizer.json`, which loads without running code from the model's repo. Kimi Linear and Nanbeige ship other formats and wait for a run on Modal.
+- **The panel** is the 62 open models whose tokenizer is a `tokenizer.json`, which loads without running code from the model's repo. Kimi Linear and Nanbeige ship other formats, so they guess in step 3 but have no say in step 2.
 
 Code: `src/shannon_game/words.py` and `panel.py`. `make words` writes one file per document to `outputs/words/`.
 
 ## 2. Hard words
 
-Ten words per document: the ones with the highest median loss across the panel. Which words are in the running is [open](#open-decisions).
+Ten words per document: the ten with the highest median loss across the panel. Nothing else decides it.
 
-Code: `src/shannon_game/hard.py`.
+The test is meant to be hard: a closed model reads more than an open one and sees the answer among the candidates. On November 2026's documents the ten are names, numbers, identifiers and file names. In the first biomedical paper they are `Hudson` (a cited author), `scissure`, `scalloping`, `Sister`, `ORADS`, `CA125`, `Implants`, `78UI`, `Surgical` (the title's first word) and `woman`.
+
+A document's tenth hardest word is nearly as hard for the open models as its hardest:
+
+| A document's | Median loss, bits | Best open model's loss, bits | Some open model gave it over 50% |
+|---|---:|---:|---:|
+| hardest word | 31.9 | 21.6 | 1.3% of documents |
+| 3rd | 25.4 | 16.8 | 2.1% |
+| 10th | 19.9 | 13.6 | 1.6% |
+| 100th | 12.0 | 7.4 | 5.7% |
+
+Two things the rule brings with it:
+
+- **Words with little before them.** A model with nothing to go on finds any word hard. Of the 6,160 words, 8% are in a title line, 11% have under 200 bytes of text before them, and in 238 of the 616 documents one is the document's first word.
+- **A real word that looks unlike the guesses.** The open models guess ordinary words, and the real word is often a name or a number. A closed model could rank it first for standing out, without reading the text. The words with little before them measure this: with no text to read, anything better than chance is the giveaway.
+
+Code: `src/shannon_game/hard.py`. `make hard` writes [`outputs/results/hard_words.csv`](outputs/results/hard_words.csv).
 
 ## 3. Guesses
 
 Each open model says what it would have written in place of each hard word.
 
 - **Prompt:** the text before the word, up to the model's last 4,000 tokens, after its start token. The whitespace before the word is left for the model to write.
-- **Guess:** the model continues greedily, and its guess is the first word it writes. A model that writes punctuation first has no guess.
-- **Cost:** a second GPU pass over every open model, on Modal, about the size of a scoring run ($55 for November 2026).
+- **Continuation:** the model writes 16 tokens, each its most likely next token, on the scoring stack Everything is Tokens ran it on.
+- **Guess:** the first word of what it wrote, if it wrote past the word and began as the real word begins: with whitespace or without. A model that wrote punctuation first, or carried on the word before, has no guess.
+- **Cost:** a GPU pass over every open model on Modal, a little larger than a scoring run: about $70 for November 2026, and about $15 for the pilot's 65 documents.
+
+Code: `src/shannon_game/guess/` and `modal/app.py`. `make guesses` writes one file per document and model to `outputs/guesses/`, holding the 16 tokens' text.
 
 ## 4. Questions
 
 One question per hard word.
 
-- **Candidates:** the real word, the open models' distinct guesses and one random word, shuffled once per question, so every closed model sees the same order.
-- **Expected order:** the real word first, then the guesses, then the random word.
-- **The order among the guesses** is [open](#open-decisions).
+- **Candidates:**
+  - the real word
+  - the open models' distinct guesses, case kept
+  - one random word: a word picked at random from the document's words, repeats included, that isn't already a candidate
+- **Order shown:** shuffled once per question, so every closed model sees the same order.
+- **Expected order:**
+  1. the real word
+  2. the guesses, a better open model's before a worse one's. A guess takes the Everything is Tokens score of the best open model that made it.
+  3. the random word
+
+Code: `src/shannon_game/questions.py`. `make questions` writes [`outputs/results/candidates.csv`](outputs/results/candidates.csv): with it and the documents, the closed models' test needs no GPU.
 
 ## 5. Answers
 
-A closed model reads the text before the word and ranks the candidates, through its API with [Pydantic AI](https://ai.pydantic.dev/).
+A closed model reads the text before the word and ranks the candidates, through its lab's API with [Pydantic AI](https://ai.pydantic.dev/).
+
+Instructions:
+
+```text
+You will be given the start of a document, inside <document> tags. It stops just before one word.
+Then you will be given numbered candidates for that word, inside <candidates> tags.
+Rank every candidate by how likely it is to be the document's next word, most likely first.
+Answer with the candidates' numbers in that order, each number once.
+```
+
+Message:
 
 ```xml
-<task>
-The text in <document> is the start of a document. It stops just before one word.
-Rank every candidate in <candidates> by how likely it is to be that word, most likely first.
-Answer with the candidates' numbers, in order.
-</task>
 <document>
-...
+(all the text before the word)
 </document>
 <candidates>
 <candidate number="1">recruitment</candidate>
@@ -67,34 +115,38 @@ Answer with the candidates' numbers, in order.
 </candidates>
 ```
 
-- **Answer:** the candidates' numbers in order, as structured output. An answer that isn't a full ranking is asked for again. A question a model never ranks scores 0.
-- **Cache:** one saved answer per question and model, with its tokens and cost.
-- **Models:** every text model the OpenAI, Anthropic and Gemini APIs list, if it was released before the documents' month began.
+- **Models:** a closed model takes part if it was released before the documents' month began, as an open model must be. Claude Fable 5.2, Gemini 4 and GPT-6.2 came out in November 2026, so they wait for December's documents.
+- **Reasoning:** off, or the least a model allows where it can't be turned off (Pydantic AI's `thinking=False`).
+- **Answer:** the candidates' numbers in order, as structured output, in at most 4,096 tokens. An answer that doesn't hold each number once is sent back, twice at most.
+- **No ranking:** a model that still gives none, refuses, or can't fit the text has no ranking for that question, and scores as chance on it. Any other failure (a key, a rate limit, the network) is asked again on the next run.
+- **Prompt cache:** a document's questions are asked in the text's order, so each prompt extends the one before and reads it from the lab's cache. Anthropic caches only up to the end of a block of text, so for Claude the text is sent in blocks that end where earlier questions stopped. Unverified: that Claude reads those blocks as one unbroken text. Check it with the token counter before the first paid run.
+- **Cost:** from the tokens each API reports, at the list prices in `inputs/models.toml`.
+
+Code: `src/shannon_game/answers.py` and `closed.py`. `make answers MODELS='...'` writes one file per document and model to `outputs/answers/`.
 
 ## 6. Score
 
-- **Per model:** the mean reciprocal rank of the real word over all questions. 1 means always first, 1/2 always second.
-- **Second measure:** the share of candidate pairs a model puts in the expected order.
-- **Rank ranges:** documents resampled within domains, as in Everything is Tokens.
-- **Cost:** dollars per 1,000 questions, from each API's reported tokens.
+A closed model gives an order, not probabilities, so the score compares two orders. The standard measure is the share of candidate pairs a ranking puts in the expected order. Between two kinds of candidate that is the AUC; over a whole ranking it is Kendall's tau, rescaled. 1 is every pair in order, 0.5 is what a random ranking gets, and 0 is every pair reversed, whatever the number of candidates.
 
-## Open decisions
+The expected order isn't equally sure everywhere: the real word's place is a fact, and a guess's place is an estimate. Pooling every pair would let the estimate drown the fact, since a question with 30 guesses has 435 pairs of guesses and 31 pairs with the real word. So each question gets three AUCs:
 
-1. **Which words are in the running.** The request says the ten highest medians, with no filter. The earlier plan kept only words some open model's own guess got right.
-   - **No filter** picks words nobody can know: file names, cited names, numbers, a title's first word. The ten average 21 to 32 bits of median loss by domain, no open model gave 98% of them an even chance, and in 238 of the 616 documents one of them is the title's first word.
-   - **A word some model bet on** (gave more than an even chance, which the saved scores can tell) picks words a better model would know. In the first biomedical paper: `RP` after `RE+,`, `mutation` after "no constitutional deleterious", `sterile` after "6 g of". 64% of all words have a bettor, and every document has ten. The ten average 7 to 14 bits, and half have one or two bettors of 62.
-   - With a bet, the real word is itself an open model's guess, so nothing about it gives it away among the candidates.
-   - The bet-on words follow model quality: the open models' loss on them ranks the models as their benchmark score does (Spearman 0.91, though the same models chose the words). The best open models bet on 20% to 28% of them, the weakest on under 1%.
-   - Not known: whether the frontier models find them too easy. A third of them repeat a word from earlier in the document. A pilot answers it.
-2. **The order among the guesses.** Three ways, the first two free once the guesses exist:
-   - by how well the models that made a guess did on the real word, as the earlier plan had it
-   - by how many models made it
-   - by the panel's median loss on the guess itself, the most exact, which costs a third GPU pass
-3. **How much text a closed model reads.** All of it before the word, as asked, or the last 16 KB, which is about what the open models read. For November 2026's 6,160 questions, at 4 bytes per token:
-   - all of it: 30 million input tokens per model
-   - all of it, with a document's questions asked in order so its text is cached: 5 million tokens at full price and 25 million at the cached price
-   - the last 16 KB: 13 million
-4. **Reasoning.** The lowest setting each API allows, or each model's default. The newest flagships can't turn reasoning off: `low` is their floor.
-5. **Freshness.** A closed model released during the documents' month is left out, as an open model is. Each lab's newest flagship came out in November 2026 (Claude Fable 5.2 on the 9th, Gemini 4 Carbon on the 10th, GPT-6.2 Astra on the 17th), so under that rule they wait for December's documents.
-6. **The random word.** From the document's own words, or from an English word list.
-7. **A bridge to cross-entropy.** Open chat models could take the same test, apart from the ranking, to place closed models on Everything is Tokens' scale.
+- **Real word:** of the other candidates, the share ranked below the real word.
+- **Random word:** of the guesses, the share ranked above the random word.
+- **Guess order:** of the pairs of guesses, the share with the better open model's guess ranked higher.
+
+A model's three part scores are the means over its questions, and its **score** is the mean of the three (the way Hand and Till extend the AUC to more than two classes). The report also gives how often the real word is ranked first.
+
+- **Why not reciprocal rank or NDCG:** they weigh the top of the ranking, so they mostly ask whether the real word is first. They also depend on how many candidates a question has.
+- **Rank ranges:** documents resampled within domains, as in Everything is Tokens. Not built.
+
+Code: `src/shannon_game/score.py` and `report.py`. `make report` writes `outputs/results/models.csv`.
+
+## Open
+
+1. **The pilot.** 65 documents (5 per domain), 650 questions, eleven closed models from Claude Fable 5.1 and GPT-6 Astra down to Haiku 5.5 and GPT-6 Luna: about $85 if the prompt caches work, $165 if not. It answers:
+   - whether the hard words are too hard, too easy, or given away by how they look
+   - how many tokens the least reasoning takes, which sets the full run's cost
+2. **The full run's budget.** All 6,160 questions on the 33 eligible models: about $5,100 with caching at 500 output tokens an answer. GPT-5.5 Pro and GPT-5.4 Pro are $2,800 of that, as they have no cached price.
+3. **Older models.** OpenAI retires GPT-5 and o3 on 2026-12-11, and GPT-4.1 and GPT-4o on 2027-01-14. They aren't in `inputs/models.toml`. A curve over model generations needs them asked before then.
+4. **The order among guesses.** By the best open model that made each guess, which is free. More exact: every open model's loss on every candidate, which is a third GPU pass and needs Everything is Tokens' engine to reuse a prompt's computation.
+5. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.

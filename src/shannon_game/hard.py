@@ -1,16 +1,75 @@
-"""Hard words: the words of a document the closed models are asked about."""
+"""Hard words: the words of each document the closed models are asked about. outputs/results/hard_words.csv
+lists them, in git."""
+
+import csv
+from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
+from everything_is_tokens import inputs
 
-BET = np.log(2)  # in nats: a loss under this is a chance over one half, so the model's own guess was the word
+from shannon_game import panel
+from shannon_game.words import Word
+
+HARD_WORDS = Path("outputs/results/hard_words.csv")
+COUNT = 10  # hard words per document
+BEFORE = 60  # characters of the text before each word that the file shows, for a reader
 
 
-def hardest(loss: np.ndarray, count: int, bettors: int) -> np.ndarray:
+@dataclass(frozen=True)
+class HardWord:
+    doc_id: str
+    rank: int  # 1 is the document's hardest word
+    word: Word
+    median_loss: float  # the panel's median loss on the word, in nats
+
+
+def hardest(loss: np.ndarray, count: int = COUNT) -> np.ndarray:
     """The count hardest words' indices, hardest first, from each panel model's loss on each word
-    ([model, word], in nats). A word is as hard as its median loss across the models. Only words that at
-    least `bettors` models bet on (gave more than an even chance) are in the running: with 1, some open
-    model's own guess was the word, so it can be known; with 0, every word runs. Ties go to the earlier
-    word."""
-    median = np.median(loss, axis=0)
-    running = np.flatnonzero((loss < BET).sum(axis=0) >= bettors)
-    return running[np.argsort(-median[running], kind="stable")][:count]
+    ([model, word]). A word is as hard as its median loss across the models; ties go to the earlier word."""
+    return np.argsort(-np.median(loss, axis=0), kind="stable")[:count]
+
+
+def write(documents: list[inputs.Document], models: list[inputs.Model]) -> None:
+    """Every document's hard words, from outputs/words/, to outputs/results/hard_words.csv."""
+    HARD_WORDS.parent.mkdir(parents=True, exist_ok=True)
+    with HARD_WORDS.open("w", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(["doc_id", "rank", "start", "first", "end", "median_loss", "before", "word"])
+        for document in documents:
+            losses = panel.load(document, models)
+            if losses is None:
+                msg = f"No current outputs/words/ file for {document.doc_id}: run make words"
+                raise ValueError(msg)
+            data = document.text.encode("utf-8")
+            median = np.median(losses.loss, axis=0)
+            for rank, index in enumerate(hardest(losses.loss), start=1):
+                word = losses.words[index]
+                before = " ".join(data[: word.first].decode("utf-8")[-BEFORE:].split())
+                text = data[word.first : word.end].decode("utf-8")
+                writer.writerow(
+                    [
+                        document.doc_id,
+                        rank,
+                        word.start,
+                        word.first,
+                        word.end,
+                        f"{median[index]:.3f}",
+                        before,
+                        text,
+                    ]
+                )
+
+
+def read() -> list[HardWord]:
+    """outputs/results/hard_words.csv, in its order: by document, hardest word first."""
+    with HARD_WORDS.open(newline="") as handle:
+        return [
+            HardWord(
+                row["doc_id"],
+                int(row["rank"]),
+                Word(int(row["start"]), int(row["first"]), int(row["end"])),
+                float(row["median_loss"]),
+            )
+            for row in csv.DictReader(handle)
+        ]
