@@ -26,7 +26,7 @@ In 1951 Claude Shannon measured the entropy of English with people, who can't st
 - [ ] Zach: the full run's budget and the older models ([open](METHOD_DETAILS.md#open))
 - [ ] Zach: three settings in [Settings → General](https://github.com/zachmayer/shannon-game/settings): commit comments on, auto-close linked issues on, a push limit of 5 branches and tags
 - [ ] Guesses for the other 551 documents: a Modal pass, about $70
-- [ ] Rank ranges, the results table, the cost chart and the GitHub Pages site, as in Everything is Tokens
+- [ ] The results table in this README, the cost chart and the GitHub Pages site, as in Everything is Tokens
 
 ## Run it yourself
 

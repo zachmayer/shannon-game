@@ -119,5 +119,6 @@ def report_command() -> None:
     if not results:
         msg = f"No model has answered all {len(asked):,} questions: sg answers"
         raise click.ClickException(msg)
-    report.write(results)
-    click.echo(report.table(results))
+    ranges = report.rank_ranges(results, {doc_id: document.domain for doc_id, document in documents.items()})
+    report.write(results, ranges)
+    click.echo(report.table(results, ranges))
