@@ -2,7 +2,7 @@
 
 *Written by Claude Fable 5.2.*
 
-Every step is built. Steps 1 and 2 have run on all of November 2026's documents, and step 3 on a pilot of 65. No closed model has been asked yet: [Open](#open) lists what waits on Zach.
+Every step is built. Steps 1 and 2 have run on all of November 2026's documents, and steps 3 and 4 on a pilot of 65 (5 per domain, 650 questions). No closed model has been asked yet: [Open](#open) lists what waits on Zach.
 
 ## Contents
 
@@ -70,7 +70,12 @@ Each open model says what it would have written in place of each hard word.
 - **Prompt:** the text before the word, up to the model's last 4,000 tokens, after its start token. The whitespace before the word is left for the model to write.
 - **Continuation:** the model writes 16 tokens, each its most likely next token, on the scoring stack Everything is Tokens ran it on.
 - **Guess:** the first word of what it wrote, if it wrote past the word and began as the real word begins: with whitespace or without. A model that wrote punctuation first, or carried on the word before, has no guess.
-- **Cost:** a GPU pass over every open model on Modal, a little larger than a scoring run: about $70 for November 2026, and about $15 for the pilot's 65 documents.
+- **On the pilot:** a model has a guess 87% of the time. Where it has none, it wrote punctuation first in 69% of cases.
+- **Check against the scores:** where a model gave the real word more than an even chance when it was scored, its guess should be that word. It was, 19 times of 19.
+- **Cost:** a GPU pass over every open model on Modal. The pilot's 65 documents cost $22; the other 551 would cost about $100.
+- **Known gaps:**
+  - A model that writes the word and then stops has no guess, since nothing shows the word ended.
+  - Some tokenizers join a full stop to the line break after it, so a prompt that ends at the full stop ends inside a token. Words there (2% of the pilot's) lose a guess more often: 22% against 14%.
 
 Code: `src/shannon_game/guess/` and `modal/app.py`. `make guesses` writes one file per document and model to `outputs/guesses/`, holding the 16 tokens' text.
 
@@ -83,6 +88,7 @@ One question per hard word.
   - the open models' distinct guesses, case kept
   - one random word: a word picked at random from the document's words, repeats included, that isn't already a candidate
 - **Order shown:** shuffled once per question, so every closed model sees the same order.
+- **On the pilot:** a question has 8 candidates at the median (a quarter have 5 or fewer, a quarter 15 or more, the most is 60), because the open models agree: the most popular guess is half the models'. Some open model guessed the real word in 3% of questions, and 3% of questions have no guess at all.
 - **Expected order:**
   1. the real word
   2. the guesses, a better open model's before a worse one's. A guess takes the Everything is Tokens score of the best open model that made it.
@@ -144,10 +150,12 @@ Code: `src/shannon_game/score.py` and `report.py`. `make report` writes `outputs
 
 ## Open
 
-1. **The pilot.** 65 documents (5 per domain), 650 questions, eleven closed models from Claude Fable 5.1 and GPT-6 Astra down to Haiku 5.5 and GPT-6 Luna: about $85 if the prompt caches work, $165 if not. It answers:
+1. **The pilot.** The 650 questions on eleven closed models, from Claude Fable 5.1 and GPT-6 Astra down to Haiku 5.5 and GPT-6 Luna: about $85 if the prompt caches work, $170 if not, at 500 output tokens an answer. It answers:
    - whether the hard words are too hard, too easy, or given away by how they look
    - how many tokens the least reasoning takes, which sets the full run's cost
-2. **The full run's budget.** All 6,160 questions on the 33 eligible models: about $5,100 with caching at 500 output tokens an answer. GPT-5.5 Pro and GPT-5.4 Pro are $2,800 of that, as they have no cached price.
+2. **The full run's budget.**
+   - Guesses for the other 551 documents: about $100 on Modal.
+   - All 6,160 questions on the 33 eligible models: about $5,100 with caching at 500 output tokens an answer. GPT-5.5 Pro and GPT-5.4 Pro are $2,800 of that, as they have no cached price.
 3. **Older models.** OpenAI retires GPT-5 and o3 on 2026-12-11, and GPT-4.1 and GPT-4o on 2027-01-14. They aren't in `inputs/models.toml`. A curve over model generations needs them asked before then.
 4. **The order among guesses.** By the best open model that made each guess, which is free. More exact: every open model's loss on every candidate, which is a third GPU pass and needs Everything is Tokens' engine to reuse a prompt's computation.
 5. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.

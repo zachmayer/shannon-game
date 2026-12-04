@@ -4,7 +4,7 @@
 
 How well closed LLMs guess the next word of text published after they were trained.
 
-**No closed model is measured yet.** Every step is built, and the open models have guessed at a pilot of 65 documents. [Method details](METHOD_DETAILS.md) has the design and what is still open.
+**No closed model is measured yet.** Every step is built, and a pilot of 650 questions on 65 documents is ready to ask. [Method details](METHOD_DETAILS.md) has the design and what is still open.
 
 ## Details
 
@@ -22,10 +22,11 @@ In 1951 Claude Shannon measured the entropy of English with people, who can't st
 ## Next
 
 - [ ] Zach: API keys for Anthropic, OpenAI and Gemini ([below](#api-keys))
-- [ ] The pilot: 650 questions on eleven closed models, about $85 to $165
+- [ ] The pilot: its 650 questions on eleven closed models, about $85 to $170
 - [ ] Zach: the full run's budget and the older models ([open](METHOD_DETAILS.md#open))
 - [ ] Zach: three settings in [Settings → General](https://github.com/zachmayer/shannon-game/settings): commit comments on, auto-close linked issues on, a push limit of 5 branches and tags
-- [ ] Guesses for the other 551 documents: a Modal pass, about $70
+- [ ] Guesses for the other 551 documents: a Modal pass, about $100
+- [ ] Zach: `make prune`, which deletes the weights Volume on Modal (about $6 a day while it stays)
 - [ ] The results table in this README, the cost chart and the GitHub Pages site, as in Everything is Tokens
 
 ## Run it yourself
