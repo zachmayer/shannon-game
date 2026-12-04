@@ -79,4 +79,4 @@ def choose(
     if late := [name for name in names if by_name[name].released >= began]:
         msg = f"Released on or after {began}, when the documents' month began: {', '.join(late)}"
         raise ValueError(msg)
-    return [by_name[name] for name in names]
+    return [by_name[name] for name in dict.fromkeys(names)]  # each once, however often it was named

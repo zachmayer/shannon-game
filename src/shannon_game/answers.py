@@ -5,6 +5,7 @@ questions, and the tokens it took."""
 import asyncio
 import json
 import tempfile
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass
 from itertools import pairwise
@@ -14,7 +15,15 @@ from everything_is_tokens import inputs
 from pydantic import BaseModel
 from pydantic_ai import Agent, CachePoint, ModelRetry, RunContext
 from pydantic_ai.capabilities import RetryOnModelErrors
-from pydantic_ai.exceptions import ModelContextWindowExceededError, UnexpectedModelBehavior
+from pydantic_ai.exceptions import (
+    ModelAPIError,
+    ModelAuthenticationError,
+    ModelFeatureUnsupportedError,
+    ModelNotFoundError,
+    ModelRequestRejectedError,
+    ModelSchemaTooComplexError,
+    UnexpectedModelBehavior,
+)
 from pydantic_ai.messages import UserContent
 from pydantic_ai.models import Model
 from pydantic_ai.usage import RunUsage
@@ -31,6 +40,14 @@ WAIT = 60.0  # the longest wait between them, in seconds
 AGAIN = 2  # times a model is asked again after an answer that isn't a full ranking
 # Everything that decides an answer besides the text, the candidates and the model: part of every cache key.
 ASKING = f"asker {ASKER_VERSION}, least reasoning, {MAX_TOKENS} output tokens, asked again {AGAIN} times"
+# Requests a lab rejects for a reason that holds for every question: the key, the model's name, or what
+# this code asks of the model. Any other rejection is about the one question, such as a text too long.
+ABOUT_THE_RUN = (
+    ModelAuthenticationError,
+    ModelNotFoundError,
+    ModelFeatureUnsupportedError,
+    ModelSchemaTooComplexError,
+)
 INSTRUCTIONS = """\
 You will be given the start of a document, inside <document> tags. It stops just before one word.
 Then you will be given numbered candidates for that word, inside <candidates> tags.
@@ -122,11 +139,13 @@ def cached(document: inputs.Document, model: ClosedModel) -> dict[int, Answer]:
     }
 
 
-def answered(found: dict[int, Answer], question: Question) -> Answer | None:
-    """The cached answer to this question, if it was asked with these candidates in this order."""
+def answered(found: dict[int, Answer], question: Question, *, ranked: bool = False) -> Answer | None:
+    """The cached answer to this question, if it was asked with these candidates in this order. With
+    ranked, only an answer that holds a ranking."""
     answer = found.get(question.start)
-    shown = [candidate.word for candidate in question.candidates]
-    return answer if answer is not None and answer.candidates == shown else None
+    if answer is None or answer.candidates != [candidate.word for candidate in question.candidates]:
+        return None
+    return None if ranked and answer.ranking is None else answer
 
 
 def save(model: ClosedModel, document: inputs.Document, answers: dict[int, Answer]) -> None:
@@ -149,28 +168,39 @@ def save(model: ClosedModel, document: inputs.Document, answers: dict[int, Answe
 async def ask(
     made: Agent[int, Ranking], content: Sequence[UserContent], count: int
 ) -> tuple[list[int] | None, str, RunUsage]:
-    """One question's ranking, or why there is none. A model that can't give a full ranking, refuses, runs
-    out of output or can't fit the text has no ranking: that is the model's answer. Any other failure (the
-    key, the rate limit, the network) is raised, so the question is asked again on the next run."""
+    """One question's ranking, or why there is none.
+
+    No ranking is the model's answer when it can't give a full ranking, refuses, runs out of output, can't
+    fit the text, or its lab rejects this request: it is saved with the reason, and asked again only on
+    request. Any other failure (the key, a spend or rate limit, the lab's servers, the network) is raised:
+    nothing is saved, and the question is asked on the next run."""
     usage = RunUsage()
     try:
         result = await made.run(content, deps=count, usage=usage)
-    except (UnexpectedModelBehavior, ModelContextWindowExceededError) as failure:
+    except ABOUT_THE_RUN:
+        raise
+    except (UnexpectedModelBehavior, ModelRequestRejectedError) as failure:
         return None, f"{type(failure).__name__}: {failure}", usage
     return result.output.ranking, "", usage
 
 
 async def ask_document(
-    made: Agent[int, Ranking], model: ClosedModel, document: inputs.Document, asked: list[Question]
-) -> int:
+    made: Agent[int, Ranking],
+    model: ClosedModel,
+    document: inputs.Document,
+    asked: list[Question],
+    *,
+    again: bool = False,
+) -> None:
     """Answer the document's questions the model hasn't answered, in the text's order, saving each as it
-    arrives: each prompt extends the one before, which is what a prompt cache needs. Returns how many it
-    asked."""
+    arrives: each prompt extends the one before, which is what a prompt cache needs. With again, questions
+    it gave no ranking for are asked once more."""
     found = cached(document, model)
-    answers = {q.start: answer for q in asked if (answer := answered(found, q)) is not None}
-    todo = [question for question in sorted(asked, key=lambda q: q.start) if question.start not in answers]
+    answers = {q.start: answer for q in asked if (answer := answered(found, q, ranked=again)) is not None}
     starts = sorted(question.start for question in asked)
-    for question in todo:
+    for question in sorted(asked, key=lambda q: q.start):
+        if question.start in answers:
+            continue
         earlier = [start for start in starts if start < question.start]
         content = prompt(document.text, question, earlier, cache_point=model.api.startswith("anthropic:"))
         ranking, error, usage = await ask(made, content, len(question.candidates))
@@ -182,42 +212,62 @@ async def ask_document(
             Usage(usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens, usage.output_tokens),
         )
         save(model, document, answers)
-    return len(todo)
 
 
-async def ask_all(
-    model: ClosedModel, documents: dict[str, inputs.Document], asked: list[Question], concurrency: int
-) -> list[str]:
-    """Answer every question the model hasn't answered, a few documents at a time. Returns a line per
-    document that failed: its questions are asked again on the next run."""
-    made = asker(model.api)
+async def ask_all(  # noqa: PLR0913 -- the agent, what to ask it, and two options
+    made: Agent[int, Ranking],
+    model: ClosedModel,
+    documents: dict[str, inputs.Document],
+    asked: list[Question],
+    *,
+    concurrency: int,
+    again: bool = False,
+) -> ModelAPIError | None:
+    """Answer every question the model hasn't answered, a few documents at a time. A failure that isn't
+    the model's answer (see ask) stops the run: no further document is started, the answers so far stay
+    saved, and the failure is returned."""
     by_document: dict[str, list[Question]] = {}
     for question in asked:
         by_document.setdefault(question.doc_id, []).append(question)
     gate = asyncio.Semaphore(concurrency)
+    stopped: list[ModelAPIError] = []
 
-    async def one(doc_id: str) -> int:
+    async def one(doc_id: str) -> None:
         async with gate:
-            return await ask_document(made, model, documents[doc_id], by_document[doc_id])
+            if stopped:
+                return
+            try:
+                await ask_document(made, model, documents[doc_id], by_document[doc_id], again=again)
+            except ModelAPIError as failure:
+                stopped.append(failure)
 
-    results = await asyncio.gather(*(one(doc_id) for doc_id in by_document), return_exceptions=True)
-    return [
-        f"{model.name}  {doc_id}  {type(result).__name__}: {result}"
-        for doc_id, result in zip(by_document, results, strict=True)
-        if isinstance(result, BaseException)
-    ]
+    await asyncio.gather(*(one(doc_id) for doc_id in by_document))
+    return stopped[0] if stopped else None
 
 
 def unanswered(
-    model: ClosedModel, documents: dict[str, inputs.Document], asked: list[Question]
+    model: ClosedModel, documents: dict[str, inputs.Document], asked: list[Question], *, again: bool = False
 ) -> Iterator[Question]:
-    """The questions the model has no current answer to."""
+    """The questions the model has no current answer to: with again, no current ranking for."""
     found: dict[str, dict[int, Answer]] = {}
     for question in asked:
         if question.doc_id not in found:
             found[question.doc_id] = cached(documents[question.doc_id], model)
-        if answered(found[question.doc_id], question) is None:
+        if answered(found[question.doc_id], question, ranked=again) is None:
             yield question
+
+
+def summary(model: ClosedModel, documents: dict[str, inputs.Document], asked: list[Question]) -> str:
+    """One line on where the model stands: how many questions it has answered, and how many of those
+    without a ranking, by reason."""
+    found = {doc_id: cached(documents[doc_id], model) for doc_id in {question.doc_id for question in asked}}
+    kept = [answer for q in asked if (answer := answered(found[q.doc_id], q)) is not None]
+    reasons = Counter(answer.error.split(":")[0] for answer in kept if answer.ranking is None)
+    line = f"{model.name}: {len(kept):,} of {len(asked):,} questions answered"
+    if reasons:
+        listed = ", ".join(f"{count:,} {reason}" for reason, count in reasons.most_common())
+        line += f"; {reasons.total():,} without a ranking ({listed})"
+    return line
 
 
 def rough_usd(model: ClosedModel, asked: list[Question]) -> float:

@@ -35,8 +35,8 @@ prune: ## After a run, delete the models' weights on Modal: the Volume everythin
 questions: ## A question for every hard word the open models have guessed at, into outputs/results/candidates.csv
 	uv run --locked sg questions
 
-answers: ## Ask closed models through their APIs, which costs money: make answers MODELS='gpt-6-luna claude-haiku-5-5'
-	PYDANTIC_AI_NO_BANNER=1 uv run --locked sg answers $(addprefix --model ,$(MODELS))
+answers: ## Ask closed models through their APIs, which costs money: make answers MODELS='gpt-6-luna claude-haiku-5-5' (ARGS=--again asks unranked questions again)
+	PYDANTIC_AI_NO_BANNER=1 uv run --locked sg answers $(addprefix --model ,$(MODELS)) $(ARGS)
 
 report: ## Score every closed model that has answered every question, into outputs/results/models.csv
 	uv run --locked sg report

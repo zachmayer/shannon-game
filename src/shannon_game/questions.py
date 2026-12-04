@@ -60,6 +60,7 @@ def candidates(
     ]
     if spare := [word for word in rng.sample(pool, len(pool)) if word not in backers][:1]:
         found.append(Candidate(spare[0], RANDOM, 0, "", 0.0))
+    found.sort(key=lambda candidate: candidate.word)  # so the order shown depends on the seed alone
     rng.shuffle(found)
     return found
 
@@ -116,7 +117,7 @@ def write(questions: list[Question]) -> None:
                         candidate.kind,
                         candidate.models,
                         candidate.best_model,
-                        f"{candidate.best_score:.4f}",
+                        repr(candidate.best_score),  # exact: rounding would tie two open models' scores
                     ]
                 )
 

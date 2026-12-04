@@ -96,6 +96,9 @@ def guess(written: str, *, spaced: bool) -> str | None:
     it wrote past it. spaced says whether whitespace comes before the real word. The guess must start the
     same way, or the model wasn't writing a word there: a guess with no space before it, where the real
     word has one, is the end of the word before, and one after punctuation is a later word."""
+    written = written.rstrip(
+        "\ufffd"
+    )  # the last token stopped inside a character: nothing was written past it
     found = words.split(written)
     data = written.encode("utf-8")
     if not found or found[0].start != 0 or (found[0].first > 0) != spaced or found[0].end == len(data):

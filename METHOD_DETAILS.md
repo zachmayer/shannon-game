@@ -118,7 +118,8 @@ Message:
 - **Models:** a closed model takes part if it was released before the documents' month began, as an open model must be. Claude Fable 5.2, Gemini 4 and GPT-6.2 came out in November 2026, so they wait for December's documents.
 - **Reasoning:** off, or the least a model allows where it can't be turned off (Pydantic AI's `thinking=False`).
 - **Answer:** the candidates' numbers in order, as structured output, in at most 4,096 tokens. An answer that doesn't hold each number once is sent back, twice at most.
-- **No ranking:** a model that still gives none, refuses, or can't fit the text has no ranking for that question, and scores as chance on it. Any other failure (a key, a rate limit, the network) is asked again on the next run.
+- **No ranking:** a model has no ranking for a question when it still gives none, refuses, runs out of output, can't fit the text, or its lab rejects the request. That is saved with the reason and scores as chance; `make answers ... ARGS=--again` asks those questions again.
+- **Other failures** (a key, a spend or rate limit, the lab's servers, the network) save nothing and stop that model's run: the next run asks the rest.
 - **Prompt cache:** a document's questions are asked in the text's order, so each prompt extends the one before and reads it from the lab's cache. Anthropic caches only up to the end of a block of text, so for Claude the text is sent in blocks that end where earlier questions stopped. Unverified: that Claude reads those blocks as one unbroken text. Check it with the token counter before the first paid run.
 - **Cost:** from the tokens each API reports, at the list prices in `inputs/models.toml`.
 

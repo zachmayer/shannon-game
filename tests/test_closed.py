@@ -37,6 +37,7 @@ def test_cost_prices_cached_tokens_apart_from_the_rest_of_the_input() -> None:
 def test_only_models_released_before_the_documents_month_may_be_chosen() -> None:
     models = closed.parse(TOML)
     assert [model.name for model in closed.choose(models, ("old",), NOVEMBER)] == ["old"]
+    assert [model.name for model in closed.choose(models, ("old", "old"), NOVEMBER)] == ["old"]  # asked once
     with pytest.raises(ValueError, match="Released on or after 2026-11-01"):
         closed.choose(models, ("old", "new"), NOVEMBER)
     with pytest.raises(ValueError, match="Not in"):

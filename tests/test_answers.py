@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from everything_is_tokens import inputs
 from pydantic_ai import CachePoint
+from pydantic_ai.exceptions import ModelAuthenticationError, ModelRequestRejectedError
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
@@ -64,7 +65,7 @@ def test_a_documents_answers_are_saved_and_only_changed_questions_are_asked_agai
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    assert asyncio.run(answers.ask_document(answers.asker(ranks([2, 1, 3])), MODEL, DOCUMENT, [FIRST])) == 1
+    asyncio.run(answers.ask_document(answers.asker(ranks([2, 1, 3])), MODEL, DOCUMENT, [FIRST]))
     found = answers.cached(DOCUMENT, MODEL)
     assert found[6].ranking == [2, 1, 3]
     assert (found[6].candidates, found[6].error, found[6].requests) == (["you", "there", "T"], "", 1)
@@ -75,11 +76,58 @@ def test_a_documents_answers_are_saved_and_only_changed_questions_are_asked_agai
     # the same question with other candidates is a new question
     changed = Question("web_a", 6, CANDIDATES[:2])
     assert list(answers.unanswered(MODEL, documents, [changed])) == [changed]
-    again = asyncio.run(
-        answers.ask_document(answers.asker(ranks([1, 2])), MODEL, DOCUMENT, [changed, SECOND])
-    )
-    assert again == len([changed, SECOND])
+    asyncio.run(answers.ask_document(answers.asker(ranks([1, 2])), MODEL, DOCUMENT, [changed, SECOND]))
     assert list(answers.unanswered(MODEL, documents, [changed, SECOND])) == []
+    assert answers.summary(MODEL, documents, [changed, SECOND]) == "claude: 2 of 2 questions answered"
+
+
+def refuses(failure: Exception) -> FunctionModel:
+    """A model whose lab answers every request with the failure."""
+
+    def reply(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        raise failure
+
+    return FunctionModel(reply)
+
+
+def test_a_question_a_lab_rejects_is_saved_without_a_ranking_and_asked_again_only_on_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    documents = {"web_a": DOCUMENT}
+    flagged = answers.asker(refuses(ModelRequestRejectedError("claude", "the prompt was flagged")))
+    stopped = asyncio.run(answers.ask_all(flagged, MODEL, documents, [FIRST, SECOND], concurrency=2))
+    assert stopped is None  # no ranking is an answer: the run goes on to the next question
+    found = answers.cached(DOCUMENT, MODEL)
+    assert [found[start].ranking for start in (6, 12)] == [None, None]
+    assert found[6].error.startswith("ModelRequestRejectedError")
+    assert list(answers.unanswered(MODEL, documents, [FIRST, SECOND])) == []
+    assert list(answers.unanswered(MODEL, documents, [FIRST, SECOND], again=True)) == [FIRST, SECOND]
+    assert answers.summary(MODEL, documents, [FIRST, SECOND]) == (
+        "claude: 2 of 2 questions answered; 2 without a ranking (2 ModelRequestRejectedError)"
+    )
+    # asked again on request: the first question gets its ranking, and three numbers don't fit the second
+    asyncio.run(
+        answers.ask_document(answers.asker(ranks([2, 1, 3])), MODEL, DOCUMENT, [FIRST, SECOND], again=True)
+    )
+    found = answers.cached(DOCUMENT, MODEL)
+    assert found[6].ranking == [2, 1, 3]
+    assert found[12].ranking is None
+    assert found[12].error.startswith("UnexpectedModelBehavior")
+
+
+def test_a_failure_that_isnt_the_models_answer_stops_the_run_and_saves_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    other = inputs.Document("web_b", "# T\nhi there you", published="2026-11-17T00:00:00+00:00", domain="web")
+    documents = {"web_a": DOCUMENT, "web_b": other}
+    asked = [FIRST, Question("web_b", 6, CANDIDATES)]
+    keyless = answers.asker(refuses(ModelAuthenticationError("claude", "the key was refused")))
+    stopped = asyncio.run(answers.ask_all(keyless, MODEL, documents, asked, concurrency=1))
+    assert isinstance(stopped, ModelAuthenticationError)
+    assert not answers.ANSWERS.exists()
+    assert answers.summary(MODEL, documents, asked) == "claude: 0 of 2 questions answered"
 
 
 def test_a_runs_rough_cost_reads_a_token_per_three_bytes_and_writes_a_thousand_per_answer() -> None:

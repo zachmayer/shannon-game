@@ -23,6 +23,7 @@ DOCUMENT = inputs.Document("web_a", "# T\nhi there", domain="web")
         (" see Figure", False, None),  # a space where the real word has none
         (", and then", True, None),  # punctuation first: the model wasn't writing a word here
         (" lung", True, None),  # the word may be unfinished: nothing follows it
+        (" caf\ufffd", True, None),  # the last token stopped inside a character: the word may be unfinished
         ("", True, None),
         (" 東京 is", True, "東"),  # words are the Unicode standard's: one Chinese character each
     ],

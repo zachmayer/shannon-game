@@ -31,6 +31,16 @@ def test_candidates_are_the_real_word_the_distinct_guesses_and_one_random_word()
     assert len(orders) > 1  # the seed sets the order
 
 
+def test_the_order_shown_doesnt_depend_on_the_open_models_order() -> None:
+    forward = {"good": "lung", "fair": "side", "poor": "the"}
+    backward = dict(reversed(forward.items()))
+    pool = ["the", "lung", "pleura", "side"]
+    for seed in "abcdefgh":
+        assert questions.candidates("scissure", forward, SCORES, pool, seed) == questions.candidates(
+            "scissure", backward, SCORES, pool, seed
+        )
+
+
 def test_a_guess_that_is_the_real_word_is_the_real_word() -> None:
     found = questions.candidates("lung", {"good": "lung", "poor": "the"}, SCORES, ["lung", "the"], seed="a")
     assert sorted(found, key=lambda candidate: candidate.word) == [
@@ -55,7 +65,7 @@ def test_questions_are_built_from_cached_guesses_and_read_back(
         "web_a,2,12,13,16,3.0,# T hi there,you\n"
     )
     questions.OPEN_SCORES.parent.mkdir(parents=True)
-    questions.OPEN_SCORES.write_text("model,score\ngood,0.8\npoor,0.2\n")
+    questions.OPEN_SCORES.write_text("model,score\ngood,0.8711106391099773\npoor,0.2\n")
 
     def says(word: str) -> cache.Guesser:
         def guesser(_spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[str]]:
@@ -73,4 +83,4 @@ def test_questions_are_built_from_cached_guesses_and_read_back(
     } == {("T", GUESS, 1, "poor"), ("there", REAL, 1, "good")}
     assert len(built.candidates) == 3  # noqa: PLR2004 -- the real word, one guess and one random word
     questions.write([built])
-    assert questions.read() == [built]
+    assert questions.read() == [built]  # scores are kept exact, so two open models never tie by rounding

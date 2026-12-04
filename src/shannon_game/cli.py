@@ -5,6 +5,7 @@ from pathlib import Path
 
 import click
 from everything_is_tokens import inputs
+from pydantic_ai.exceptions import ModelAPIError, UserError
 
 from shannon_game import answers, closed, hard, panel, questions, report
 
@@ -53,6 +54,9 @@ def questions_command() -> None:
     built = questions.build(
         inputs.read_documents(panel.DOCUMENTS), inputs.parse_models(panel.MODELS.read_text())
     )
+    if not built:
+        msg = "No hard word has every open model's guess yet: make guesses"
+        raise click.ClickException(msg)
     questions.write(built)
     sizes = sorted(len(question.candidates) for question in built)
     click.echo(
@@ -70,28 +74,39 @@ def questions_command() -> None:
     help="A closed model in inputs/models.toml (repeatable).",
 )
 @click.option("--concurrency", default=4, show_default=True, help="Documents asked about at once, per model.")
-def answers_command(names: tuple[str, ...], concurrency: int) -> None:
+@click.option("--again", is_flag=True, help="Also ask the questions a model gave no ranking for.")
+def answers_command(names: tuple[str, ...], concurrency: int, *, again: bool) -> None:
     """Ask each MODEL every question it hasn't answered, through its API, into outputs/answers/. It needs
     the lab's key in the environment: ANTHROPIC_API_KEY, OPENAI_API_KEY or GOOGLE_API_KEY."""
     documents = {document.doc_id: document for document in inputs.read_documents(panel.DOCUMENTS)}
+    asked = questions.read()
     try:
         chosen = closed.choose(closed.parse(closed.MODELS.read_text()), names, list(documents.values()))
-    except ValueError as error:
+        askers = [answers.asker(model.api) for model in chosen]
+    except (ValueError, UserError) as error:  # a model that can't be asked, or a lab's key that isn't set
         raise click.ClickException(str(error)) from error
-    asked = questions.read()
     for model in chosen:
-        todo = list(answers.unanswered(model, documents, asked))
+        todo = list(answers.unanswered(model, documents, asked, again=again))
         click.echo(
             f"{model.name}: {len(todo):,} questions to ask, roughly ${answers.rough_usd(model, todo):,.2f}"
         )
 
-    async def everyone() -> list[list[str]]:
-        return await asyncio.gather(
-            *(answers.ask_all(model, documents, asked, concurrency) for model in chosen)
+    async def everyone() -> list[ModelAPIError | None]:
+        runs = (
+            answers.ask_all(made, model, documents, asked, concurrency=concurrency, again=again)
+            for made, model in zip(askers, chosen, strict=True)
         )
+        return await asyncio.gather(*runs)
 
-    if failed := [line for lines in asyncio.run(everyone()) for line in lines]:
-        raise click.ClickException("Documents failed; run it again to ask them again:\n" + "\n".join(failed))
+    stopped = asyncio.run(everyone())
+    for model in chosen:
+        click.echo(answers.summary(model, documents, asked))
+    if failed := [
+        f"{model.name}: {type(failure).__name__}: {failure}"
+        for model, failure in zip(chosen, stopped, strict=True)
+        if failure is not None
+    ]:
+        raise click.ClickException("Stopped; run it again to ask the rest:\n" + "\n".join(failed))
 
 
 @main.command("report")
