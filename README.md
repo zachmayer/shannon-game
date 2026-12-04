@@ -23,6 +23,7 @@ In 1951 Claude Shannon measured the entropy of English with people, who can't st
 
 - [ ] Zach: settle the [open decisions](METHOD_DETAILS.md#open-decisions)
 - [ ] Zach: API keys for OpenAI, Anthropic and Gemini
+- [ ] Zach: three settings in [Settings → General](https://github.com/zachmayer/shannon-game/settings): commit comments on, auto-close linked issues on, a push limit of 5 branches and tags
 - [ ] Guesses: a Modal pass over the open models
 - [ ] Questions, answers through Pydantic AI, and the score
 - [ ] The results table, the cost chart and the GitHub Pages site, as in Everything is Tokens

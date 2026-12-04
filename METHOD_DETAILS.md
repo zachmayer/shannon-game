@@ -18,7 +18,7 @@ Models split text into different tokens, so they are compared on words, which ev
 
 - **A word** is a word by the Unicode standard's rules ([UAX #29](https://unicode.org/reports/tr29/#Word_Boundaries)) that holds a letter or a digit: `don't`, `3.14`, `snake_case` and `example.com` are one word each.
 - **The whitespace before a word belongs to it.** Almost every tokenizer does the same (` the` is one token), so a word's edges are token edges.
-- **Punctuation and symbols belong to no word.** Models are scored on them, but never asked about them. Words hold about 92% of a document's loss.
+- **Punctuation and symbols belong to no word.** Models are scored on them, but never asked about them. Words hold 89% of the panel's loss on November 2026's documents.
 - **Chinese and Japanese:** each Chinese character or hiragana is a word, and a run of katakana is one word. The standard has no dictionary, so these aren't a reader's words.
 - **A model's loss on a word** is the loss of the word's tokens, in nats. A token that straddles two words is split between them by bytes. That is rare: on one document, 98.8% to 99.9% of words had token edges at both ends under four tokenizers, and their loss matched the tokens' sum exactly.
 - **The panel** is the 62 open models whose tokenizer is a `tokenizer.json`, which loads without running code from the model's repo. Kimi Linear and Nanbeige ship other formats and wait for a run on Modal.
@@ -37,7 +37,7 @@ Each open model says what it would have written in place of each hard word.
 
 - **Prompt:** the text before the word, up to the model's last 4,000 tokens, after its start token. The whitespace before the word is left for the model to write.
 - **Guess:** the model continues greedily, and its guess is the first word it writes. A model that writes punctuation first has no guess.
-- **Cost:** a second GPU pass over every open model, on Modal, about the size of a scoring run.
+- **Cost:** a second GPU pass over every open model, on Modal, about the size of a scoring run ($55 for November 2026).
 
 ## 4. Questions
 
@@ -45,7 +45,7 @@ One question per hard word.
 
 - **Candidates:** the real word, the open models' distinct guesses and one random word, shuffled once per question, so every closed model sees the same order.
 - **Expected order:** the real word first, then the guesses, then the random word.
-- **The order among the guesses** is by how many open models made each one. Ordering by every model's loss on every guess needs a third GPU pass: [open](#open-decisions).
+- **The order among the guesses** is [open](#open-decisions).
 
 ## 5. Answers
 
@@ -80,11 +80,19 @@ Answer with the candidates' numbers, in order.
 ## Open decisions
 
 1. **Which words are in the running.** The request says the ten highest medians, with no filter. The earlier plan kept only words some open model's own guess got right.
-   - **No filter** picks words nobody can know. In the first biomedical paper: a cited author's name, the title's first word and a lab value.
-   - **A word some model bet on** (gave more than an even chance, which the saved scores can tell) picks words a better model would know. In the same paper: `RP` after `RE+,`, `mutation` after "no constitutional deleterious", `sterile` after "6 g of".
+   - **No filter** picks words nobody can know: file names, cited names, numbers, a title's first word. The ten average 21 to 32 bits of median loss by domain, no open model gave 98% of them an even chance, and in 238 of the 616 documents one of them is the title's first word.
+   - **A word some model bet on** (gave more than an even chance, which the saved scores can tell) picks words a better model would know. In the first biomedical paper: `RP` after `RE+,`, `mutation` after "no constitutional deleterious", `sterile` after "6 g of". 64% of all words have a bettor, and every document has ten. The ten average 7 to 14 bits, and half have one or two bettors of 62.
    - With a bet, the real word is itself an open model's guess, so nothing about it gives it away among the candidates.
-2. **The order among the guesses.** By votes, which the guesses pass gives for nothing, or by the panel's median loss on each guess, which costs a third GPU pass.
-3. **How much text a closed model reads.** All of it before the word, as asked, or the last 16 KB, which is about what the open models read.
+   - The bet-on words follow model quality: the open models' loss on them ranks the models as their benchmark score does (Spearman 0.91, though the same models chose the words). The best open models bet on 20% to 28% of them, the weakest on under 1%.
+   - Not known: whether the frontier models find them too easy. Some repeat a name from earlier in the document. A pilot answers it.
+2. **The order among the guesses.** Three ways, the first two free once the guesses exist:
+   - by how well the models that made a guess did on the real word, as the earlier plan had it
+   - by how many models made it
+   - by the panel's median loss on the guess itself, the most exact, which costs a third GPU pass
+3. **How much text a closed model reads.** All of it before the word, as asked, or the last 16 KB, which is about what the open models read. For November 2026's 6,160 questions, at 4 bytes per token:
+   - all of it: 30 million input tokens per model
+   - all of it, with a document's questions asked in order so its text is cached: 5 million tokens at full price and 25 million at the cached price
+   - the last 16 KB: 13 million
 4. **Reasoning.** The lowest setting each API allows, or each model's default.
 5. **Freshness.** A closed model released during the documents' month is left out, as an open model is.
 6. **The random word.** From the document's own words, or from an English word list.
