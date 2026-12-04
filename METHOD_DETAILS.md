@@ -94,7 +94,7 @@ Answer with the candidates' numbers, in order.
    - all of it: 30 million input tokens per model
    - all of it, with a document's questions asked in order so its text is cached: 5 million tokens at full price and 25 million at the cached price
    - the last 16 KB: 13 million
-4. **Reasoning.** The lowest setting each API allows, or each model's default.
-5. **Freshness.** A closed model released during the documents' month is left out, as an open model is.
+4. **Reasoning.** The lowest setting each API allows, or each model's default. The newest flagships can't turn reasoning off: `low` is their floor.
+5. **Freshness.** A closed model released during the documents' month is left out, as an open model is. Each lab's newest flagship came out in November 2026 (Claude Fable 5.2 on the 9th, Gemini 4 Carbon on the 10th, GPT-6.2 Astra on the 17th), so under that rule they wait for December's documents.
 6. **The random word.** From the document's own words, or from an English word list.
 7. **A bridge to cross-entropy.** Open chat models could take the same test, apart from the ranking, to place closed models on Everything is Tokens' scale.
