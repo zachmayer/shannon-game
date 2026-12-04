@@ -1,0 +1,58 @@
+[project]
+name = "shannon-game"
+version = "0.1.0"
+description = "How well closed LLMs guess the next word of text published after they were trained."
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = "==3.12.*"
+dependencies = [
+    "click==8.5.1",
+    "everything-is-tokens",
+    "huggingface-hub==2.6.0",
+    "numpy==2.3.5",
+    "regex==2026.12.2",
+    "tokenizers==0.23.3",
+]
+
+[project.scripts]
+sg = "shannon_game.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv.sources]
+everything-is-tokens = { path = "everything-is-tokens", editable = true }
+
+[dependency-groups]
+dev = [
+    "hypothesis==6.170.28",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "ty==1.1.0",
+]
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["everything-is-tokens"]  # the submodule lints itself
+src = ["src"]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "N", "C901", "DTZ", "BLE", "S", "B", "PGH", "PTH", "RUF", "UP", "SIM",
+  "RET", "ARG", "ANN", "FBT", "PL", "TRY", "PERF", "EXE", "ERA",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+  "S101", # pytest asserts
+  "S106", # start_token and unk_token are vocabulary tokens, not credentials
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]  # not the submodule's, which it runs itself
+filterwarnings = ["error"]
+
+[tool.ty.src]
+exclude = ["everything-is-tokens/"]  # the submodule type-checks itself

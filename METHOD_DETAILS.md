@@ -1,0 +1,91 @@
+# Method details
+
+*Written by Claude Fable 5.2.*
+
+Steps 1 and 2 run. Steps 3 to 6 are the design, not yet built. [Open decisions](#open-decisions) lists what Zach hasn't settled.
+
+## Inputs
+
+Everything comes from [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens), the submodule in `everything-is-tokens/`, at the commit pinned here:
+
+- **Documents:** `inputs/documents/`, one month's documents, all first published that month. November 2026 has 616.
+- **Open models:** `inputs/models.toml`, 64 models that fit one GPU.
+- **Scores:** `outputs/scores/`, each model's loss on each of its own tokens of each document. Not in git: 11 GB.
+
+## 1. Words
+
+Models split text into different tokens, so they are compared on words, which every model shares.
+
+- **A word** is a word by the Unicode standard's rules ([UAX #29](https://unicode.org/reports/tr29/#Word_Boundaries)) that holds a letter or a digit: `don't`, `3.14`, `snake_case` and `example.com` are one word each.
+- **The whitespace before a word belongs to it.** Almost every tokenizer does the same (` the` is one token), so a word's edges are token edges.
+- **Punctuation and symbols belong to no word.** Models are scored on them, but never asked about them. Words hold about 92% of a document's loss.
+- **Chinese and Japanese:** each Chinese character or hiragana is a word, and a run of katakana is one word. The standard has no dictionary, so these aren't a reader's words.
+- **A model's loss on a word** is the loss of the word's tokens, in nats. A token that straddles two words is split between them by bytes. That is rare: on one document, 98.8% to 99.9% of words had token edges at both ends under four tokenizers, and their loss matched the tokens' sum exactly.
+- **The panel** is the 62 open models whose tokenizer is a `tokenizer.json`, which loads without running code from the model's repo. Kimi Linear and Nanbeige ship other formats and wait for a run on Modal.
+
+Code: `src/shannon_game/words.py` and `panel.py`. `make words` writes one file per document to `outputs/words/`.
+
+## 2. Hard words
+
+Ten words per document: the ones with the highest median loss across the panel. Which words are in the running is [open](#open-decisions).
+
+Code: `src/shannon_game/hard.py`.
+
+## 3. Guesses
+
+Each open model says what it would have written in place of each hard word.
+
+- **Prompt:** the text before the word, up to the model's last 4,000 tokens, after its start token. The whitespace before the word is left for the model to write.
+- **Guess:** the model continues greedily, and its guess is the first word it writes. A model that writes punctuation first has no guess.
+- **Cost:** a second GPU pass over every open model, on Modal, about the size of a scoring run.
+
+## 4. Questions
+
+One question per hard word.
+
+- **Candidates:** the real word, the open models' distinct guesses and one random word, shuffled once per question, so every closed model sees the same order.
+- **Expected order:** the real word first, then the guesses, then the random word.
+- **The order among the guesses** is by how many open models made each one. Ordering by every model's loss on every guess needs a third GPU pass: [open](#open-decisions).
+
+## 5. Answers
+
+A closed model reads the text before the word and ranks the candidates, through its API with [Pydantic AI](https://ai.pydantic.dev/).
+
+```xml
+<task>
+The text in <document> is the start of a document. It stops just before one word.
+Rank every candidate in <candidates> by how likely it is to be that word, most likely first.
+Answer with the candidates' numbers, in order.
+</task>
+<document>
+...
+</document>
+<candidates>
+<candidate number="1">recruitment</candidate>
+<candidate number="2">embolism</candidate>
+</candidates>
+```
+
+- **Answer:** the candidates' numbers in order, as structured output. An answer that isn't a full ranking is asked for again. A question a model never ranks scores 0.
+- **Cache:** one saved answer per question and model, with its tokens and cost.
+- **Models:** every text model the OpenAI, Anthropic and Gemini APIs list, if it was released before the documents' month began.
+
+## 6. Score
+
+- **Per model:** the mean reciprocal rank of the real word over all questions. 1 means always first, 1/2 always second.
+- **Second measure:** the share of candidate pairs a model puts in the expected order.
+- **Rank ranges:** documents resampled within domains, as in Everything is Tokens.
+- **Cost:** dollars per 1,000 questions, from each API's reported tokens.
+
+## Open decisions
+
+1. **Which words are in the running.** The request says the ten highest medians, with no filter. The earlier plan kept only words some open model's own guess got right.
+   - **No filter** picks words nobody can know. In the first biomedical paper: a cited author's name, the title's first word and a lab value.
+   - **A word some model bet on** (gave more than an even chance, which the saved scores can tell) picks words a better model would know. In the same paper: `RP` after `RE+,`, `mutation` after "no constitutional deleterious", `sterile` after "6 g of".
+   - With a bet, the real word is itself an open model's guess, so nothing about it gives it away among the candidates.
+2. **The order among the guesses.** By votes, which the guesses pass gives for nothing, or by the panel's median loss on each guess, which costs a third GPU pass.
+3. **How much text a closed model reads.** All of it before the word, as asked, or the last 16 KB, which is about what the open models read.
+4. **Reasoning.** The lowest setting each API allows, or each model's default.
+5. **Freshness.** A closed model released during the documents' month is left out, as an open model is.
+6. **The random word.** From the document's own words, or from an English word list.
+7. **A bridge to cross-entropy.** Open chat models could take the same test, apart from the ranking, to place closed models on Everything is Tokens' scale.
