@@ -12,8 +12,8 @@ from itertools import pairwise
 from pathlib import Path
 
 from everything_is_tokens import inputs
-from pydantic import BaseModel
-from pydantic_ai import Agent, CachePoint, ModelRetry, RunContext
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, CachePoint, ModelRetry, NativeOutput, RunContext
 from pydantic_ai.capabilities import RetryOnModelErrors
 from pydantic_ai.exceptions import (
     ModelAPIError,
@@ -29,7 +29,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.usage import RunUsage
 
 from shannon_game.closed import MILLION, ClosedModel, Usage
-from shannon_game.questions import Question
+from shannon_game.questions import Question, normalized
 
 ANSWERS = Path("outputs/answers")
 ASKER_VERSION = 1  # bump when a change alters what models are asked, so every cached answer is redone
@@ -50,31 +50,34 @@ ABOUT_THE_RUN = (
 )
 INSTRUCTIONS = """\
 You will be given the start of a document, inside <document> tags. It stops just before one word.
-Then you will be given numbered candidates for that word, inside <candidates> tags.
+Then you will be given candidates for that word, inside <candidates> tags.
 Rank every candidate by how likely it is to be the document's next word, most likely first.
-Answer with the candidates' numbers in that order, each number once."""
+Answer with the candidates in that order: each one once, written exactly as given."""
 
 
 class Ranking(BaseModel):
-    ranking: list[int]
+    ranking: list[str] = Field(description="Every candidate once, most likely first.")
 
 
 @dataclass(frozen=True)
 class Answer:
     candidates: list[str]  # the candidates as they were shown, so a changed question is asked again
-    ranking: list[int] | None  # the candidates' numbers, most likely first: None if the model gave none
+    ranking: list[str] | None  # the candidates, most likely first: None if the model gave none
     error: str  # why there is no ranking: "" if there is one
     requests: int  # API calls: more than one when the model was asked again
     usage: Usage
 
 
-def asker(model: Model | str) -> Agent[int, Ranking]:
-    """An agent that asks the model for a ranking. Its dependency is the number of candidates: an answer
-    that doesn't hold each of their numbers once is sent back."""
+def asker(model: Model | str) -> Agent[list[str], Ranking]:
+    """An agent that asks the model for a ranking, as JSON its lab holds to Ranking's schema: every model
+    answers in the same form. Its dependency is the candidates as shown: an answer that isn't each of them
+    once is sent back, saying what is wrong with it."""
     made = Agent(
         model,
-        output_type=Ranking,
-        deps_type=int,
+        # The schema is the same for every question. One that listed a question's candidates would be read
+        # before the document, so no question could reuse the cached text of the one before.
+        output_type=NativeOutput(Ranking),
+        deps_type=list[str],
         instructions=INSTRUCTIONS,
         retries={"output": AGAIN},
         # thinking False: no reasoning, or the least the model allows where it can't be turned off
@@ -84,13 +87,29 @@ def asker(model: Model | str) -> Agent[int, Ranking]:
     )
 
     @made.output_validator
-    def full(context: RunContext[int], answer: Ranking) -> Ranking:
-        if sorted(answer.ranking) != list(range(1, context.deps + 1)):
-            msg = f"Rank each of the {context.deps} candidates once: every number from 1 to {context.deps}."
-            raise ModelRetry(msg)
-        return answer
+    def full(context: RunContext[list[str]], answer: Ranking) -> Ranking:
+        """The ranking in the candidates' own spelling: each word is normalized as they are, so a curly
+        apostrophe or an odd space still matches, and a changed letter or case doesn't."""
+        ranked = [normalized(word) for word in answer.ranking]
+        if sorted(ranked) != sorted(context.deps):
+            raise ModelRetry(wrong(context.deps, ranked))
+        return Ranking(ranking=ranked)
 
     return made
+
+
+def wrong(shown: list[str], ranked: list[str]) -> str:
+    """What a model is told when its answer isn't each candidate once."""
+    counts = Counter(ranked)
+    faults = {
+        "Missing": [word for word in shown if word not in counts],
+        "Repeated": [word for word in shown if counts[word] > 1],
+        "Not a candidate": [word for word in counts if word not in shown],
+    }
+    named = " ".join(
+        f"{fault}: {json.dumps(words, ensure_ascii=False)}." for fault, words in faults.items() if words
+    )
+    return f"Answer with each of the {len(shown)} candidates once, written exactly as given. {named}"
 
 
 def prompt(
@@ -105,10 +124,7 @@ def prompt(
     data = text.encode("utf-8")
     cuts = [0, *earlier, question.start] if cache_point else [0, question.start]
     pieces = [data[a:b].decode("utf-8") for a, b in pairwise(cuts)]
-    listed = "\n".join(
-        f'<candidate number="{number}">{candidate.word}</candidate>'
-        for number, candidate in enumerate(question.candidates, start=1)
-    )
+    listed = "\n".join(f"<candidate>{candidate.word}</candidate>" for candidate in question.candidates)
     ask = f"\n</document>\n<candidates>\n{listed}\n</candidates>"
     pieces[0] = "<document>\n" + pieces[0]
     return [*pieces, CachePoint(), ask] if cache_point else ["".join(pieces) + ask]
@@ -166,9 +182,9 @@ def save(model: ClosedModel, document: inputs.Document, answers: dict[int, Answe
 
 
 async def ask(
-    made: Agent[int, Ranking], content: Sequence[UserContent], count: int
-) -> tuple[list[int] | None, str, RunUsage]:
-    """One question's ranking, or why there is none.
+    made: Agent[list[str], Ranking], content: Sequence[UserContent], shown: list[str]
+) -> tuple[list[str] | None, str, RunUsage]:
+    """One question's ranking (shown, the candidates, in the model's order), or why there is none.
 
     No ranking is the model's answer when it can't give a full ranking, refuses, runs out of output, can't
     fit the text, or its lab rejects this request: it is saved with the reason, and asked again only on
@@ -176,7 +192,7 @@ async def ask(
     nothing is saved, and the question is asked on the next run."""
     usage = RunUsage()
     try:
-        result = await made.run(content, deps=count, usage=usage)
+        result = await made.run(content, deps=shown, usage=usage)
     except ABOUT_THE_RUN:
         raise
     except (UnexpectedModelBehavior, ModelRequestRejectedError) as failure:
@@ -185,7 +201,7 @@ async def ask(
 
 
 async def ask_document(
-    made: Agent[int, Ranking],
+    made: Agent[list[str], Ranking],
     model: ClosedModel,
     document: inputs.Document,
     asked: list[Question],
@@ -203,9 +219,10 @@ async def ask_document(
             continue
         earlier = [start for start in starts if start < question.start]
         content = prompt(document.text, question, earlier, cache_point=model.api.startswith("anthropic:"))
-        ranking, error, usage = await ask(made, content, len(question.candidates))
+        shown = [candidate.word for candidate in question.candidates]
+        ranking, error, usage = await ask(made, content, shown)
         answers[question.start] = Answer(
-            [candidate.word for candidate in question.candidates],
+            shown,
             ranking,
             error,
             usage.requests,
@@ -215,7 +232,7 @@ async def ask_document(
 
 
 async def ask_all(  # noqa: PLR0913 -- the agent, what to ask it, and two options
-    made: Agent[int, Ranking],
+    made: Agent[list[str], Ranking],
     model: ClosedModel,
     documents: dict[str, inputs.Document],
     asked: list[Question],

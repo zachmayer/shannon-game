@@ -31,6 +31,46 @@ def test_candidates_are_the_real_word_the_distinct_guesses_and_one_random_word()
     assert len(orders) > 1  # the seed sets the order
 
 
+@pytest.mark.parametrize(
+    ("word", "shown"),
+    [
+        ("patient\u2019s", "patient's"),  # a typographic apostrophe
+        ("200\u202fg", "200 g"),  # a narrow no-break space
+        ("\u202f2,549.06", "2,549.06"),  # a space at an end
+        ("per\xadson", "person"),  # a soft hyphen
+        ("\uff11\uff12\uff0c\uff10\uff10\uff10", "12,000"),  # full-width digits and comma
+        ("de\u0301ja\u0300", "d\xe9j\xe0"),  # letters and their accents, composed
+        ("\u00b9", "1"),  # a superscript
+        ("WinPR", "WinPR"),  # case is kept
+    ],
+)
+def test_a_word_is_normalized_to_what_a_reader_sees(word: str, shown: str) -> None:
+    assert questions.normalized(word) == shown
+
+
+@pytest.mark.parametrize(
+    "word",
+    [
+        "e\u200d\u0301",  # a joiner between a letter and its accent
+        "\u0149o",  # one character that folds to an apostrophe and a letter
+        " \u202f1\u00ad2 \u2019 ",
+    ],
+)
+def test_a_normalized_word_is_its_own_normal_form(word: str) -> None:
+    once = questions.normalized(word)
+    assert questions.normalized(once) == once  # so a model that copies a candidate exactly names it
+
+
+def test_spellings_that_normalize_alike_are_one_candidate_and_case_tells_two_apart() -> None:
+    guesses = {"good": "patient's", "fair": "Patient\u2019s", "poor": "patient\u2019s"}
+    found = questions.candidates("patient\u2019s", guesses, SCORES, ["the", "patient\u2019s"], seed="a")
+    assert sorted(found, key=lambda candidate: candidate.word) == [
+        Candidate("Patient's", GUESS, 1, "fair", 0.5),
+        Candidate("patient's", REAL, 2, "good", 0.8),  # the real word, however its apostrophe was typed
+        Candidate("the", RANDOM, 0, "", 0.0),  # the document's own patient\u2019s is already a candidate
+    ]
+
+
 def test_the_order_shown_doesnt_depend_on_the_open_models_order() -> None:
     forward = {"good": "lung", "fair": "side", "poor": "the"}
     backward = dict(reversed(forward.items()))

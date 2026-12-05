@@ -6,6 +6,7 @@ documents."""
 import csv
 import hashlib
 import random
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,11 +18,12 @@ from shannon_game.guess import cache
 CANDIDATES = Path("outputs/results/candidates.csv")
 OPEN_SCORES = panel.EIT / "outputs/results/models.csv"  # each open model's score on everything-is-tokens
 REAL, GUESS, RANDOM = "real", "guess", "random"
+APOSTROPHES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u02bc": "'"})  # typographic ones, made straight
 
 
 @dataclass(frozen=True)
 class Candidate:
-    word: str
+    word: str  # normalized: how it is shown, and how an answer is matched to it
     kind: str  # REAL, GUESS or RANDOM
     models: int  # how many open models guessed it
     best_model: str  # the best of them, by its everything-is-tokens score: "" if none guessed it
@@ -34,7 +36,7 @@ class Question:
     start: (
         int  # the byte offset where the text a model reads ends: the whitespace before the word, or the word
     )
-    candidates: list[Candidate]  # as shown: the first is candidate number 1
+    candidates: list[Candidate]  # in the order shown
 
 
 def open_scores() -> dict[str, float]:
@@ -43,23 +45,42 @@ def open_scores() -> dict[str, float]:
         return {row["model"]: float(row["score"]) for row in csv.DictReader(handle)}
 
 
+def normalized(word: str) -> str:
+    """The word in the one form candidates are shown and compared in, so spellings that differ only in
+    typography are one candidate, and a model that retypes a candidate still names it:
+
+    - Invisible formatting characters, such as soft hyphens, are dropped.
+    - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width
+      digit a digit, a superscript 1 a 1.
+    - Typographic apostrophes are straight ones.
+    - Whitespace is single spaces, with none at either end.
+
+    Case is kept: `The` and `the` are different text. Normalizing a normalized word changes nothing: the
+    formatting characters go first, so none is left to keep a letter and its accent apart."""
+    word = "".join(character for character in word if unicodedata.category(character) != "Cf")
+    word = unicodedata.normalize("NFKC", word).translate(APOSTROPHES)
+    return " ".join(word.split())
+
+
 def candidates(
     real: str, guesses: dict[str, str], scores: dict[str, float], pool: list[str], seed: str
 ) -> list[Candidate]:
-    """One question's candidates, shuffled. guesses maps each open model that made a guess to its guess,
-    scores each open model to its score, and pool holds the document's words, repeats included: the random
-    word is the first of them, in a shuffled order, that isn't already a candidate. seed fixes both
-    shuffles, so every closed model is shown the same order."""
+    """One question's candidates, normalized and shuffled. guesses maps each open model that made a guess
+    to its guess, scores each open model to its score, and pool holds the document's words, repeats
+    included: the random word is the first of them, in a shuffled order, that isn't already a candidate.
+    seed fixes both shuffles, so every closed model is shown the same order."""
+    real = normalized(real)
     backers: dict[str, list[str]] = {real: []}
     for model, word in guesses.items():
-        backers.setdefault(word, []).append(model)
+        backers.setdefault(normalized(word), []).append(model)
     rng = random.Random(seed)  # noqa: S311 -- a reproducible shuffle, not a secret
     found = [
         Candidate(word, REAL if word == real else GUESS, len(models), *best(models, scores))
         for word, models in backers.items()
     ]
-    if spare := [word for word in rng.sample(pool, len(pool)) if word not in backers][:1]:
-        found.append(Candidate(spare[0], RANDOM, 0, "", 0.0))
+    shuffled = (normalized(word) for word in rng.sample(pool, len(pool)))
+    if spare := next((word for word in shuffled if word not in backers), None):
+        found.append(Candidate(spare, RANDOM, 0, "", 0.0))
     found.sort(key=lambda candidate: candidate.word)  # so the order shown depends on the seed alone
     rng.shuffle(found)
     return found

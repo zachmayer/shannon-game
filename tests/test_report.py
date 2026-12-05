@@ -26,13 +26,13 @@ def test_a_model_is_scored_once_it_has_answered_every_question(
     monkeypatch.chdir(tmp_path)
     documents = {"web_a": DOCUMENT}
     shown = ["you", "there", "T", "the"]
-    answers.save(MODEL, DOCUMENT, {6: answers.Answer(shown, [2, 1, 4, 3], "", 1, USAGE)})
+    answers.save(MODEL, DOCUMENT, {6: answers.Answer(shown, ["there", "you", "the", "T"], "", 1, USAGE)})
     assert report.result(MODEL, documents, [FIRST, SECOND]) is None
     answers.save(
         MODEL,
         DOCUMENT,
         {
-            6: answers.Answer(shown, [2, 1, 4, 3], "", 1, USAGE),
+            6: answers.Answer(shown, ["there", "you", "the", "T"], "", 1, USAGE),
             12: answers.Answer(shown, None, "refused", 3, USAGE),
         },
     )

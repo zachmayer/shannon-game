@@ -136,29 +136,28 @@ biomed_europepmc_001e9915cced,56706,11,Zhang,guess,6,nemotron-3-super-120b-a12b,
 biomed_europepmc_001e9915cced,56706,12,Dopchetti,guess,1,qwen3-235b-a22b,0.8243064809356473
 biomed_europepmc_001e9915cced,56706,13,Kumar,guess,8,falcon-h1-34b-base,0.8642116138628643
 biomed_europepmc_001e9915cced,56706,14,Siddiqui,guess,5,gemma-4-31b,0.8711106391099773
-biomed_europepmc_001e9915cced,13217,1,HID,guess,1,bonsai-8b,0.8006848931056338
-biomed_europepmc_001e9915cced,13217,2,Growth,guess,1,ternary-bonsai-4b,0.8079933999046068
+biomed_europepmc_001e9915cced,13217,1,Jiangnan,guess,1,gemma-4-31b,0.8711106391099773
+biomed_europepmc_001e9915cced,13217,2,HID,guess,1,bonsai-8b,0.8006848931056338
 biomed_europepmc_001e9915cced,13217,3,light,guess,1,joyai-llm-flash-base,0.8620554031960119
-biomed_europepmc_001e9915cced,13217,4,CEC,guess,1,lfm3-1.7b-base,0.8258881747641156
-biomed_europepmc_001e9915cced,13217,5,Biosphere,guess,1,ternary-bonsai-8b,0.8195577534964348
+biomed_europepmc_001e9915cced,13217,4,CEGC,guess,1,bonsai-4b,0.7942076722632379
+biomed_europepmc_001e9915cced,13217,5,CEC,guess,1,lfm3-1.7b-base,0.8258881747641156
 biomed_europepmc_001e9915cced,13217,6,16,guess,2,nemotron-labs-3-puzzle-75b-a9b,0.8561721202375756
 biomed_europepmc_001e9915cced,13217,7,Percival,guess,1,longcat-flash-lite,0.8169097641240918
-biomed_europepmc_001e9915cced,13217,8,16 h,guess,2,granite-4.1-30b-base,0.8583785271034488
-biomed_europepmc_001e9915cced,13217,9,Conviron,guess,2,lfm2.5-24b-a2b-base,0.8450484755503707
-biomed_europepmc_001e9915cced,13217,10,25,guess,20,muse-glimmer-30b,0.8681725398654934
+biomed_europepmc_001e9915cced,13217,8,16 h,guess,2,granite-4.1-30b-base,0.8583785271034488
+biomed_europepmc_001e9915cced,13217,9,Growth,guess,1,ternary-bonsai-4b,0.8079933999046068
+biomed_europepmc_001e9915cced,13217,10,25,guess,41,muse-glimmer-30b,0.8681725398654934
 biomed_europepmc_001e9915cced,13217,11,24,guess,1,granite-4.0-h-micro-base,0.8302837390780755
 biomed_europepmc_001e9915cced,13217,12,Pn,random,0,,0.0
 biomed_europepmc_001e9915cced,13217,13,12,guess,1,minicpm5-1b-base,0.8178558108952578
-biomed_europepmc_001e9915cced,13217,14,CEGC,guess,1,bonsai-4b,0.7942076722632379
-biomed_europepmc_001e9915cced,13217,15,Terra1200PC,real,0,,0.0
-biomed_europepmc_001e9915cced,13217,16,CET,guess,1,granite-4.0-h-1b-base,0.8259434103875035
-biomed_europepmc_001e9915cced,13217,17,Jiangnan,guess,1,gemma-4-31b,0.8711106391099773
-biomed_europepmc_001e9915cced,13217,18,20,guess,1,qwen3.5-2b-base,0.8311395774596515
-biomed_europepmc_001e9915cced,13217,19,controlled,guess,1,lfm3-vl-2b,0.7383281283617236
-biomed_europepmc_001e9915cced,13217,20,18,guess,1,apertus-8b,0.8471727863147084
-biomed_europepmc_001e9915cced,13217,21,RXZ,guess,2,nanbeige4.3-33b-base,0.8651280884039216
-biomed_europepmc_001e9915cced,13217,22,Chengdu,guess,1,minicpm5-2b-base,0.8353339188489026
-biomed_europepmc_001e9915cced,13217,23,25 ,guess,21,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+biomed_europepmc_001e9915cced,13217,14,CET,guess,1,granite-4.0-h-1b-base,0.8259434103875035
+biomed_europepmc_001e9915cced,13217,15,RXZ,guess,2,nanbeige4.3-33b-base,0.8651280884039216
+biomed_europepmc_001e9915cced,13217,16,Chengdu,guess,1,minicpm5-2b-base,0.8353339188489026
+biomed_europepmc_001e9915cced,13217,17,20,guess,1,qwen3.5-2b-base,0.8311395774596515
+biomed_europepmc_001e9915cced,13217,18,controlled,guess,1,lfm3-vl-2b,0.7383281283617236
+biomed_europepmc_001e9915cced,13217,19,18,guess,1,apertus-8b,0.8471727863147084
+biomed_europepmc_001e9915cced,13217,20,Terra1200PC,real,0,,0.0
+biomed_europepmc_001e9915cced,13217,21,Conviron,guess,2,lfm2.5-24b-a2b-base,0.8450484755503707
+biomed_europepmc_001e9915cced,13217,22,Biosphere,guess,1,ternary-bonsai-8b,0.8195577534964348
 biomed_europepmc_001e9915cced,56599,1,group,random,0,,0.0
 biomed_europepmc_001e9915cced,56599,2,Dong,guess,2,seed-oss-36b-base,0.8614706176165627
 biomed_europepmc_001e9915cced,56599,3,Mansoor,guess,2,qwen3.5-35b-a3b-base,0.8630451164634905
@@ -243,35 +242,29 @@ biomed_europepmc_001e9915cced,23954,4,Dunne,guess,1,qwen3-235b-a22b,0.8243064809
 biomed_europepmc_001e9915cced,23954,5,visible,random,0,,0.0
 biomed_europepmc_001e9915cced,23954,6,Mansoor,real,0,,0.0
 biomed_europepmc_001e9915cced,23954,7,Suzhou,guess,1,kolibri-1,0.7812200148216089
-biomed_europepmc_001e9915cced,1628,1,1.05 ,guess,1,qwen3.5-122b-a10b,0.8598098744846745
-biomed_europepmc_001e9915cced,1628,2,does,random,0,,0.0
-biomed_europepmc_001e9915cced,1628,3,0.1,guess,1,lfm3-1.7b-base,0.8258881747641156
-biomed_europepmc_001e9915cced,1628,4,1.5 ,guess,1,qwen3-30b-a3b-base,0.8581948144526801
-biomed_europepmc_001e9915cced,1628,5,1.8 ,guess,2,ternary-bonsai-8b,0.8195577534964348
-biomed_europepmc_001e9915cced,1628,6,1.7,guess,1,bonsai-8b,0.8006848931056338
-biomed_europepmc_001e9915cced,1628,7,1.2 ,guess,9,qwen3.5-35b-a3b-base,0.8630451164634905
-biomed_europepmc_001e9915cced,1628,8,1.1,guess,2,seed-oss-36b-base,0.8614706176165627
-biomed_europepmc_001e9915cced,1628,9,1.1 ,guess,2,nemotron-3-super-120b-a12b,0.8596844371337782
-biomed_europepmc_001e9915cced,1628,10,0,guess,1,kolibri-1,0.7812200148216089
-biomed_europepmc_001e9915cced,1628,11,1.5,guess,20,gemma-4-31b,0.8711106391099773
-biomed_europepmc_001e9915cced,1628,12,significantly,guess,2,qwen3.5-0.8b-base,0.8139681307888984
-biomed_europepmc_001e9915cced,1628,13,not,guess,1,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
-biomed_europepmc_001e9915cced,1628,14,0.1 ,guess,1,granite-4.0-h-1b-base,0.8259434103875035
-biomed_europepmc_001e9915cced,1628,15,0.012 ,guess,1,glm-4.7-flash,0.839739895381838
-biomed_europepmc_001e9915cced,1628,16,0.2,guess,1,k2-horizon-32b-base,0.8604432706793139
-biomed_europepmc_001e9915cced,1628,17,1.2,guess,1,apertus-8b,0.8471727863147084
-biomed_europepmc_001e9915cced,1628,18,higher,guess,1,muse-glimmer-30b,0.8681725398654934
-biomed_europepmc_001e9915cced,1628,19,2.5 ,guess,1,minicpm5-1b-base,0.8178558108952578
-biomed_europepmc_001e9915cced,1628,20,0.5,guess,3,marin-32b-base,0.857763792829933
-biomed_europepmc_001e9915cced,1628,21,0.0 ,guess,1,glm-4.5-air,0.854171241544163
-biomed_europepmc_001e9915cced,1628,22,0.5 ,guess,1,minicpm5-2b-base,0.8353339188489026
-biomed_europepmc_001e9915cced,1628,23,0.8 ,guess,1,joyai-llm-flash-base,0.8620554031960119
-biomed_europepmc_001e9915cced,1628,24,2.5,guess,4,glm-4.6v,0.862955328314928
-biomed_europepmc_001e9915cced,1628,25,1.4,guess,1,nemotron-labs-3-puzzle-75b-a9b,0.8561721202375756
-biomed_europepmc_001e9915cced,1628,26,low,guess,1,laguna-s-2.1,0.8369078295825874
-biomed_europepmc_001e9915cced,1628,27,4.16fold,real,0,,0.0
-biomed_europepmc_001e9915cced,1628,28,1.20 ,guess,1,nanbeige4.3-33b-base,0.8651280884039216
-biomed_europepmc_001e9915cced,1628,29,1.3,guess,1,qwen3-235b-a22b,0.8243064809356473
+biomed_europepmc_001e9915cced,1628,1,1.20,guess,1,nanbeige4.3-33b-base,0.8651280884039216
+biomed_europepmc_001e9915cced,1628,2,significantly,guess,2,qwen3.5-0.8b-base,0.8139681307888984
+biomed_europepmc_001e9915cced,1628,3,does,random,0,,0.0
+biomed_europepmc_001e9915cced,1628,4,not,guess,1,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+biomed_europepmc_001e9915cced,1628,5,1.3,guess,1,qwen3-235b-a22b,0.8243064809356473
+biomed_europepmc_001e9915cced,1628,6,0,guess,1,kolibri-1,0.7812200148216089
+biomed_europepmc_001e9915cced,1628,7,1.7,guess,1,bonsai-8b,0.8006848931056338
+biomed_europepmc_001e9915cced,1628,8,0.5,guess,4,marin-32b-base,0.857763792829933
+biomed_europepmc_001e9915cced,1628,9,1.4,guess,1,nemotron-labs-3-puzzle-75b-a9b,0.8561721202375756
+biomed_europepmc_001e9915cced,1628,10,0.2,guess,1,k2-horizon-32b-base,0.8604432706793139
+biomed_europepmc_001e9915cced,1628,11,0.0,guess,1,glm-4.5-air,0.854171241544163
+biomed_europepmc_001e9915cced,1628,12,4.16fold,real,0,,0.0
+biomed_europepmc_001e9915cced,1628,13,1.2,guess,10,qwen3.5-35b-a3b-base,0.8630451164634905
+biomed_europepmc_001e9915cced,1628,14,low,guess,1,laguna-s-2.1,0.8369078295825874
+biomed_europepmc_001e9915cced,1628,15,0.1,guess,2,granite-4.0-h-1b-base,0.8259434103875035
+biomed_europepmc_001e9915cced,1628,16,higher,guess,1,muse-glimmer-30b,0.8681725398654934
+biomed_europepmc_001e9915cced,1628,17,0.8,guess,1,joyai-llm-flash-base,0.8620554031960119
+biomed_europepmc_001e9915cced,1628,18,0.012,guess,1,glm-4.7-flash,0.839739895381838
+biomed_europepmc_001e9915cced,1628,19,1.05,guess,1,qwen3.5-122b-a10b,0.8598098744846745
+biomed_europepmc_001e9915cced,1628,20,1.1,guess,4,seed-oss-36b-base,0.8614706176165627
+biomed_europepmc_001e9915cced,1628,21,2.5,guess,5,glm-4.6v,0.862955328314928
+biomed_europepmc_001e9915cced,1628,22,1.5,guess,21,gemma-4-31b,0.8711106391099773
+biomed_europepmc_001e9915cced,1628,23,1.8,guess,2,ternary-bonsai-8b,0.8195577534964348
 biomed_europepmc_001e9915cced,13229,1,Conviron,guess,22,muse-glimmer-30b,0.8681725398654934
 biomed_europepmc_001e9915cced,13229,2,Terra,guess,10,falcon-h1-34b-base,0.8642116138628643
 biomed_europepmc_001e9915cced,13229,3,PPG,guess,1,qwen3.5-4b-base,0.8468978997168535
@@ -296,11 +289,11 @@ biomed_europepmc_001e9915cced,13229,21,Percival,guess,5,gemma-4-31b,0.8711106391
 biomed_europepmc_001e9915cced,13229,22,Ningbo,guess,2,qwen3.5-9b-base,0.8537494150338276
 biomed_europepmc_001e9915cced,59947,1,Wang,guess,1,nemotron-3-super-120b-a12b,0.8596844371337782
 biomed_europepmc_001e9915cced,59947,2,Hechmi,real,0,,0.0
-biomed_europepmc_001e9915cced,59947,3,D’O,guess,1,qwen3-235b-a22b,0.8243064809356473
+biomed_europepmc_001e9915cced,59947,3,Dong,guess,3,mistral-small-4-119b,0.8602721720448276
 biomed_europepmc_001e9915cced,59947,4,de,guess,57,gemma-4-31b,0.8711106391099773
 biomed_europepmc_001e9915cced,59947,5,loss,random,0,,0.0
 biomed_europepmc_001e9915cced,59947,6,Abbasi,guess,2,gemma-3-27b,0.865091419186479
-biomed_europepmc_001e9915cced,59947,7,Dong,guess,3,mistral-small-4-119b,0.8602721720448276
+biomed_europepmc_001e9915cced,59947,7,D'O,guess,1,qwen3-235b-a22b,0.8243064809356473
 biomed_europepmc_00286c8ef891,19446,1,ability,random,0,,0.0
 biomed_europepmc_00286c8ef891,19446,2,These,guess,3,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 biomed_europepmc_00286c8ef891,19446,3,Annotations,guess,1,kolibri-1,0.7812200148216089
@@ -343,8 +336,8 @@ biomed_europepmc_00286c8ef891,32544,1,external,guess,14,nemotron-3.5-super-vl-12
 biomed_europepmc_00286c8ef891,32544,2,as,random,0,,0.0
 biomed_europepmc_00286c8ef891,32544,3,main,guess,50,gemma-4-31b,0.8711106391099773
 biomed_europepmc_00286c8ef891,32544,4,Mmain,real,0,,0.0
-biomed_europepmc_00286c8ef891,17635,1,Children’a,real,0,,0.0
-biomed_europepmc_00286c8ef891,17635,2,Children’s,guess,58,gemma-4-31b,0.8711106391099773
+biomed_europepmc_00286c8ef891,17635,1,Children'a,real,0,,0.0
+biomed_europepmc_00286c8ef891,17635,2,Children's,guess,58,gemma-4-31b,0.8711106391099773
 biomed_europepmc_00286c8ef891,17635,3,Table,random,0,,0.0
 biomed_europepmc_00286c8ef891,21902,1,with,guess,3,qwen2.5-14b,0.8584105927880311
 biomed_europepmc_00286c8ef891,21902,2,introducing,guess,1,ling-3.0-tiny-base,0.8428289249918123
@@ -369,7 +362,7 @@ biomed_europepmc_00286c8ef891,21902,20,noise_type,guess,1,ministral-3-14b-base,0
 biomed_europepmc_00286c8ef891,21902,21,CombiMAP,random,0,,0.0
 biomed_europepmc_00286c8ef891,21902,22,0.1,guess,12,muse-glimmer-30b,0.8681725398654934
 biomed_europepmc_00286c8ef891,29714,1,histograms,guess,2,ternary-bonsai-4b,0.8079933999046068
-biomed_europepmc_00286c8ef891,29714,2,model’s,guess,2,glm-4.6v,0.862955328314928
+biomed_europepmc_00286c8ef891,29714,2,model's,guess,2,glm-4.6v,0.862955328314928
 biomed_europepmc_00286c8ef891,29714,3,lower,guess,1,glm-4.5-air,0.854171241544163
 biomed_europepmc_00286c8ef891,29714,4,Figure,random,0,,0.0
 biomed_europepmc_00286c8ef891,29714,5,PCC,real,0,,0.0
@@ -542,14 +535,13 @@ biomed_europepmc_0063e0cb6220,11752,41,260,guess,3,qwen3.5-35b-a3b-base,0.863045
 biomed_europepmc_0063e0cb6220,11752,42,220,guess,2,ministral-3-14b-base,0.8622597611681835
 biomed_europepmc_0063e0cb6220,11752,43,拮,guess,1,qwen3.8-27b,0.8629024087238614
 biomed_europepmc_0063e0cb6220,11752,44,100,guess,1,granite-4.0-h-350m-base,0.7892677205282889
-biomed_europepmc_0063e0cb6220,9569,1,Hunter,real,0,,0.0
+biomed_europepmc_0063e0cb6220,9569,1,patient's,guess,10,gemma-4-31b,0.8711106391099773
 biomed_europepmc_0063e0cb6220,9569,2,intentional,random,0,,0.0
 biomed_europepmc_0063e0cb6220,9569,3,next,guess,2,qwen3-coder-next-80b-a3b,0.846799653683656
 biomed_europepmc_0063e0cb6220,9569,4,20,guess,1,lfm3-vl-2b,0.7383281283617236
-biomed_europepmc_0063e0cb6220,9569,5,patient’s,guess,9,gemma-4-31b,0.8711106391099773
-biomed_europepmc_0063e0cb6220,9569,6,patient,guess,50,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
-biomed_europepmc_0063e0cb6220,9569,7,patient's,guess,1,qwen3.5-122b-a10b,0.8598098744846745
-biomed_europepmc_0063e0cb6220,9569,8,first,guess,1,gpt-oss-20b,0.7131648002365625
+biomed_europepmc_0063e0cb6220,9569,5,first,guess,1,gpt-oss-20b,0.7131648002365625
+biomed_europepmc_0063e0cb6220,9569,6,Hunter,real,0,,0.0
+biomed_europepmc_0063e0cb6220,9569,7,patient,guess,50,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 biomed_europepmc_0063e0cb6220,34741,1,and,guess,16,nanbeige4.3-33b-base,0.8651280884039216
 biomed_europepmc_0063e0cb6220,34741,2,in,guess,1,minicpm5-2b-base,0.8353339188489026
 biomed_europepmc_0063e0cb6220,34741,3,reserving,guess,1,longcat-flash-lite,0.8169097641240918
@@ -1744,7 +1736,7 @@ dialogue_dialogue_0019fda9aeb1,294,14,Ulverston,guess,1,mistral-nemo-12b-base,0.
 dialogue_dialogue_0019fda9aeb1,294,15,Windsor,guess,1,laguna-s-2.1,0.8369078295825874
 dialogue_dialogue_0019fda9aeb1,294,16,Osney,guess,1,granite-4.0-h-1b-base,0.8259434103875035
 dialogue_dialogue_0019fda9aeb1,294,17,the,guess,1,smollm3-3b-base,0.8396881341187481
-dialogue_dialogue_0019fda9aeb1,294,18,Connah’s,guess,1,ling-3.0-tiny-base,0.8428289249918123
+dialogue_dialogue_0019fda9aeb1,294,18,Connah's,guess,1,ling-3.0-tiny-base,0.8428289249918123
 dialogue_dialogue_0019fda9aeb1,294,19,Winton,guess,2,nanbeige4.3-33b-base,0.8651280884039216
 dialogue_dialogue_0019fda9aeb1,294,20,Richmond,guess,7,seed-oss-36b-base,0.8614706176165627
 dialogue_dialogue_0019fda9aeb1,294,21,Chipping,guess,1,glm-4.7-flash,0.839739895381838
@@ -1788,7 +1780,7 @@ dialogue_dialogue_0019fda9aeb1,7063,3,IMBs,guess,1,laguna-s-2.1,0.83690782958258
 dialogue_dialogue_0019fda9aeb1,7063,4,noble,guess,5,nemotron-labs-3-puzzle-75b-a9b,0.8561721202375756
 dialogue_dialogue_0019fda9aeb1,7063,5,ink,real,0,,0.0
 dialogue_dialogue_0019fda9aeb1,7063,6,current,guess,1,lfm3-vl-2b,0.7383281283617236
-dialogue_dialogue_0019fda9aeb1,7063,7,Government’s,guess,2,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+dialogue_dialogue_0019fda9aeb1,7063,7,Government's,guess,2,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 dialogue_dialogue_0019fda9aeb1,7063,8,Minister,guess,2,gemma-4-e4b,0.8538940248530358
 dialogue_dialogue_0019fda9aeb1,7063,9,Prime,guess,1,qwen3.5-0.8b-base,0.8139681307888984
 dialogue_dialogue_0019fda9aeb1,7063,10,Government,guess,51,gemma-4-31b,0.8711106391099773
@@ -1998,7 +1990,7 @@ dialogue_dialogue_0227dcb3c204,23671,20,Jalandhar,guess,1,joyai-llm-flash-base,0
 dialogue_dialogue_0227dcb3c204,23671,21,Bamburgh,guess,1,bonsai-8b,0.8006848931056338
 dialogue_dialogue_0227dcb3c204,31633,1,the,guess,6,ling-3.0-tiny-base,0.8428289249918123
 dialogue_dialogue_0227dcb3c204,31633,2,then,random,0,,0.0
-dialogue_dialogue_0227dcb3c204,31633,3,Wales’s,real,0,,0.0
+dialogue_dialogue_0227dcb3c204,31633,3,Wales's,real,0,,0.0
 dialogue_dialogue_0227dcb3c204,31633,4,her,guess,57,gemma-4-31b,0.8711106391099773
 dialogue_dialogue_0227dcb3c204,30624,1,Buxton,guess,1,ternary-bonsai-4b,0.8079933999046068
 dialogue_dialogue_0227dcb3c204,30624,2,Woburn,guess,1,bonsai-8b,0.8006848931056338
@@ -2184,11 +2176,11 @@ dialogue_dialogue_02c39ed7b653,62138,8,1.1,random,0,,0.0
 dialogue_dialogue_02c39ed7b653,62138,9,single,guess,3,joyai-llm-flash-base,0.8620554031960119
 dialogue_dialogue_02c39ed7b653,62138,10,number,guess,2,lfm3-1.7b-base,0.8258881747641156
 dialogue_dialogue_02c39ed7b653,71465,1,only,guess,1,ternary-bonsai-4b,0.8079933999046068
-dialogue_dialogue_02c39ed7b653,71465,2,Treasury’s,guess,1,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+dialogue_dialogue_02c39ed7b653,71465,2,Treasury's,guess,1,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 dialogue_dialogue_02c39ed7b653,71465,3,issue,guess,1,bonsai-4b,0.7942076722632379
 dialogue_dialogue_02c39ed7b653,71465,4,other,guess,42,gemma-4-31b,0.8711106391099773
 dialogue_dialogue_02c39ed7b653,71465,5,so,random,0,,0.0
-dialogue_dialogue_02c39ed7b653,71465,6,Government’s,guess,1,glm-4.5-air,0.854171241544163
+dialogue_dialogue_02c39ed7b653,71465,6,Government's,guess,1,glm-4.5-air,0.854171241544163
 dialogue_dialogue_02c39ed7b653,71465,7,first,guess,1,lfm3-vl-2b,0.7383281283617236
 dialogue_dialogue_02c39ed7b653,71465,8,complexity,guess,1,glm-4.7-flash,0.839739895381838
 dialogue_dialogue_02c39ed7b653,71465,9,American,guess,1,kolibri-1,0.7812200148216089
@@ -2352,33 +2344,30 @@ fiction_fiction_14c5f11e34c2,3782,8,processed,guess,2,nemotron-3.5-super-vl-120b
 fiction_fiction_14c5f11e34c2,3782,9,any,guess,1,gemma-4-e2b,0.8424775518536171
 fiction_fiction_1e0c41fa7c14,11876,1,mouse,random,0,,0.0
 fiction_fiction_1e0c41fa7c14,11876,2,kaupē,real,0,,0.0
-fiction_fiction_1e0c41fa7c14,7463,1,Keahi's,real,0,,0.0
-fiction_fiction_1e0c41fa7c14,7463,2,Harding's,guess,48,gemma-4-31b,0.8711106391099773
-fiction_fiction_1e0c41fa7c14,7463,3,Koji,guess,1,granite-4.0-h-350m-base,0.7892677205282889
-fiction_fiction_1e0c41fa7c14,7463,4,Yi,guess,1,qwen3.5-0.8b-base,0.8139681307888984
-fiction_fiction_1e0c41fa7c14,7463,5,Harding,guess,2,lfm3-1.7b-base,0.8258881747641156
-fiction_fiction_1e0c41fa7c14,7463,6,choices,random,0,,0.0
-fiction_fiction_1e0c41fa7c14,7463,7,Julian's,guess,1,gpt-oss-20b,0.7131648002365625
-fiction_fiction_1e0c41fa7c14,7463,8,Harding’s,guess,11,kimi-linear-48b-a3b-base,0.8606498219927563
-fiction_fiction_1e0c41fa7c14,12669,1,You’re,guess,1,qwen3-coder-next-80b-a3b,0.846799653683656
-fiction_fiction_1e0c41fa7c14,12669,2,You,guess,3,longcat-flash-lite,0.8169097641240918
-fiction_fiction_1e0c41fa7c14,12669,3,Mozzarella,real,0,,0.0
-fiction_fiction_1e0c41fa7c14,12669,4,I'm,guess,7,mistral-small-3.1-24b-base,0.8668557368574343
-fiction_fiction_1e0c41fa7c14,12669,5,person,random,0,,0.0
-fiction_fiction_1e0c41fa7c14,12669,6,I,guess,5,muse-glimmer-30b,0.8681725398654934
-fiction_fiction_1e0c41fa7c14,12669,7,I’ll,guess,6,joyai-llm-flash-base,0.8620554031960119
-fiction_fiction_1e0c41fa7c14,12669,8,I’m,guess,18,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
-fiction_fiction_1e0c41fa7c14,12669,9,Come,guess,1,qwen3-235b-a22b,0.8243064809356473
-fiction_fiction_1e0c41fa7c14,12669,10,Very,guess,1,lfm3-vl-2b,0.7383281283617236
-fiction_fiction_1e0c41fa7c14,12669,11,I'll,guess,2,smollm3-3b-base,0.8396881341187481
+fiction_fiction_1e0c41fa7c14,7463,1,choices,random,0,,0.0
+fiction_fiction_1e0c41fa7c14,7463,2,Yi,guess,1,qwen3.5-0.8b-base,0.8139681307888984
+fiction_fiction_1e0c41fa7c14,7463,3,Harding,guess,2,lfm3-1.7b-base,0.8258881747641156
+fiction_fiction_1e0c41fa7c14,7463,4,Julian's,guess,1,gpt-oss-20b,0.7131648002365625
+fiction_fiction_1e0c41fa7c14,7463,5,Keahi's,real,0,,0.0
+fiction_fiction_1e0c41fa7c14,7463,6,Harding's,guess,59,gemma-4-31b,0.8711106391099773
+fiction_fiction_1e0c41fa7c14,7463,7,Koji,guess,1,granite-4.0-h-350m-base,0.7892677205282889
+fiction_fiction_1e0c41fa7c14,12669,1,You,guess,3,longcat-flash-lite,0.8169097641240918
+fiction_fiction_1e0c41fa7c14,12669,2,I'm,guess,25,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+fiction_fiction_1e0c41fa7c14,12669,3,Very,guess,1,lfm3-vl-2b,0.7383281283617236
+fiction_fiction_1e0c41fa7c14,12669,4,I,guess,5,muse-glimmer-30b,0.8681725398654934
+fiction_fiction_1e0c41fa7c14,12669,5,Mozzarella,real,0,,0.0
+fiction_fiction_1e0c41fa7c14,12669,6,person,random,0,,0.0
+fiction_fiction_1e0c41fa7c14,12669,7,Come,guess,1,qwen3-235b-a22b,0.8243064809356473
+fiction_fiction_1e0c41fa7c14,12669,8,You're,guess,1,qwen3-coder-next-80b-a3b,0.846799653683656
+fiction_fiction_1e0c41fa7c14,12669,9,I'll,guess,8,joyai-llm-flash-base,0.8620554031960119
 fiction_fiction_1e0c41fa7c14,10738,1,Why,guess,1,muse-glimmer-30b,0.8681725398654934
-fiction_fiction_1e0c41fa7c14,10738,2,That’s,guess,2,ternary-bonsai-8b,0.8195577534964348
-fiction_fiction_1e0c41fa7c14,10738,3,I’m,guess,17,joyai-llm-flash-base,0.8620554031960119
+fiction_fiction_1e0c41fa7c14,10738,2,That's,guess,2,ternary-bonsai-8b,0.8195577534964348
+fiction_fiction_1e0c41fa7c14,10738,3,I'm,guess,17,joyai-llm-flash-base,0.8620554031960119
 fiction_fiction_1e0c41fa7c14,10738,4,argument,random,0,,0.0
 fiction_fiction_1e0c41fa7c14,10738,5,I,guess,33,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 fiction_fiction_1e0c41fa7c14,10738,6,Come,guess,1,lfm3-vl-2b,0.7383281283617236
 fiction_fiction_1e0c41fa7c14,10738,7,But,guess,7,gemma-4-31b,0.8711106391099773
-fiction_fiction_1e0c41fa7c14,10738,8,You’re,guess,2,qwen3-coder-next-80b-a3b,0.846799653683656
+fiction_fiction_1e0c41fa7c14,10738,8,You're,guess,2,qwen3-coder-next-80b-a3b,0.846799653683656
 fiction_fiction_1e0c41fa7c14,10738,9,Haileyyyyyy,real,0,,0.0
 fiction_fiction_1e0c41fa7c14,2938,1,the,guess,4,lfm3-1.7b-base,0.8258881747641156
 fiction_fiction_1e0c41fa7c14,2938,2,a,guess,49,gemma-4-31b,0.8711106391099773
@@ -2471,14 +2460,14 @@ fiction_fiction_2991e21fef9a,4071,10,this,guess,1,qwen2.5-14b,0.8584105927880311
 fiction_fiction_2991e21fef9a,4071,11,an,guess,1,lfm3-vl-2b,0.7383281283617236
 fiction_fiction_2991e21fef9a,4045,1,No,guess,2,mistral-nemo-12b-base,0.8614279495991559
 fiction_fiction_2991e21fef9a,4045,2,NO,guess,1,qwen3-235b-a22b,0.8243064809356473
-fiction_fiction_2991e21fef9a,4045,3,I’m,guess,27,gemma-4-31b,0.8711106391099773
+fiction_fiction_2991e21fef9a,4045,3,I'm,guess,27,gemma-4-31b,0.8711106391099773
 fiction_fiction_2991e21fef9a,4045,4,Suggesssssssstion,real,0,,0.0
-fiction_fiction_2991e21fef9a,4045,5,Don’t,guess,2,mistral-small-4-119b,0.8602721720448276
+fiction_fiction_2991e21fef9a,4045,5,Don't,guess,2,mistral-small-4-119b,0.8602721720448276
 fiction_fiction_2991e21fef9a,4045,6,use,random,0,,0.0
 fiction_fiction_2991e21fef9a,4045,7,I,guess,30,mistral-small-3.1-24b-base,0.8668557368574343
 fiction_fiction_2991e21fef9a,933,1,I,guess,1,bonsai-4b,0.7942076722632379
 fiction_fiction_2991e21fef9a,933,2,Vasquez,guess,3,granite-4.0-h-micro-base,0.8302837390780755
-fiction_fiction_2991e21fef9a,933,3,I’ll,guess,2,ling-3.0-tiny-base,0.8428289249918123
+fiction_fiction_2991e21fef9a,933,3,I'll,guess,2,ling-3.0-tiny-base,0.8428289249918123
 fiction_fiction_2991e21fef9a,933,4,Christ,guess,1,glm-4.5-air,0.854171241544163
 fiction_fiction_2991e21fef9a,933,5,Oh,guess,23,gemma-4-31b,0.8711106391099773
 fiction_fiction_2991e21fef9a,933,6,So,guess,1,bonsai-8b,0.8006848931056338
@@ -2486,7 +2475,7 @@ fiction_fiction_2991e21fef9a,933,7,What,guess,1,ling-2.6-flash-base,0.8578715891
 fiction_fiction_2991e21fef9a,933,8,Fine,guess,3,qwen3.8-27b,0.8629024087238614
 fiction_fiction_2991e21fef9a,933,9,Shit,guess,2,glm-4.6v,0.862955328314928
 fiction_fiction_2991e21fef9a,933,10,Fuck,guess,5,mistral-small-3.1-24b-base,0.8668557368574343
-fiction_fiction_2991e21fef9a,933,11,I’m,guess,7,minicpm5-2b-base,0.8353339188489026
+fiction_fiction_2991e21fef9a,933,11,I'm,guess,7,minicpm5-2b-base,0.8353339188489026
 fiction_fiction_2991e21fef9a,933,12,boss,random,0,,0.0
 fiction_fiction_2991e21fef9a,933,13,Shahzada,real,0,,0.0
 fiction_fiction_2991e21fef9a,933,14,Abramowitz,guess,1,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
@@ -2503,7 +2492,7 @@ fiction_fiction_2991e21fef9a,1743,10,brass,guess,3,mistral-small-4-119b,0.860272
 fiction_fiction_2991e21fef9a,4199,1,Fingerrrrrrrrrrrrs,real,0,,0.0
 fiction_fiction_2991e21fef9a,4199,2,I,guess,9,qwen3.8-27b,0.8629024087238614
 fiction_fiction_2991e21fef9a,4199,3,What,guess,5,ministral-3-3b-base,0.8483931742120743
-fiction_fiction_2991e21fef9a,4199,4,I’m,guess,32,muse-glimmer-30b,0.8681725398654934
+fiction_fiction_2991e21fef9a,4199,4,I'm,guess,32,muse-glimmer-30b,0.8681725398654934
 fiction_fiction_2991e21fef9a,4199,5,Suggesssssssstion,guess,4,k2-horizon-32b-base,0.8604432706793139
 fiction_fiction_2991e21fef9a,4199,6,Tucker,random,0,,0.0
 fiction_fiction_2991e21fef9a,810,1,me,guess,63,gemma-4-31b,0.8711106391099773
@@ -3816,7 +3805,7 @@ math_arxiv_0017a6a55a0a,1232,10,Reilly,guess,1,gemma-4-31b,0.8711106391099773
 math_arxiv_0017a6a55a0a,1232,11,Minskowski,real,0,,0.0
 math_arxiv_0017a6a55a0a,1232,12,monotonicity,guess,4,nanbeige4.3-33b-base,0.8651280884039216
 math_arxiv_0017a6a55a0a,1232,13,get,random,0,,0.0
-math_arxiv_0017a6a55a0a,1232,14,Colding’s,guess,3,qwen3.8-27b,0.8629024087238614
+math_arxiv_0017a6a55a0a,1232,14,Colding's,guess,3,qwen3.8-27b,0.8629024087238614
 math_arxiv_0054a056b315,34616,1,X,guess,50,gemma-4-31b,0.8711106391099773
 math_arxiv_0054a056b315,34616,2,S_,guess,6,qwen3.5-35b-a3b-base,0.8630451164634905
 math_arxiv_0054a056b315,34616,3,NA,real,0,,0.0
@@ -3854,7 +3843,7 @@ math_arxiv_0054a056b315,1640,3,refinements,real,0,,0.0
 math_arxiv_0054a056b315,1640,4,Bochner,guess,1,kolibri-1,0.7812200148216089
 math_arxiv_0054a056b315,1640,5,following,random,0,,0.0
 math_arxiv_0054a056b315,6776,1,paper,guess,5,glm-4.5-air,0.854171241544163
-math_arxiv_0054a056b315,6776,2,manuscript’s,real,0,,0.0
+math_arxiv_0054a056b315,6776,2,manuscript's,real,0,,0.0
 math_arxiv_0054a056b315,6776,3,results,guess,49,gemma-4-31b,0.8711106391099773
 math_arxiv_0054a056b315,6776,4,three,guess,1,lfm3-vl-2b,0.7383281283617236
 math_arxiv_0054a056b315,6776,5,main,guess,9,qwen3.5-122b-a10b,0.8598098744846745
@@ -3978,7 +3967,7 @@ math_arxiv_00aba2fa40a4,36537,6,which,random,0,,0.0
 math_arxiv_00aba2fa40a4,36537,7,Piazzon,real,0,,0.0
 math_arxiv_00aba2fa40a4,5163,1,holds,random,0,,0.0
 math_arxiv_00aba2fa40a4,5163,2,and,guess,61,gemma-4-31b,0.8711106391099773
-math_arxiv_00aba2fa40a4,5163,3,Ma’u,real,3,mistral-small-4-119b,0.8602721720448276
+math_arxiv_00aba2fa40a4,5163,3,Ma'u,real,3,mistral-small-4-119b,0.8602721720448276
 math_arxiv_00aba2fa40a4,3863,1,definition,guess,7,nemotron-3.5-lightning-30b-a3b-base,0.86100154950139
 math_arxiv_00aba2fa40a4,3863,2,work,guess,2,glm-4.5-air,0.854171241544163
 math_arxiv_00aba2fa40a4,3863,3,Siciak,guess,20,muse-glimmer-30b,0.8681725398654934
@@ -4000,7 +3989,7 @@ math_arxiv_00aba2fa40a4,4315,3,For,guess,19,gemma-4-31b,0.8711106391099773
 math_arxiv_00aba2fa40a4,4315,4,Siciak,guess,2,nanbeige4.3-33b-base,0.8651280884039216
 math_arxiv_00aba2fa40a4,4315,5,frac,random,0,,0.0
 math_arxiv_00aba2fa40a4,4315,6,Polynomial,guess,1,kolibri-1,0.7812200148216089
-math_arxiv_00aba2fa40a4,4315,7,Ganzburg’s,real,0,,0.0
+math_arxiv_00aba2fa40a4,4315,7,Ganzburg's,real,0,,0.0
 math_arxiv_00aba2fa40a4,4315,8,Theorem,guess,1,glm-4.5-air,0.854171241544163
 math_arxiv_00aba2fa40a4,4315,9,Let,guess,1,longcat-flash-lite,0.8169097641240918
 math_arxiv_00aba2fa40a4,4315,10,In,guess,2,glm-4.7-flash,0.839739895381838
@@ -5009,7 +4998,7 @@ news_news_00b059ede5e4,4185,7,I,guess,6,smollm3-3b-base,0.8396881341187481
 news_news_00b059ede5e4,4185,8,But,guess,5,nemotron-3.5-lightning-30b-a3b-base,0.86100154950139
 news_news_00b059ede5e4,4185,9,Today,guess,13,muse-glimmer-30b,0.8681725398654934
 news_news_00b059ede5e4,4185,10,They,guess,3,mistral-small-3.1-24b-base,0.8668557368574343
-news_news_00b059ede5e4,4185,11,Today’s,guess,1,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+news_news_00b059ede5e4,4185,11,Today's,guess,1,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 news_news_00b059ede5e4,4185,12,Now,guess,4,k2-horizon-32b-base,0.8604432706793139
 news_news_00b059ede5e4,2055,1,Monajat,guess,1,kolibri-1,0.7812200148216089
 news_news_00b059ede5e4,2055,2,suffering,random,0,,0.0
@@ -5021,7 +5010,7 @@ news_news_00b059ede5e4,2055,7,Alam,guess,1,qwen3-coder-next-80b-a3b,0.8467996536
 news_news_00b059ede5e4,2055,8,She,guess,3,qwen2.5-32b,0.8617407314640104
 news_news_00b059ede5e4,2055,9,Another,guess,3,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 news_news_00b059ede5e4,1466,1,verdict,guess,15,mistral-nemo-12b-base,0.8614279495991559
-news_news_00b059ede5e4,1466,2,ICJ’s,guess,6,muse-glimmer-30b,0.8681725398654934
+news_news_00b059ede5e4,1466,2,ICJ's,guess,6,muse-glimmer-30b,0.8681725398654934
 news_news_00b059ede5e4,1466,3,ruling,guess,15,gemma-4-26b-a4b,0.8652657726753613
 news_news_00b059ede5e4,1466,4,pursuit,real,0,,0.0
 news_news_00b059ede5e4,1466,5,ICJ,guess,26,gemma-4-31b,0.8711106391099773
@@ -5046,7 +5035,7 @@ news_news_00b059ede5e4,2647,3,Karen,real,0,,0.0
 news_news_00b059ede5e4,2647,4,Rohingya,guess,2,minicpm5-1b-base,0.8178558108952578
 news_news_00b059ede5e4,2647,5,the,random,0,,0.0
 news_news_00b059ede5e4,2647,6,International,guess,1,granite-4.0-h-350m-base,0.7892677205282889
-news_news_00b059ede5e4,2647,7,ICJ’s,guess,6,k2-horizon-32b-base,0.8604432706793139
+news_news_00b059ede5e4,2647,7,ICJ's,guess,6,k2-horizon-32b-base,0.8604432706793139
 news_news_09193d2364d3,8,1,Making,guess,1,qwen3.5-9b-base,0.8537494150338276
 news_news_09193d2364d3,8,2,a,guess,55,gemma-4-31b,0.8711106391099773
 news_news_09193d2364d3,8,3,Math,guess,1,lfm2.5-24b-a2b-base,0.8450484755503707
@@ -5076,14 +5065,14 @@ news_news_09193d2364d3,2201,2,investigations,guess,1,lfm3-vl-2b,0.73832812836172
 news_news_09193d2364d3,2201,3,cases,guess,4,marin-32b-base,0.857763792829933
 news_news_09193d2364d3,2201,4,or,random,0,,0.0
 news_news_09193d2364d3,2201,5,mass,real,0,,0.0
-news_news_09193d2364d3,5589,1,Israel’s,guess,1,qwen3-235b-a22b,0.8243064809356473
+news_news_09193d2364d3,5589,1,Israeli,guess,2,laguna-s-2.1,0.8369078295825874
 news_news_09193d2364d3,5589,2,Israel,guess,6,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 news_news_09193d2364d3,5589,3,Military,guess,2,kolibri-1,0.7812200148216089
 news_news_09193d2364d3,5589,4,Civilian,guess,1,ternary-bonsai-8b,0.8195577534964348
 news_news_09193d2364d3,5589,5,discriminate,random,0,,0.0
 news_news_09193d2364d3,5589,6,Declaring,real,0,,0.0
 news_news_09193d2364d3,5589,7,The,guess,51,gemma-4-31b,0.8711106391099773
-news_news_09193d2364d3,5589,8,Israeli,guess,2,laguna-s-2.1,0.8369078295825874
+news_news_09193d2364d3,5589,8,Israel's,guess,1,qwen3-235b-a22b,0.8243064809356473
 news_news_09193d2364d3,622,1,that,guess,64,gemma-4-31b,0.8711106391099773
 news_news_09193d2364d3,622,2,were,random,0,,0.0
 news_news_09193d2364d3,622,3,conviction,real,0,,0.0
@@ -5117,7 +5106,7 @@ news_news_0980c416739b,52,6,effort,guess,1,qwen3-235b-a22b,0.8243064809356473
 news_news_0980c416739b,52,7,in,guess,55,gemma-4-31b,0.8711106391099773
 news_news_0980c416739b,8532,1,offices,guess,1,qwen3.8-27b,0.8629024087238614
 news_news_0980c416739b,8532,2,workers,guess,1,bonsai-4b,0.7942076722632379
-news_news_0980c416739b,8532,3,daily’s,real,0,,0.0
+news_news_0980c416739b,8532,3,daily's,real,0,,0.0
 news_news_0980c416739b,8532,4,brokers,guess,6,qwen3.5-35b-a3b-base,0.8630451164634905
 news_news_0980c416739b,8532,5,networks,guess,2,qwen3.5-4b-base,0.8468978997168535
 news_news_0980c416739b,8532,6,ads,guess,1,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
@@ -5151,7 +5140,7 @@ news_news_0980c416739b,7134,6,each,guess,7,olmo-3-32b,0.8567784748186703
 news_news_0980c416739b,7134,7,paying,guess,1,qwen3.5-4b-base,0.8468978997168535
 news_news_0980c416739b,7134,8,two,guess,1,lfm3-1.7b-base,0.8258881747641156
 news_news_0980c416739b,7134,9,including,guess,44,gemma-4-31b,0.8711106391099773
-news_news_0980c416739b,7134,10,Lanka’s,random,0,,0.0
+news_news_0980c416739b,7134,10,Lanka's,random,0,,0.0
 news_news_0980c416739b,7134,11,all,guess,1,mistral-small-4-119b,0.8602721720448276
 news_news_0980c416739b,5197,1,the,guess,50,gemma-4-31b,0.8711106391099773
 news_news_0980c416739b,5197,2,Fortify,real,0,,0.0
@@ -5179,7 +5168,7 @@ news_news_0980c416739b,9568,2,dead,guess,4,gemma-4-26b-a4b,0.8652657726753613
 news_news_0980c416739b,9568,3,contract,guess,4,laguna-s-2.1,0.8369078295825874
 news_news_0980c416739b,9568,4,cost,guess,2,ling-3.0-tiny-base,0.8428289249918123
 news_news_0980c416739b,9568,5,people,guess,1,bonsai-8b,0.8006848931056338
-news_news_0980c416739b,9568,6,janitor’s,real,0,,0.0
+news_news_0980c416739b,9568,6,janitor's,real,0,,0.0
 news_news_0980c416739b,9568,7,loss,guess,5,falcon-h1-34b-base,0.8642116138628643
 news_news_0980c416739b,9568,8,agents,guess,1,qwen3.5-2b-base,0.8311395774596515
 news_news_0980c416739b,9568,9,dog,guess,2,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
@@ -5331,12 +5320,12 @@ news_news_19fc7805ae99,4629,1,This,guess,2,qwen3-next-80b-a3b,0.8566128540579152
 news_news_19fc7805ae99,4629,2,Pure,real,0,,0.0
 news_news_19fc7805ae99,4629,3,argument,random,0,,0.0
 news_news_19fc7805ae99,4629,4,In,guess,1,qwen3.5-9b-base,0.8537494150338276
-news_news_19fc7805ae99,4629,5,That’s,guess,8,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+news_news_19fc7805ae99,4629,5,That's,guess,8,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 news_news_19fc7805ae99,4629,6,If,guess,2,kolibri-1,0.7812200148216089
 news_news_19fc7805ae99,4629,7,That,guess,24,muse-glimmer-30b,0.8681725398654934
 news_news_19fc7805ae99,4629,8,The,guess,17,gemma-4-26b-a4b,0.8652657726753613
 news_news_19fc7805ae99,4737,1,the,guess,1,glm-4.5-air,0.854171241544163
-news_news_19fc7805ae99,4737,2,eBay’s,real,0,,0.0
+news_news_19fc7805ae99,4737,2,eBay's,real,0,,0.0
 news_news_19fc7805ae99,4737,3,they,guess,61,gemma-4-31b,0.8711106391099773
 news_news_19fc7805ae99,4737,4,rather,random,0,,0.0
 news_news_19fc7805ae99,4737,5,their,guess,1,kolibri-1,0.7812200148216089
@@ -5664,7 +5653,7 @@ reference_wikipedia_1db86e13a1d7,4981,5,a,guess,3,glm-4.5-air,0.854171241544163
 reference_wikipedia_22d795a90293,8949,1,teen,guess,1,bonsai-4b,0.7942076722632379
 reference_wikipedia_22d795a90293,8949,2,Satanic,guess,1,lfm3-vl-2b,0.7383281283617236
 reference_wikipedia_22d795a90293,8949,3,on,random,0,,0.0
-reference_wikipedia_22d795a90293,8949,4,per­son,real,0,,0.0
+reference_wikipedia_22d795a90293,8949,4,person,real,0,,0.0
 reference_wikipedia_22d795a90293,8949,5,in,guess,53,gemma-4-31b,0.8711106391099773
 reference_wikipedia_22d795a90293,8949,6,of,guess,8,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 reference_wikipedia_22d795a90293,8266,1,paths,guess,10,mistral-small-3.1-24b-base,0.8668557368574343
@@ -6292,11 +6281,11 @@ science_arxiv_002e9d4c43b3,1483,6,DiTs,real,0,,0.0
 science_arxiv_002e9d4c43b3,18893,1,teacher,guess,27,gemma-4-31b,0.8711106391099773
 science_arxiv_002e9d4c43b3,18893,2,FTD,guess,3,muse-glimmer-30b,0.8681725398654934
 science_arxiv_002e9d4c43b3,18893,3,original,guess,1,granite-4.0-h-1b-base,0.8259434103875035
-science_arxiv_002e9d4c43b3,18893,4,teacher’s,guess,25,nemotron-3.5-lightning-30b-a3b-base,0.86100154950139
+science_arxiv_002e9d4c43b3,18893,4,teacher's,guess,25,nemotron-3.5-lightning-30b-a3b-base,0.86100154950139
 science_arxiv_002e9d4c43b3,18893,5,coarse,guess,3,granite-4.0-h-micro-base,0.8302837390780755
 science_arxiv_002e9d4c43b3,18893,6,DMD,guess,5,mistral-small-4-119b,0.8602721720448276
 science_arxiv_002e9d4c43b3,18893,7,conditional,random,0,,0.0
-science_arxiv_002e9d4c43b3,18893,8,samurai’s,real,0,,0.0
+science_arxiv_002e9d4c43b3,18893,8,samurai's,real,0,,0.0
 science_arxiv_002e9d4c43b3,7359,1,DreamGaussian,guess,1,nanbeige4.3-33b-base,0.8651280884039216
 science_arxiv_002e9d4c43b3,7359,2,DMD2,guess,8,nemotron-3-nano-30b-a3b-base,0.8609455482885267
 science_arxiv_002e9d4c43b3,7359,3,guidance,guess,1,kolibri-1,0.7812200148216089
@@ -6498,7 +6487,7 @@ science_arxiv_003169c092a7,75469,6,SI,guess,1,qwen3.5-2b-base,0.8311395774596515
 science_arxiv_003169c092a7,75469,7,Input,guess,4,gemma-4-e2b,0.8424775518536171
 science_arxiv_003169c092a7,75469,8,NIMIS,guess,1,granite-4.0-h-350m-base,0.7892677205282889
 science_arxiv_003169c092a7,75469,9,Pre,guess,4,lfm2.5-24b-a2b-base,0.8450484755503707
-science_arxiv_003169c092a7,75469,10,Master’s,random,0,,0.0
+science_arxiv_003169c092a7,75469,10,Master's,random,0,,0.0
 science_arxiv_003169c092a7,75469,11,Integral,guess,36,gemma-4-31b,0.8711106391099773
 science_arxiv_003169c092a7,839,1,"10,000",guess,2,ling-3.0-tiny-base,0.8428289249918123
 science_arxiv_003169c092a7,839,2,a,guess,50,gemma-4-31b,0.8711106391099773
@@ -6523,29 +6512,29 @@ science_arxiv_003169c092a7,63411,10,100k,guess,1,nemotron-3.5-super-vl-120b-a12b
 science_arxiv_003169c092a7,63411,11,1000,guess,11,qwen2.5-14b,0.8584105927880311
 science_arxiv_003169c092a7,63411,12,"10,000",guess,7,qwen3.5-35b-a3b-base,0.8630451164634905
 science_arxiv_003169c092a7,63411,13,100,guess,7,qwen3.5-9b-base,0.8537494150338276
-science_arxiv_003169c092a7,911,1,Human,guess,2,nemotron-3-nano-30b-a3b-base,0.8609455482885267
+science_arxiv_003169c092a7,911,1,HMDB,guess,2,qwen2.5-32b,0.8617407314640104
 science_arxiv_003169c092a7,911,2,0.5,guess,1,kolibri-1,0.7812200148216089
-science_arxiv_003169c092a7,911,3,NMRexp,real,0,,0.0
-science_arxiv_003169c092a7,911,4,Reaxys,guess,1,granite-4.1-30b-base,0.8583785271034488
-science_arxiv_003169c092a7,911,5,nmrshiftdb2,guess,1,mistral-small-4-119b,0.8602721720448276
-science_arxiv_003169c092a7,911,6,NMRShiftDB2,guess,5,muse-glimmer-30b,0.8681725398654934
-science_arxiv_003169c092a7,911,7,COCONUT,guess,1,ministral-3-14b-base,0.8622597611681835
-science_arxiv_003169c092a7,911,8,1D,guess,2,qwen3.5-0.8b-base,0.8139681307888984
-science_arxiv_003169c092a7,911,9,components,random,0,,0.0
-science_arxiv_003169c092a7,911,10,SPRESI,guess,1,longcat-flash-lite,0.8169097641240918
-science_arxiv_003169c092a7,911,11,NIST,guess,8,k2-horizon-32b-base,0.8604432706793139
-science_arxiv_003169c092a7,911,12,NMR,guess,3,smollm3-3b-base,0.8396881341187481
-science_arxiv_003169c092a7,911,13,BMRB,guess,4,joyai-llm-flash-base,0.8620554031960119
-science_arxiv_003169c092a7,911,14,literature,guess,5,gemma-4-e2b,0.8424775518536171
-science_arxiv_003169c092a7,911,15,NMRShiftDB,guess,17,gemma-4-31b,0.8711106391099773
-science_arxiv_003169c092a7,911,16,HMDB,guess,2,qwen2.5-32b,0.8617407314640104
-science_arxiv_003169c092a7,911,17,Chenomx,guess,1,qwen3.5-122b-a10b,0.8598098744846745
-science_arxiv_003169c092a7,911,18,SDBS,guess,4,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
-science_arxiv_003169c092a7,911,19,paper,guess,1,lfm3-vl-2b,0.7383281283617236
-science_arxiv_003169c092a7,911,20,¹,guess,1,lfm3-1.7b-base,0.8258881747641156
-science_arxiv_003169c092a7,911,21,PubChem,guess,1,ternary-bonsai-8b,0.8195577534964348
-science_arxiv_003169c092a7,911,22,ChEMBL,guess,2,gemma-3-12b,0.8597161202066854
-science_arxiv_003169c092a7,911,23,BioMagResBank,guess,1,seed-oss-36b-base,0.8614706176165627
+science_arxiv_003169c092a7,911,3,NMRShiftDB2,guess,5,muse-glimmer-30b,0.8681725398654934
+science_arxiv_003169c092a7,911,4,PubChem,guess,1,ternary-bonsai-8b,0.8195577534964348
+science_arxiv_003169c092a7,911,5,literature,guess,5,gemma-4-e2b,0.8424775518536171
+science_arxiv_003169c092a7,911,6,NMRShiftDB,guess,17,gemma-4-31b,0.8711106391099773
+science_arxiv_003169c092a7,911,7,BioMagResBank,guess,1,seed-oss-36b-base,0.8614706176165627
+science_arxiv_003169c092a7,911,8,1,guess,1,lfm3-1.7b-base,0.8258881747641156
+science_arxiv_003169c092a7,911,9,SPRESI,guess,1,longcat-flash-lite,0.8169097641240918
+science_arxiv_003169c092a7,911,10,SDBS,guess,4,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+science_arxiv_003169c092a7,911,11,Human,guess,2,nemotron-3-nano-30b-a3b-base,0.8609455482885267
+science_arxiv_003169c092a7,911,12,NIST,guess,8,k2-horizon-32b-base,0.8604432706793139
+science_arxiv_003169c092a7,911,13,1D,guess,2,qwen3.5-0.8b-base,0.8139681307888984
+science_arxiv_003169c092a7,911,14,components,random,0,,0.0
+science_arxiv_003169c092a7,911,15,NMR,guess,3,smollm3-3b-base,0.8396881341187481
+science_arxiv_003169c092a7,911,16,Chenomx,guess,1,qwen3.5-122b-a10b,0.8598098744846745
+science_arxiv_003169c092a7,911,17,ChEMBL,guess,2,gemma-3-12b,0.8597161202066854
+science_arxiv_003169c092a7,911,18,Reaxys,guess,1,granite-4.1-30b-base,0.8583785271034488
+science_arxiv_003169c092a7,911,19,nmrshiftdb2,guess,1,mistral-small-4-119b,0.8602721720448276
+science_arxiv_003169c092a7,911,20,paper,guess,1,lfm3-vl-2b,0.7383281283617236
+science_arxiv_003169c092a7,911,21,NMRexp,real,0,,0.0
+science_arxiv_003169c092a7,911,22,COCONUT,guess,1,ministral-3-14b-base,0.8622597611681835
+science_arxiv_003169c092a7,911,23,BMRB,guess,4,joyai-llm-flash-base,0.8620554031960119
 science_arxiv_003169c092a7,13122,1,attention,random,0,,0.0
 science_arxiv_003169c092a7,13122,2,combinations,guess,1,granite-4.1-30b-base,0.8583785271034488
 science_arxiv_003169c092a7,13122,3,Bemis,real,0,,0.0
@@ -6693,10 +6682,10 @@ social_social_009c88e3411e,5681,12,Krause,guess,29,qwen3.5-35b-a3b-base,0.863045
 social_social_009c88e3411e,38818,1,et,guess,12,qwen3.5-35b-a3b-base,0.8630451164634905
 social_social_009c88e3411e,38818,2,facilitate,random,0,,0.0
 social_social_009c88e3411e,38818,3,Lezama,real,0,,0.0
-social_social_009c88e3411e,3873,1,and,guess,11,nemotron-labs-3-puzzle-75b-a9b,0.8561721202375756
-social_social_009c88e3411e,3873,2,²,random,0,,0.0
-social_social_009c88e3411e,3873,3,Jacob’s,real,0,,0.0
-social_social_009c88e3411e,3873,4,et,guess,8,gemma-4-e4b,0.8538940248530358
+social_social_009c88e3411e,3873,1,Jacob's,real,0,,0.0
+social_social_009c88e3411e,3873,2,et,guess,8,gemma-4-e4b,0.8538940248530358
+social_social_009c88e3411e,3873,3,2,random,0,,0.0
+social_social_009c88e3411e,3873,4,and,guess,11,nemotron-labs-3-puzzle-75b-a9b,0.8561721202375756
 social_social_009c88e3411e,5315,1,and,guess,3,qwen3.5-35b-a3b-base,0.8630451164634905
 social_social_009c88e3411e,5315,2,Lezama,real,0,,0.0
 social_social_009c88e3411e,5315,3,adequate,random,0,,0.0
@@ -6732,7 +6721,7 @@ social_social_009c88e3411e,48096,28,Begum,guess,1,mistral-small-3.1-24b-base,0.8
 social_social_009c88e3411e,12716,1,the,guess,59,gemma-4-31b,0.8711106391099773
 social_social_009c88e3411e,12716,2,social,random,0,,0.0
 social_social_009c88e3411e,12716,3,G,guess,5,qwen3.8-27b,0.8629024087238614
-social_social_009c88e3411e,12716,4,Arifin’s,real,0,,0.0
+social_social_009c88e3411e,12716,4,Arifin's,real,0,,0.0
 social_social_009c88e3411e,5726,1,However,guess,2,minicpm5-2b-base,0.8353339188489026
 social_social_009c88e3411e,5726,2,social,random,0,,0.0
 social_social_009c88e3411e,5726,3,Social,guess,35,gemma-4-31b,0.8711106391099773
@@ -6921,44 +6910,44 @@ social_social_019d36628256,37301,2,a,guess,1,nemotron-3.5-lightning-30b-a3b-base
 social_social_019d36628256,37301,3,the,guess,62,gemma-4-31b,0.8711106391099773
 social_social_019d36628256,37301,4,517,real,0,,0.0
 social_social_019d36628256,37301,5,consistent,random,0,,0.0
-social_social_019d36628256,31281,1, 1,guess,2,granite-4.0-h-micro-base,0.8302837390780755
-social_social_019d36628256,31281,2," 2,340.0",guess,1,mistral-small-4-119b,0.8602721720448276
-social_social_019d36628256,31281,3," 1,000.8",guess,1,olmo-3-32b,0.8567784748186703
-social_social_019d36628256,31281,4," 2,549.5",guess,1,joyai-llm-flash-base,0.8620554031960119
-social_social_019d36628256,31281,5," 1,000.5",guess,2,kimi-linear-48b-a3b-base,0.8606498219927563
-social_social_019d36628256,31281,6," 1,114.1",guess,1,gemma-3-12b,0.8597161202066854
-social_social_019d36628256,31281,7," 2,527.6",guess,1,muse-glimmer-30b,0.8681725398654934
-social_social_019d36628256,31281,8," 1,000.2",guess,1,nemotron-3.5-lightning-30b-a3b-base,0.86100154950139
-social_social_019d36628256,31281,9, 253.4,guess,1,qwen3.5-122b-a10b,0.8598098744846745
-social_social_019d36628256,31281,10, 10.7,guess,1,bonsai-8b,0.8006848931056338
-social_social_019d36628256,31281,11," 1,000",guess,2,qwen3.5-2b-base,0.8311395774596515
-social_social_019d36628256,31281,12," 1,001.2",guess,1,qwen3.5-35b-a3b-base,0.8630451164634905
-social_social_019d36628256,31281,13, 1.43,guess,1,bonsai-4b,0.7942076722632379
-social_social_019d36628256,31281,14," 7,849",guess,1,qwen3-coder-next-80b-a3b,0.846799653683656
-social_social_019d36628256,31281,15," 1,911.1",guess,1,gemma-4-31b,0.8711106391099773
-social_social_019d36628256,31281,16," 1,236.5",guess,1,gpt-oss-120b,0.8449655585573319
-social_social_019d36628256,31281,17, 6.93,guess,1,minicpm5-2b-base,0.8353339188489026
-social_social_019d36628256,31281,18," 1,011.2",guess,1,nanbeige4.3-33b-base,0.8651280884039216
-social_social_019d36628256,31281,19," 1,001.1",guess,1,gemma-4-26b-a4b,0.8652657726753613
-social_social_019d36628256,31281,20," 1,111.1",guess,1,gemma-4-e4b,0.8538940248530358
-social_social_019d36628256,31281,21," 1,010.0",guess,1,qwen3-30b-a3b-base,0.8581948144526801
-social_social_019d36628256,31281,22, 8.0,guess,1,lfm3-vl-2b,0.7383281283617236
-social_social_019d36628256,31281,23," 1,010.1",guess,1,gemma-3-27b,0.865091419186479
-social_social_019d36628256,31281,24," 1,000.0",guess,6,seed-oss-36b-base,0.8614706176165627
-social_social_019d36628256,31281,25, 10.8,guess,1,ternary-bonsai-4b,0.8079933999046068
-social_social_019d36628256,31281,26, 10.0,guess,1,ternary-bonsai-8b,0.8195577534964348
-social_social_019d36628256,31281,27," 1,288",guess,1,kolibri-1,0.7812200148216089
-social_social_019d36628256,31281,28," 1,008.2",guess,1,qwen3.5-4b-base,0.8468978997168535
-social_social_019d36628256,31281,29, 102.3,guess,1,ling-3.0-tiny-base,0.8428289249918123
-social_social_019d36628256,31281,30," 2,549.06",real,0,,0.0
-social_social_019d36628256,31281,31," 1,124",guess,1,k2-horizon-32b-base,0.8604432706793139
-social_social_019d36628256,31281,32, 440.0,guess,1,qwen3-235b-a22b,0.8243064809356473
-social_social_019d36628256,31281,33,for,random,0,,0.0
-social_social_019d36628256,31281,34," 1,018.2",guess,1,glm-4.7-flash,0.839739895381838
-social_social_019d36628256,31281,35," 1,512.3",guess,1,laguna-s-2.1,0.8369078295825874
-social_social_019d36628256,31281,36," 1,284.3",guess,1,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
-social_social_019d36628256,31281,37, 2.00,guess,1,granite-4.0-h-350m-base,0.7892677205282889
-social_social_019d36628256,31281,38, 341.1,guess,1,nemotron-labs-3-puzzle-75b-a9b,0.8561721202375756
+social_social_019d36628256,31281,1,"1,000",guess,2,qwen3.5-2b-base,0.8311395774596515
+social_social_019d36628256,31281,2,"2,527.6",guess,1,muse-glimmer-30b,0.8681725398654934
+social_social_019d36628256,31281,3,"1,001.1",guess,1,gemma-4-26b-a4b,0.8652657726753613
+social_social_019d36628256,31281,4,2.00,guess,1,granite-4.0-h-350m-base,0.7892677205282889
+social_social_019d36628256,31281,5,"1,000.8",guess,1,olmo-3-32b,0.8567784748186703
+social_social_019d36628256,31281,6,"1,124",guess,1,k2-horizon-32b-base,0.8604432706793139
+social_social_019d36628256,31281,7,"2,549.06",real,0,,0.0
+social_social_019d36628256,31281,8,"1,000.5",guess,2,kimi-linear-48b-a3b-base,0.8606498219927563
+social_social_019d36628256,31281,9,341.1,guess,1,nemotron-labs-3-puzzle-75b-a9b,0.8561721202375756
+social_social_019d36628256,31281,10,10.8,guess,1,ternary-bonsai-4b,0.8079933999046068
+social_social_019d36628256,31281,11,"1,000.0",guess,6,seed-oss-36b-base,0.8614706176165627
+social_social_019d36628256,31281,12,"1,008.2",guess,1,qwen3.5-4b-base,0.8468978997168535
+social_social_019d36628256,31281,13,10.0,guess,1,ternary-bonsai-8b,0.8195577534964348
+social_social_019d36628256,31281,14,8.0,guess,1,lfm3-vl-2b,0.7383281283617236
+social_social_019d36628256,31281,15,1.43,guess,1,bonsai-4b,0.7942076722632379
+social_social_019d36628256,31281,16,"1,284.3",guess,1,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+social_social_019d36628256,31281,17,"7,849",guess,1,qwen3-coder-next-80b-a3b,0.846799653683656
+social_social_019d36628256,31281,18,"1,018.2",guess,1,glm-4.7-flash,0.839739895381838
+social_social_019d36628256,31281,19,"1,001.2",guess,1,qwen3.5-35b-a3b-base,0.8630451164634905
+social_social_019d36628256,31281,20,"1,114.1",guess,1,gemma-3-12b,0.8597161202066854
+social_social_019d36628256,31281,21,"1,010.1",guess,1,gemma-3-27b,0.865091419186479
+social_social_019d36628256,31281,22,for,random,0,,0.0
+social_social_019d36628256,31281,23,"1,011.2",guess,1,nanbeige4.3-33b-base,0.8651280884039216
+social_social_019d36628256,31281,24,"1,000.2",guess,1,nemotron-3.5-lightning-30b-a3b-base,0.86100154950139
+social_social_019d36628256,31281,25,102.3,guess,1,ling-3.0-tiny-base,0.8428289249918123
+social_social_019d36628256,31281,26,10.7,guess,1,bonsai-8b,0.8006848931056338
+social_social_019d36628256,31281,27,"1,512.3",guess,1,laguna-s-2.1,0.8369078295825874
+social_social_019d36628256,31281,28,"1,010.0",guess,1,qwen3-30b-a3b-base,0.8581948144526801
+social_social_019d36628256,31281,29,"2,340.0",guess,1,mistral-small-4-119b,0.8602721720448276
+social_social_019d36628256,31281,30,"2,549.5",guess,1,joyai-llm-flash-base,0.8620554031960119
+social_social_019d36628256,31281,31,"1,236.5",guess,1,gpt-oss-120b,0.8449655585573319
+social_social_019d36628256,31281,32,6.93,guess,1,minicpm5-2b-base,0.8353339188489026
+social_social_019d36628256,31281,33,1,guess,2,granite-4.0-h-micro-base,0.8302837390780755
+social_social_019d36628256,31281,34,"1,111.1",guess,1,gemma-4-e4b,0.8538940248530358
+social_social_019d36628256,31281,35,"1,911.1",guess,1,gemma-4-31b,0.8711106391099773
+social_social_019d36628256,31281,36,"1,288",guess,1,kolibri-1,0.7812200148216089
+social_social_019d36628256,31281,37,253.4,guess,1,qwen3.5-122b-a10b,0.8598098744846745
+social_social_019d36628256,31281,38,440.0,guess,1,qwen3-235b-a22b,0.8243064809356473
 social_social_019d36628256,3039,1,Wang,guess,16,glm-4.6v,0.862955328314928
 social_social_019d36628256,3039,2,Zhang,guess,13,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 social_social_019d36628256,3039,3,Huppert,guess,1,lfm2.5-24b-a2b-base,0.8450484755503707
@@ -6997,7 +6986,7 @@ social_social_019d36628256,11868,2,most,real,0,,0.0
 social_social_023bfa732b36,92462,1,Tversky,guess,2,qwen3.8-27b,0.8629024087238614
 social_social_023bfa732b36,92462,2,Mehta,guess,1,qwen3.5-4b-base,0.8468978997168535
 social_social_023bfa732b36,92462,3,Golder,guess,1,smollm3-3b-base,0.8396881341187481
-social_social_023bfa732b36,92462,4,Ongis,real,3,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+social_social_023bfa732b36,92462,4,O'Brien,guess,1,laguna-s-2.1,0.8369078295825874
 social_social_023bfa732b36,92462,5,Gneezy,guess,1,ministral-3-3b-base,0.8483931742120743
 social_social_023bfa732b36,92462,6,is,random,0,,0.0
 social_social_023bfa732b36,92462,7,Davidai,guess,2,kolibri-1,0.7812200148216089
@@ -7013,7 +7002,7 @@ social_social_023bfa732b36,92462,16,Sivakumar,guess,1,granite-4.0-h-350m-base,0.
 social_social_023bfa732b36,92462,17,Ravid,guess,1,gpt-oss-20b,0.7131648002365625
 social_social_023bfa732b36,92462,18,Kavinsky,guess,1,bonsai-4b,0.7942076722632379
 social_social_023bfa732b36,92462,19,Krasny,guess,1,ternary-bonsai-4b,0.8079933999046068
-social_social_023bfa732b36,92462,20,O’Brien,guess,1,laguna-s-2.1,0.8369078295825874
+social_social_023bfa732b36,92462,20,Ongis,real,3,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 social_social_023bfa732b36,9663,1,inexpertise,real,0,,0.0
 social_social_023bfa732b36,9663,2,menu,guess,1,kolibri-1,0.7812200148216089
 social_social_023bfa732b36,9663,3,depend,random,0,,0.0
@@ -7062,7 +7051,7 @@ social_social_023bfa732b36,155868,10,not,guess,28,gemma-4-26b-a4b,0.865265772675
 social_social_023bfa732b36,167279,1,and,guess,64,gemma-4-31b,0.8711106391099773
 social_social_023bfa732b36,167279,2,between,random,0,,0.0
 social_social_023bfa732b36,167279,3,Siga,real,0,,0.0
-social_social_023bfa732b36,47335,1,proposer’s,guess,12,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
+social_social_023bfa732b36,47335,1,proposer's,guess,12,nemotron-3.5-super-vl-120b-a12b,0.8670927790575514
 social_social_023bfa732b36,47335,2,uninformed,guess,2,granite-4.0-h-micro-base,0.8302837390780755
 social_social_023bfa732b36,47335,3,essentially,real,0,,0.0
 social_social_023bfa732b36,47335,4,proposer,guess,12,qwen3-30b-a3b-base,0.8581948144526801
@@ -7072,14 +7061,14 @@ social_social_023bfa732b36,133900,1,function,guess,1,granite-4.0-h-350m-base,0.7
 social_social_023bfa732b36,133900,2,Portmanteau,real,0,,0.0
 social_social_023bfa732b36,133900,3,of,random,0,,0.0
 social_social_023bfa732b36,133900,4,continuous,guess,11,ministral-3-14b-base,0.8622597611681835
-social_social_023bfa732b36,133900,5,program’s,guess,36,gemma-4-31b,0.8711106391099773
+social_social_023bfa732b36,133900,5,program's,guess,36,gemma-4-31b,0.8711106391099773
 social_social_023bfa732b36,133900,6,program,guess,6,muse-glimmer-30b,0.8681725398654934
 social_social_023bfa732b36,133900,7,set,guess,2,minicpm5-1b-base,0.8178558108952578
 social_social_023bfa732b36,133900,8,objective,guess,7,nanbeige4.3-33b-base,0.8651280884039216
 social_social_023bfa732b36,100844,1,a,random,0,,0.0
 social_social_023bfa732b36,100844,2,full,guess,1,qwen3-235b-a22b,0.8243064809356473
 social_social_023bfa732b36,100844,3,congruence,real,0,,0.0
-social_social_023bfa732b36,100844,4,proposer’s,guess,29,gemma-4-31b,0.8711106391099773
+social_social_023bfa732b36,100844,4,proposer's,guess,29,gemma-4-31b,0.8711106391099773
 social_social_023bfa732b36,100844,5,proposer,guess,34,falcon-h1-34b-base,0.8642116138628643
 social_social_02759aa51d94,154415,1,1,guess,1,gpt-oss-20b,0.7131648002365625
 social_social_02759aa51d94,154415,2,Obs,guess,1,gemma-3-27b,0.865091419186479

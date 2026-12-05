@@ -1,5 +1,6 @@
 """What each lab's API is sent, read from Pydantic AI's requests on a transport that answers from memory.
-"The least reasoning a model allows" is Pydantic AI's mapping, so an upgrade that moves it fails here."""
+"The least reasoning a model allows" and "JSON held to a schema" are Pydantic AI's mappings, so an upgrade
+that moves either fails here."""
 
 import asyncio
 import json
@@ -19,14 +20,16 @@ from pydantic_ai.providers.openai import OpenAIProvider
 from shannon_game import answers
 from shannon_game.questions import GUESS, RANDOM, REAL, Candidate, Question
 
-RANKING = {"ranking": [2, 1, 3]}
+RANKED = ["there", "you", "T"]
+REPLY = json.dumps({"ranking": RANKED})  # each lab's answer is this text: none is offered a tool
+WORDS = {"type": "string"}  # what the schema each lab is sent holds the ranking's items to
 ANTHROPIC = {
     "id": "msg_1",
     "type": "message",
     "role": "assistant",
     "model": "claude",
-    "content": [{"type": "tool_use", "id": "toolu_1", "name": "final_result", "input": RANKING}],
-    "stop_reason": "tool_use",
+    "content": [{"type": "text", "text": REPLY}],
+    "stop_reason": "end_turn",
     "stop_sequence": None,
     "usage": {
         "input_tokens": 100,
@@ -43,12 +46,11 @@ OPENAI = {
     "status": "completed",
     "output": [
         {
-            "type": "function_call",
-            "id": "fc_1",
-            "call_id": "call_1",
-            "name": "final_result",
-            "arguments": json.dumps(RANKING),
+            "type": "message",
+            "id": "msg_1",
+            "role": "assistant",
             "status": "completed",
+            "content": [{"type": "output_text", "text": REPLY, "annotations": []}],
         }
     ],
     "parallel_tool_calls": True,
@@ -65,10 +67,7 @@ OPENAI = {
 GOOGLE = {
     "candidates": [
         {
-            "content": {
-                "role": "model",
-                "parts": [{"functionCall": {"name": "final_result", "args": RANKING}}],
-            },
+            "content": {"role": "model", "parts": [{"text": REPLY}]},
             "finishReason": "STOP",
             "index": 0,
         }
@@ -119,9 +118,11 @@ class Lab:
 def asked(model: Model, lab: Lab, *, cache_point: bool) -> tuple[dict[str, Any], Any]:
     """The body of the one request the model's lab received for QUESTION, and the usage reported back."""
     content = answers.prompt(TEXT, QUESTION, [6], cache_point=cache_point)
-    ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, 3))
-    assert (ranking, error) == ([2, 1, 3], "")
+    shown = [candidate.word for candidate in QUESTION.candidates]
+    ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, shown))
+    assert (ranking, error) == (RANKED, "")
     (body,) = lab.bodies
+    assert not body.get("tools")
     return body, usage
 
 
@@ -143,7 +144,9 @@ def test_claude_reasons_as_little_as_it_allows_and_caches_the_text(
     )
     body, usage = asked(AnthropicModel(name, provider=provider), lab, cache_point=True)
     assert body["thinking"] == thinking
-    assert body.get("output_config", {}).get("effort") == effort
+    assert body["output_config"].get("effort") == effort
+    answer = body["output_config"]["format"]
+    assert (answer["type"], answer["schema"]["properties"]["ranking"]["items"]) == ("json_schema", WORDS)
     assert body["max_tokens"] == answers.MAX_TOKENS
     first, second, ask = body["messages"][0]["content"]
     assert (first["text"], second["text"]) == ("<document>\n# T\nhi", " there")
@@ -163,6 +166,9 @@ def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
     provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
     body, usage = asked(OpenAIResponsesModel(name, provider=provider), lab, cache_point=False)
     assert body["reasoning"]["effort"] == effort
+    answer = body["text"]["format"]
+    assert (answer["type"], answer["strict"]) == ("json_schema", True)
+    assert answer["schema"]["properties"]["ranking"]["items"] == WORDS
     assert body["max_output_tokens"] == answers.MAX_TOKENS
     (part,) = body["input"][0]["content"]
     assert part["text"].startswith("<document>\n# T\nhi there\n</document>")
@@ -178,6 +184,8 @@ def test_gemini_reasons_as_little_as_it_allows(name: str, level: str) -> None:
     provider = GoogleProvider(api_key="none", base_url="http://google.invalid", http_client=lab.client())
     body, usage = asked(GoogleModel(name, provider=provider), lab, cache_point=False)
     assert body["generationConfig"]["thinkingConfig"]["thinking_level"] == level
+    assert body["generationConfig"]["responseMimeType"] == "application/json"
+    assert body["generationConfig"]["responseJsonSchema"]["properties"]["ranking"]["items"] == WORDS
     assert body["generationConfig"]["maxOutputTokens"] == answers.MAX_TOKENS
     (part,) = body["contents"][0]["parts"]
     assert part["text"].startswith("<document>\n# T\nhi there\n</document>")

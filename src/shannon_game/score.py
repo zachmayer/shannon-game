@@ -24,10 +24,11 @@ class Parts:
     first: bool  # the real word is ranked first
 
 
-def parts(candidates: list[Candidate], ranking: list[int] | None) -> Parts:
-    """Score a ranking: the candidates' numbers (1 is the first candidate), most likely first. No ranking
-    scores as chance on every part."""
+def parts(candidates: list[Candidate], ranking: list[str] | None) -> Parts:
+    """Score a ranking: the candidates' words, most likely first. No ranking scores as chance on every
+    part."""
     kinds = [candidate.kind for candidate in candidates]
+    words = [candidate.word for candidate in candidates]
     guesses = [index for index, kind in enumerate(kinds) if kind == GUESS]
     pairs = [
         (high, low) if candidates[high].best_score > candidates[low].best_score else (low, high)
@@ -40,10 +41,10 @@ def parts(candidates: list[Candidate], ranking: list[int] | None) -> Parts:
         raise ValueError(msg)
     if ranking is None:
         return Parts(CHANCE, CHANCE if has_random else None, CHANCE if pairs else None, first=False)
-    if sorted(ranking) != list(range(1, len(candidates) + 1)):
-        msg = f"{ranking} doesn't rank each of {len(candidates)} candidates once"
+    if sorted(ranking) != sorted(words):
+        msg = f"{ranking} doesn't rank each of {words} once"
         raise ValueError(msg)
-    place = {number - 1: position for position, number in enumerate(ranking)}  # candidate index -> its place
+    place = [ranking.index(word) for word in words]  # each candidate's place in the ranking
     real = place[kinds.index(REAL)]
     return Parts(
         real=(len(candidates) - 1 - real) / (len(candidates) - 1),

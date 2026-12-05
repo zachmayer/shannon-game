@@ -85,10 +85,16 @@ One question per hard word.
 
 - **Candidates:**
   - the real word
-  - the open models' distinct guesses, case kept
+  - the open models' distinct guesses
   - one random word: a word picked at random from the document's words, repeats included, that isn't already a candidate
+- **Spelling:** every candidate is normalized, so words that differ only in typography are one candidate, and a model that retypes one still names it:
+  - Invisible formatting characters, such as soft hyphens, are dropped.
+  - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width digit a digit, a superscript `¹` a `1`.
+  - Typographic apostrophes are straight ones.
+  - Whitespace is single spaces, with none at either end.
+  - Case is kept: `Ovarian` and `ovarian` are different text. In 33 of the pilot's questions two candidates differ only by case.
 - **Order shown:** shuffled once per question, so every closed model sees the same order.
-- **On the pilot:** a question has 8 candidates at the median (a quarter have 5 or fewer, a quarter 15 or more, the most is 60), because the open models agree: the most popular guess is half the models'. Some open model guessed the real word in 3% of questions, and 3% of questions have no guess at all.
+- **On the pilot:** a question has 8 candidates at the median (a quarter have 5 or fewer, a quarter 15 or more, the most is 60), because the open models agree: the most popular guess is half the models'. Some open model guessed the real word in 3% of questions, and 2% of questions have no guess at all. Normalizing changed a candidate in 40 questions and merged 11 of 7,786 candidates.
 - **Expected order:**
   1. the real word
   2. the guesses, a better open model's before a worse one's. A guess takes the Everything is Tokens score of the best open model that made it.
@@ -104,9 +110,9 @@ Instructions:
 
 ```text
 You will be given the start of a document, inside <document> tags. It stops just before one word.
-Then you will be given numbered candidates for that word, inside <candidates> tags.
+Then you will be given candidates for that word, inside <candidates> tags.
 Rank every candidate by how likely it is to be the document's next word, most likely first.
-Answer with the candidates' numbers in that order, each number once.
+Answer with the candidates in that order: each one once, written exactly as given.
 ```
 
 Message:
@@ -116,14 +122,22 @@ Message:
 (all the text before the word)
 </document>
 <candidates>
-<candidate number="1">recruitment</candidate>
-<candidate number="2">embolism</candidate>
+<candidate>recruitment</candidate>
+<candidate>embolism</candidate>
 </candidates>
+```
+
+Answer:
+
+```json
+{"ranking": ["embolism", "recruitment"]}
 ```
 
 - **Models:** a closed model takes part if it was released before the documents' month began, as an open model must be. Claude Fable 5.2, Gemini 4 and GPT-6.2 came out in November 2026, so they wait for December's documents.
 - **Reasoning:** off, or the least a model allows where it can't be turned off (Pydantic AI's `thinking=False`).
-- **Answer:** the candidates' numbers in order, as structured output, in at most 4,096 tokens. An answer that doesn't hold each number once is sent back, twice at most.
+- **Answer:** the candidates themselves in order, as a JSON list of strings, in at most 4,096 tokens. Every lab holds the answer to the same schema (Pydantic AI's `NativeOutput`), so every model answers in one form and none through a tool.
+- **Check:** each word of the answer is normalized as the candidates are, and the answer must then be every candidate once. One that drops, repeats or changes a candidate is sent back, naming each, twice at most. What is saved is the candidates in the model's order.
+- **Why the schema doesn't list the candidates:** a schema is part of the prompt, ahead of the document, so one that changed with each question would end the prompt cache's reuse. [Anthropic](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) says so outright, and [OpenAI's page](https://developers.openai.com/api/docs/guides/prompt-caching) implies it. [Gemini's](https://ai.google.dev/gemini-api/docs/caching) gives the order only for its newer Interactions API, where the schema also comes before the latest message.
 - **No ranking:** a model has no ranking for a question when it still gives none, refuses, runs out of output, can't fit the text, or its lab rejects the request. That is saved with the reason and scores as chance; `make answers ... ARGS=--again` asks those questions again.
 - **Other failures** (a key, a spend or rate limit, the lab's servers, the network) save nothing and stop that model's run: the next run asks the rest.
 - **Prompt cache:** a document's questions are asked in the text's order, so each prompt extends the one before and reads it from the lab's cache. Anthropic caches only up to the end of a block of text, so for Claude the text is sent in blocks that end where earlier questions stopped. Unverified: that Claude reads those blocks as one unbroken text. Check it with the token counter before the first paid run.
@@ -157,5 +171,6 @@ Code: `src/shannon_game/score.py` and `report.py`. `make report` writes `outputs
    - Guesses for the other 551 documents: about $100 on Modal.
    - All 6,160 questions on the 33 eligible models: about $5,100 with caching at 500 output tokens an answer. GPT-5.5 Pro and GPT-5.4 Pro are $2,800 of that, as they have no cached price.
 3. **Older models.** OpenAI retires GPT-5 and o3 on 2026-12-11, and GPT-4.1 and GPT-4o on 2027-01-14. They aren't in `inputs/models.toml`. A curve over model generations needs them asked before then.
-4. **The order among guesses.** By the best open model that made each guess, which is free. More exact: every open model's loss on every candidate, which is a third GPU pass and needs Everything is Tokens' engine to reuse a prompt's computation.
+4. **Which parts make the score.** The real word's place is a fact. A guess's place is its open model's standing, not how likely the word is, so the guess order may leave the score: Zach leans toward the real word's and the random word's places alone. Every full ranking is saved, so the pilot's answers can be scored each way, reciprocal rank included, before choosing.
+   - A more exact order among guesses: every open model's loss on every candidate, which is a third GPU pass and needs Everything is Tokens' engine to reuse a prompt's computation.
 5. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.
