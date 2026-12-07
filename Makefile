@@ -18,7 +18,7 @@ install: ## The everything-is-tokens submodule and the Python packages (needs uv
 	git submodule update --init
 	uv sync --locked
 
-words: ## Each open model's loss on every word of every document, into outputs/words/ (about 25 minutes)
+words: ## Each open model's loss on every word of every document, into outputs/words/ (about a minute)
 	uv run --locked sg words --scores $(SCORES)
 
 hard: ## Each document's ten hardest words, into outputs/results/hard_words.csv

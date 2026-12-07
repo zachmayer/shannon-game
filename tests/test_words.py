@@ -3,7 +3,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shannon_game.words import Word, byte_offsets, loss_between, split, token_ends
+from shannon_game.words import Word, byte_offsets, in_address, loss_between, split, token_ends
 
 
 def texts(text: str) -> list[str]:
@@ -31,6 +31,24 @@ def test_chinese_and_hiragana_split_by_character_and_katakana_stays_whole() -> N
 def test_offsets_are_bytes_not_characters() -> None:
     assert split("naïve café") == [Word(0, 0, 6), Word(6, 7, 12)]
     assert byte_offsets("aé京👍").tolist() == [0, 1, 3, 6, 10]
+
+
+def test_words_inside_a_links_address_are_marked_and_the_links_text_is_not() -> None:
+    text = (
+        "Na\u00efve [Zo\u00eb Q](https://x.com/zo\u00eb/status/1859302934) said "
+        "<https://example.com/a_(b)> or [wiki](https://en.wikipedia.org/wiki/A_(b)) here "
+        "(not a link) and https://bare.example/x."
+    )
+    found = split(text)
+    data = text.encode("utf-8")
+    outside = [
+        data[word.first : word.end].decode("utf-8")
+        for word, inside in zip(found, in_address(text, found), strict=True)
+        if not inside
+    ]
+    # an address written out in the text, with no link syntax around it, is still text
+    assert " ".join(outside) == "Na\u00efve Zo\u00eb Q said or wiki here not a link and https bare.example x"
+    assert in_address("", []).tolist() == []
 
 
 def test_a_token_covers_the_text_since_the_token_before_it() -> None:

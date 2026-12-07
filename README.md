@@ -4,7 +4,7 @@
 
 How well closed LLMs guess the next word of text published after they were trained.
 
-**No closed model is measured yet.** Every step is built, and a pilot of 650 questions on 65 documents is ready to ask. [Method details](METHOD_DETAILS.md) has the design and what is still open.
+**No closed model is measured yet.** Every step is built. The documents are the 22 posts Zvi Mowshowitz published in November 2026, and each post's ten hardest words are picked. The open models' guesses at them, a Modal run, come next. [Method details](METHOD_DETAILS.md) has the design and what is still open.
 
 ## Details
 
@@ -13,7 +13,7 @@ How well closed LLMs guess the next word of text published after they were train
 In 1951 Claude Shannon measured the entropy of English with people, who can't state probabilities either: he hid the next letter of a text and counted their guesses. This benchmark plays that game with closed models, a word at a time, on the same documents:
 
 1. **Words.** Split each document into words, and lay every open model's loss over them, so models with different tokenizers compare on the same units.
-2. **Hard words.** Pick ten words per document: the ten with the highest median loss across the open models.
+2. **Hard words.** Pick ten words per document: the ten with the highest median loss across the open models, leaving out the words inside link addresses.
 3. **Guesses.** Each open model writes the word it expected there.
 4. **Questions.** The real word, the open models' distinct guesses and one random word from the document, shuffled.
 5. **Answers.** A closed model reads all the text before the word and ranks the candidates, most likely first, with as little reasoning as it allows.
@@ -21,12 +21,11 @@ In 1951 Claude Shannon measured the entropy of English with people, who can't st
 
 ## Next
 
-- [ ] Zach: which documents, as 14 of the pilot's 65 read as partly LLM-written ([open](METHOD_DETAILS.md#open))
-- [ ] Zach: API keys for Anthropic, OpenAI and Gemini ([below](#api-keys))
-- [ ] The pilot: its 650 questions on eleven closed models, about $85 to $170
-- [ ] Zach: the full run's budget and the older models ([open](METHOD_DETAILS.md#open))
+- [ ] Guesses at the 220 hard words: a Modal pass, about $18, then `make questions`
+- [ ] Zach: an OpenAI key before 2026-12-11, when GPT-5 and o3 retire ([below](#api-keys)). Both are then asked the 220 questions, about $5
+- [ ] Zach: API keys for Anthropic and Gemini, and the run on the other 33 eligible models, about $220 ([open](METHOD_DETAILS.md#open))
 - [ ] Zach: three settings in [Settings → General](https://github.com/zachmayer/shannon-game/settings): commit comments on, auto-close linked issues on, a push limit of 5 branches and tags
-- [ ] Guesses for the other 551 documents: a Modal pass, about $100
+- [ ] Move the submodule's pin to Everything is Tokens' `main` once its [PR #4](https://github.com/zachmayer/everything-is-tokens/pull/4) lands
 - [ ] The results table in this README, the cost chart and the GitHub Pages site, as in Everything is Tokens
 
 ## Run it yourself
@@ -44,14 +43,14 @@ make help       # every target
 make install    # the everything-is-tokens submodule and the Python packages
 make words      # each open model's loss on every word (make words SCORES=<folder> for scores kept elsewhere)
 make hard       # each document's ten hardest words
-make guesses    # the open models' guesses, on Modal (ARGS='--per-domain 5' for a pilot)
+make guesses    # the open models' guesses, on Modal, which costs money
 make questions  # the candidates for each hard word
 make answers MODELS='gpt-6-luna claude-haiku-5-5'   # ask closed models, which costs money
 make report     # each closed model's score
 make check      # lint, types and tests
 ```
 
-Steps 4 to 6 need only this repo: [`outputs/results/candidates.csv`](outputs/results/candidates.csv) holds the questions.
+Steps 4 to 6 need only this repo and its submodule's documents: `make questions` writes the questions to `outputs/results/candidates.csv`.
 
 - [Method details](METHOD_DETAILS.md)
 - [Outputs](outputs/README.md)

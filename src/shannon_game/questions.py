@@ -1,5 +1,5 @@
 """Questions: one per hard word. Its candidates are the real word, the open models' distinct guesses and
-one word picked at random from the document, in a fixed shuffled order.
+one word picked at random from the document's words outside link addresses, in a fixed shuffled order.
 outputs/results/candidates.csv lists them, in git: the closed models' test needs nothing else but the
 documents."""
 
@@ -100,11 +100,13 @@ def build(documents: list[inputs.Document], models: list[inputs.Model]) -> list[
     scores = open_scores()
     by_id = {document.doc_id: document for document in documents}
     written = {}
+    pools: dict[str, list[str]] = {}
     built = []
     for word in hard.read():
         document = by_id[word.doc_id]
         if document.doc_id not in written:
             written[document.doc_id] = {model.name: cache.cached(document, model) for model in models}
+            pools[document.doc_id] = pool(document.text)
         start = word.word.start
         if any(start not in cuts for cuts in written[document.doc_id].values()):
             continue
@@ -115,11 +117,23 @@ def build(documents: list[inputs.Document], models: list[inputs.Model]) -> list[
             for model, cuts in written[document.doc_id].items()
             if (guess := cache.guess(cuts[start], spaced=spaced)) is not None
         }
-        pool = [data[found.first : found.end].decode("utf-8") for found in words.split(document.text)]
         real = data[word.word.first : word.word.end].decode("utf-8")
         seed = hashlib.sha256(f"{document.doc_id}:{start}".encode()).hexdigest()
-        built.append(Question(document.doc_id, start, candidates(real, guesses, scores, pool, seed)))
+        found = candidates(real, guesses, scores, pools[document.doc_id], seed)
+        built.append(Question(document.doc_id, start, found))
     return built
+
+
+def pool(text: str) -> list[str]:
+    """The words a document's random words are drawn from: every word outside a link's address, repeats
+    included."""
+    data = text.encode("utf-8")
+    found = words.split(text)
+    return [
+        data[word.first : word.end].decode("utf-8")
+        for word, inside in zip(found, words.in_address(text, found), strict=True)
+        if not inside
+    ]
 
 
 def write(questions: list[Question]) -> None:

@@ -3,7 +3,7 @@ once, by the Unicode standard's rules, and each model's loss on its own tokens i
 the words' bytes."""
 
 from dataclasses import dataclass
-from itertools import pairwise
+from itertools import chain, pairwise
 
 import numpy as np
 import regex
@@ -11,6 +11,10 @@ import regex
 # Unicode's default word boundaries (UAX #29): "don't", "3.14", "snake_case" and "example.com" are each one
 # word; a Chinese character or Japanese hiragana is a word of its own, and a katakana run is one word.
 BOUNDARY = regex.compile(r"\b", regex.WORD)
+# A Markdown link's address: the part in parentheses of [text](address), which may hold one pair of
+# parentheses of its own, and the whole of an autolink, <address>.
+INLINE_ADDRESS = regex.compile(r"\]\(((?:[^()\s\\]|\\.|\([^()\s]*\))+)\)")
+AUTOLINK_ADDRESS = regex.compile(r"<(https?://[^<>\s]+)>")
 
 
 @dataclass(frozen=True)
@@ -40,6 +44,17 @@ def split(text: str) -> list[Word]:
             words.append(Word(int(byte_at[begin]), int(byte_at[start]), int(byte_at[end])))
         space = None
     return words
+
+
+def in_address(text: str, found: list[Word]) -> np.ndarray:
+    """Whether each word is inside a Markdown link's address. Models are scored on those words, but
+    the game never plays them: an address is copied, not written, and a tweet's nineteen-digit number
+    would be the hardest word of any document that links to one."""
+    inside = np.zeros(len(text), dtype=bool)
+    for match in chain(INLINE_ADDRESS.finditer(text), AUTOLINK_ADDRESS.finditer(text)):
+        inside[match.start(1) : match.end(1)] = True
+    at_byte = np.repeat(inside, np.diff(byte_offsets(text)))
+    return at_byte[np.array([word.first for word in found], dtype=np.intp)]
 
 
 def byte_offsets(text: str) -> np.ndarray:

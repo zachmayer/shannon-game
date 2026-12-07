@@ -2,7 +2,7 @@
 
 *Written by Claude Fable 5.2.*
 
-Every step is built. Steps 1 and 2 have run on all of November 2026's documents, and steps 3 and 4 on a pilot of 65 (5 per domain, 650 questions). No closed model has been asked yet: [Open](#open) lists what waits on Zach.
+Every step is built. Steps 1 and 2 have run on the documents: Zvi Mowshowitz's 22 posts of November 2026. Steps 3 and 4 have run only on a pilot of 65 other documents (650 questions), so their figures below are the pilot's. No closed model has been asked yet: [Open](#open) lists what comes next.
 
 ## Contents
 
@@ -19,9 +19,9 @@ Every step is built. Steps 1 and 2 have run on all of November 2026's documents,
 
 From [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens), the submodule in `everything-is-tokens/`, at the commit pinned here:
 
-- **Documents:** `inputs/documents/`, one month's documents, all first published that month. November 2026 has 616.
+- **Documents:** `inputs/documents/`: the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026, as Markdown that keeps their lists, quotes and links: 1.15 MB. Zach chose one author whose own prose no AI writes (2026-12-07). The pin is the head of Everything is Tokens' [PR #4](https://github.com/zachmayer/everything-is-tokens/pull/4) until that lands.
 - **Open models:** `inputs/models.toml`, 64 models that fit one GPU, and each one's score in `outputs/results/models.csv`.
-- **Scores:** `outputs/scores/`, each model's loss on each of its own tokens of each document. Not in git: 11 GB.
+- **Scores:** `outputs/scores/`, each model's loss on each of its own tokens of each document. Not in git: 0.4 GB for the 22 posts.
 
 From this repo:
 
@@ -33,8 +33,9 @@ Models split text into different tokens, so they are compared on words, which ev
 
 - **A word** is a word by the Unicode standard's rules ([UAX #29](https://unicode.org/reports/tr29/#Word_Boundaries)) that holds a letter or a digit: `don't`, `3.14`, `snake_case` and `example.com` are one word each.
 - **The whitespace before a word belongs to it.** Almost every tokenizer does the same (` the` is one token), so a word's edges are token edges.
-- **Punctuation and symbols belong to no word.** Models are scored on them, but never asked about them. Words hold 89% of the panel's loss on November 2026's documents.
-- **Size:** November 2026's 3.6 million words average 4.8 bytes, and 99% are 13 bytes or shorter.
+- **Punctuation and symbols belong to no word.** Models are scored on them, but never asked about them. Words hold 92% of the panel's loss on the 22 posts.
+- **Size:** the 22 posts' 184,000 words average 5.0 bytes, and 99% are 19 bytes or shorter.
+- **Link addresses:** a post writes a link as `[text](address)`. The pieces of an address are words like any others (`x.com`, a tweet's number), and models are scored on them, but the game never plays them: 9% of the posts' words.
 - **Chinese and Japanese:** each Chinese character or hiragana is a word, and a run of katakana is one word. The standard has no dictionary, so these aren't a reader's words.
 - **A model's loss on a word** is the loss of the word's tokens, in nats. A token that straddles two words is split between them by bytes. That is rare: on one document, 98.8% to 99.9% of words had token edges at both ends under four tokenizers, and their loss matched the tokens' sum exactly.
 - **The panel** is the 62 open models whose tokenizer is a `tokenizer.json`, which loads without running code from the model's repo. Kimi Linear and Nanbeige ship other formats, so they guess in step 3 but have no say in step 2.
@@ -43,23 +44,25 @@ Code: `src/shannon_game/words.py` and `panel.py`. `make words` writes one file p
 
 ## 2. Hard words
 
-Ten words per document: the ten with the highest median loss across the panel. Nothing else decides it.
+Ten words per document: the ten with the highest median loss across the panel, among the words outside link addresses. Nothing else decides it.
 
-The test is meant to be hard: a closed model reads more than an open one and sees the answer among the candidates. On November 2026's documents the ten are names, numbers, identifiers and file names. In the first biomedical paper they are `Hudson` (a cited author), `scissure`, `scalloping`, `Sister`, `ORADS`, `CA125`, `Implants`, `78UI`, `Surgical` (the title's first word) and `woman`.
+An address is copied, not written, and a tweet's nineteen-digit number is the hardest word of any post that links to one: with addresses in, 201 of the 220 hard words would be pieces of them.
+
+The test is meant to be hard: a closed model reads more than an open one and sees the answer among the candidates. On the 22 posts the ten are mostly the handles and names of the people a post quotes, then its coinages and acronyms. In the first post they are `safetywash`, `Lighthaven`, `AdamYedidia` and `Aprii` (two handles), `SURA`, `FutureSearch`, `carcinization`, `CLTR`, `RLVR` and `Rao`.
 
 A document's tenth hardest word is nearly as hard for the open models as its hardest:
 
 | A document's | Median loss, bits | Best open model's loss, bits | Some open model gave it over 50% |
 |---|---:|---:|---:|
-| hardest word | 31.9 | 21.6 | 1.3% of documents |
-| 3rd | 25.4 | 16.8 | 2.1% |
-| 10th | 19.9 | 13.6 | 1.6% |
-| 100th | 12.0 | 7.4 | 5.7% |
+| hardest word | 45.4 | 28.4 | no post |
+| 3rd | 35.2 | 25.3 | no post |
+| 10th | 25.7 | 17.1 | no post |
+| 100th | 17.1 | 13.0 | no post |
 
-Two things the rule brings with it:
+What the rule brings with it:
 
-- **Words with little before them.** A model with nothing to go on finds any word hard. Of the 6,160 words, 8% are in a title line, 11% have under 200 bytes of text before them, and in 238 of the 616 documents one is the document's first word.
-- **A real word that looks unlike the guesses.** The open models guess ordinary words, and the real word is often a name or a number. A closed model could rank it first for standing out, without reading the text. The words with little before them measure this: with no text to read, anything better than chance is the giveaway.
+- **A real word that looks unlike the guesses.** The open models guess ordinary words, and the real word is often a handle or a name. A closed model could rank it first for standing out, without reading the text.
+- **No measure yet of how much that gives away.** Words with little text before them would show it: with nothing to read, anything better than chance is the giveaway. The posts are long, and only 4 of the 220 words are in a title line. [Open](#open) has another way to measure it.
 
 Code: `src/shannon_game/hard.py`. `make hard` writes [`outputs/results/hard_words.csv`](outputs/results/hard_words.csv).
 
@@ -72,7 +75,7 @@ Each open model says what it would have written in place of each hard word.
 - **Guess:** the first word of what it wrote, if it wrote past the word and began as the real word begins: with whitespace or without. A model that wrote punctuation first, or carried on the word before, has no guess.
 - **On the pilot:** a model has a guess 87% of the time. Where it has none, it wrote punctuation first in 69% of cases.
 - **Check against the scores:** where a model gave the real word more than an even chance when it was scored, its guess should be that word. It was, 19 times of 19.
-- **Cost:** a GPU pass over every open model on Modal. The pilot's 65 documents cost $22; the other 551 would cost about $100.
+- **Cost:** a GPU pass over every open model on Modal. The pilot's 65 documents cost $22; the 22 posts should cost about $18.
 - **Known gaps:**
   - A model that writes the word and then stops has no guess, since nothing shows the word ended.
   - Some tokenizers join a full stop to the line break after it, so a prompt that ends at the full stop ends inside a token. Words there (2% of the pilot's) lose a guess more often: 22% against 14%.
@@ -86,7 +89,7 @@ One question per hard word.
 - **Candidates:**
   - the real word
   - the open models' distinct guesses
-  - one random word: a word picked at random from the document's words, repeats included, that isn't already a candidate
+  - one random word: a word picked at random from the document's words outside link addresses, repeats included, that isn't already a candidate
 - **Spelling:** every candidate is normalized, so words that differ only in typography are one candidate, and a model that retypes one still names it:
   - Invisible formatting characters, such as soft hyphens, are dropped.
   - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width digit a digit, a superscript `¹` a `1`.
@@ -164,15 +167,13 @@ Code: `src/shannon_game/score.py` and `report.py`. `make report` writes `outputs
 
 ## Open
 
-1. **Which documents.** Zach wants no AI-written text in the inputs. A blind read by Claude Opus scored 113 of the 616 documents 50 or more in 100 for prose an LLM wrote or rewrote, 14 of the pilot's 65 among them: two each in biomed, code, multilingual, news, reference and social, one each in math and science. The share follows the site (about half of PLOS, Frontiers and 360info; almost none of the government, court and fiction sites). A trial on one author's posts, whose own prose reads as human in every post, is Everything is Tokens' [PR #4](https://github.com/zachmayer/everything-is-tokens/pull/4). The pilot's answers can be scored with and without the 14.
-   - On those 22 posts alone the test is 220 questions: about $220 for the 35 eligible models with caching ($126 of it GPT-5.5 Pro and GPT-5.4 Pro), after about $20 on Modal for the guesses.
-2. **The pilot.** The 650 questions on eleven closed models, from Claude Fable 5.1 and GPT-6 Astra down to Haiku 5.5 and GPT-6 Luna: about $85 if the prompt caches work, $170 if not, at 500 output tokens an answer. It answers:
+1. **The guesses and the questions.** A Modal pass for the 220 hard words, about $18, which Zach has OK'd. Then `make questions`.
+2. **GPT-5 and o3 first.** OpenAI retires both on 2026-12-11. Both are in `inputs/models.toml`, and the 220 questions cost about $5 for the two. It needs Zach's OpenAI key. o3 can't answer without reasoning. GPT-4.1 and GPT-4o retire on 2027-01-14 and aren't in the file.
+3. **The run.** The 220 questions on the other 33 eligible models: about $220 with caching at 500 output tokens an answer, and $310 without. GPT-5.5 Pro and GPT-5.4 Pro are $129 of that, as they have no cached price. The first few models asked will show:
    - whether the hard words are too hard, too easy, or given away by how they look
-   - how many tokens the least reasoning takes, which sets the full run's cost
-3. **The full run's budget.**
-   - Guesses for the other 551 documents: about $100 on Modal.
-   - All 6,160 questions on the 35 eligible models: about $5,100 with caching at 500 output tokens an answer. GPT-5.5 Pro and GPT-5.4 Pro are $2,800 of that, as they have no cached price.
-4. **Older models.** OpenAI retires GPT-5 and o3 on 2026-12-11, and GPT-4.1 and GPT-4o on 2027-01-14. A curve over model generations needs them asked before then. GPT-5 and o3 are in `inputs/models.toml`, and cost about $10 for the pilot's 650 questions; neither has been asked, and o3 can't answer without reasoning. GPT-4.1 and GPT-4o aren't in the file.
-5. **Which parts make the score.** The real word's place is a fact. A guess's place is its open model's standing, not how likely the word is, so the guess order may leave the score: Zach leans toward the real word's and the random word's places alone. Every full ranking is saved, so the pilot's answers can be scored each way, reciprocal rank included, before choosing.
+   - how many tokens the least reasoning takes
+4. **More documents.** The 22 posts are all of November's. December's will about double the questions. October's can't be used for six open models, whose weights are newer than its posts.
+5. **What standing out gives away.** A control that shows a closed model the candidates without the document would measure it, for a few dollars: any score above chance there is the giveaway.
+6. **Which parts make the score.** The real word's place is a fact. A guess's place is its open model's standing, not how likely the word is, so the guess order may leave the score: Zach leans toward the real word's and the random word's places alone. Every full ranking is saved, so answers can be scored each way, reciprocal rank included, before choosing.
    - A more exact order among guesses: every open model's loss on every candidate, which is a third GPU pass and needs Everything is Tokens' engine to reuse a prompt's computation.
-6. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.
+7. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.

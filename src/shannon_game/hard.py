@@ -1,5 +1,5 @@
-"""Hard words: the words of each document the closed models are asked about. outputs/results/hard_words.csv
-lists them, in git."""
+"""Hard words: the words of each document the closed models are asked about, none of them inside a
+link's address. outputs/results/hard_words.csv lists them, in git."""
 
 import csv
 from dataclasses import dataclass
@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from everything_is_tokens import inputs
 
-from shannon_game import panel
+from shannon_game import panel, words
 from shannon_game.words import Word
 
 HARD_WORDS = Path("outputs/results/hard_words.csv")
@@ -31,7 +31,8 @@ def hardest(loss: np.ndarray, count: int = COUNT) -> np.ndarray:
 
 
 def write(documents: list[inputs.Document], models: list[inputs.Model]) -> None:
-    """Every document's hard words, from outputs/words/, to outputs/results/hard_words.csv."""
+    """Every document's hard words, from outputs/words/, to outputs/results/hard_words.csv: the hardest
+    of the words outside link addresses."""
     HARD_WORDS.parent.mkdir(parents=True, exist_ok=True)
     with HARD_WORDS.open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
@@ -43,7 +44,8 @@ def write(documents: list[inputs.Document], models: list[inputs.Model]) -> None:
                 raise ValueError(msg)
             data = document.text.encode("utf-8")
             median = np.median(losses.loss, axis=0)
-            for rank, index in enumerate(hardest(losses.loss), start=1):
+            played = np.flatnonzero(~words.in_address(document.text, losses.words))
+            for rank, index in enumerate(played[hardest(losses.loss[:, played])], start=1):
                 word = losses.words[index]
                 before = " ".join(data[: word.first].decode("utf-8")[-BEFORE:].split())
                 text = data[word.first : word.end].decode("utf-8")

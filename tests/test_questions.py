@@ -89,6 +89,15 @@ def test_a_guess_that_is_the_real_word_is_the_real_word() -> None:
     ]
 
 
+def test_the_random_word_never_comes_from_a_links_address() -> None:
+    assert questions.pool("See [hi](https://x.com/hi/status/1859302934), hi there") == [
+        "See",
+        "hi",
+        "hi",
+        "there",
+    ]
+
+
 def test_questions_are_built_from_cached_guesses_and_read_back(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
