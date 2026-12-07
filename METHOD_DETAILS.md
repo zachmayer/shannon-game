@@ -65,7 +65,7 @@ What the rules bring with them:
 - **A handle written outside a link stays.** 20 of the 220 words follow an `@` in a quoted tweet. Zach accepts that.
 - **A real word that is a link's text goes.** `METR`, `Transluce` and `Megaspeed` are each left out where a post links them. Leaving out only the text of links to x.com would swap 21 of the 220 words and bring back a handle linked elsewhere (`AdamYedidia`, to LessWrong). Zach weighed that rule and kept the plain one.
 - **A real word that looks unlike the guesses.** The open models guess ordinary words, and the real word is often a coinage or a name. A closed model could rank it first for standing out, without reading the text.
-- **No measure yet of how much that gives away.** Words with little text before them would show it: with nothing to read, anything better than chance is the giveaway. The posts are long, and only 4 of the 220 words are in a title line. [Open](#open) has another way to measure it.
+- **How much that gives away:** a player that never reads the document, and ranks the candidates by how unusual each looks (its loss under Everything is Tokens' baseline), scores 0.91 on the real-word part of the score and puts the real word first in 70% of the 220 questions. Outside the 20 questions after an `@`, only 3% of the open models' guesses look as unusual as the real word; after an `@`, 39% do. [Open](#open) has two fixes on the table, and a control that measures a closed model's own giveaway.
 
 Code: `src/shannon_game/hard.py`. `make hard` writes [`outputs/results/hard_words.csv`](outputs/results/hard_words.csv).
 
@@ -175,7 +175,9 @@ Code: `src/shannon_game/score.py` and `report.py`. `make report` writes `outputs
    - whether the hard words are too hard, too easy, or given away by how they look
    - how many tokens the least reasoning takes
 3. **More documents.** The 22 posts are all of November's. December's will about double the questions. October's can't be used for six open models, whose weights are newer than its posts.
-4. **What standing out gives away.** A control that shows a closed model the candidates without the document would measure it, for a few dollars: any score above chance there is the giveaway.
+4. **What standing out gives away.** A control that shows a closed model the candidates without the document would measure it, for a few dollars: any score above chance there is the giveaway. Two fixes, for Zach to choose (asked 2026-12-07):
+   - **Decoys:** each question also lists the post's other hard words, a median of 9, and the real word is scored against them. There the player that never reads scores 0.50, and it costs nothing.
+   - **Ten guesses from each open model** (Zach's idea), for more varied candidates: a GPU pass, about $20. Unmeasured; the 3% above suggests most of them would still be ordinary words.
 5. **Which parts make the score.** The real word's place is a fact. A guess's place is its open model's standing, not how likely the word is, so the guess order may leave the score: Zach leans toward the real word's place alone (2026-12-07). Every full ranking is saved, so answers can be scored each way, reciprocal rank included, before choosing.
    - A more exact order among guesses: every open model's loss on every candidate, which is a third GPU pass and needs Everything is Tokens' engine to reuse a prompt's computation.
 6. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.
