@@ -25,7 +25,8 @@ DOCUMENT = inputs.Document("web_a", "# T\nhi there", domain="web")
         (" lung", True, None),  # the word may be unfinished: nothing follows it
         (" caf\ufffd", True, None),  # the last token stopped inside a character: the word may be unfinished
         ("", True, None),
-        (" 東京 is", True, "東"),  # words are the Unicode standard's: one Chinese character each
+        (" 東京 is", True, "東京"),  # text written without spaces is one word
+        (" don't know", True, "don"),  # an apostrophe ends a word, as any punctuation does
     ],
 )
 def test_a_guess_is_the_first_word_written_if_it_starts_as_the_real_word_does(

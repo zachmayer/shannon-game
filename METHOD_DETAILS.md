@@ -31,38 +31,41 @@ From this repo:
 
 Models split text into different tokens, so they are compared on words, which every model shares.
 
-- **A word** is a word by the Unicode standard's rules ([UAX #29](https://unicode.org/reports/tr29/#Word_Boundaries)) that holds a letter or a digit: `don't`, `3.14`, `snake_case` and `example.com` are one word each.
-- **The whitespace before a word belongs to it.** Almost every tokenizer does the same (` the` is one token), so a word's edges are token edges.
-- **Punctuation and symbols belong to no word.** Models are scored on them, but never asked about them. Words hold 92% of the panel's loss on the 22 posts.
-- **Size:** the 22 posts' 184,000 words average 5.0 bytes, and 99% are 19 bytes or shorter.
-- **Link addresses:** a post writes a link as `[text](address)`. The pieces of an address are words like any others (`x.com`, a tweet's number), and models are scored on them, but the game never plays them: 9% of the posts' words.
-- **Chinese and Japanese:** each Chinese character or hiragana is a word, and a run of katakana is one word. The standard has no dictionary, so these aren't a reader's words.
-- **A model's loss on a word** is the loss of the word's tokens, in nats. A token that straddles two words is split between them by bytes. That is rare: on one document, 98.8% to 99.9% of words had token edges at both ends under four tokenizers, and their loss matched the tokens' sum exactly.
+- **A word** is a run of letters, digits and underscores that holds a letter or a digit: the words of NLTK's [`WordPunctTokenizer`](https://www.nltk.org/api/nltk.tokenize.regexp.html#nltk.tokenize.regexp.WordPunctTokenizer). Any other punctuation ends a word: `don't` is two words (`don` and `t`), `3.14` is two, and `snake_case` is one. Zach chose the rule for being plain (2026-12-07).
+- **The whitespace before a word belongs to it.** Almost every tokenizer does the same (` the` is one token), so most words' edges are token edges.
+- **Punctuation and symbols belong to no word.** Models are scored on them, but never asked about them. Words hold 91% of the panel's loss on the 22 posts.
+- **Size:** the 22 posts' 190,000 words average 4.7 bytes, and 99% are 14 bytes or shorter.
+- **Links:** a post writes a link as `[text](address)`. The words of both parts are words like any others, and models are scored on them, but the game never plays them: 16% of the posts' words, 10% in addresses and 6% in link text. [Hard words](#2-hard-words) says why.
+- **Text written without spaces,** such as Chinese, is one word from one punctuation mark to the next: the rule has no dictionary.
+- **A model's loss on a word** is the loss of the word's tokens, in nats. A token that straddles a word's edge is split by bytes between the word and what is beside it. For the median panel model, 91% of all words and 95% of the hard words have token edges at both ends.
 - **The panel** is the 62 open models whose tokenizer is a `tokenizer.json`, which loads without running code from the model's repo. Kimi Linear and Nanbeige ship other formats, so they guess in step 3 but have no say in step 2.
 
 Code: `src/shannon_game/words.py` and `panel.py`. `make words` writes one file per document to `outputs/words/`.
 
 ## 2. Hard words
 
-Five words per document: the five with the highest median loss across the panel, among the words outside link addresses. Nothing else decides it.
+Ten words per document: the ten with the highest median loss across the panel, among the words outside links. Nothing else decides it.
 
-An address is copied, not written, and a tweet's nineteen-digit number is the hardest word of any post that links to one: with addresses in, 104 of the 110 hard words would be pieces of them.
+- **A link's address is out.** An address is copied, not written, and a tweet's nineteen-digit number is the hardest word of any post that links to one: with nothing left out, 200 of the 220 hard words would be pieces of addresses.
+- **A link's text is out** (Zach's rule, 2026-12-07). It is most often the handle of the person a post quotes: with only addresses left out, 71 of the 220 would be link text.
 
-The test is meant to be hard: a closed model reads more than an open one and sees the answer among the candidates. On the 22 posts the five are mostly the handles and names of the people a post quotes, then its coinages and acronyms. In the first post they are `safetywash`, `Lighthaven`, `AdamYedidia` and `Aprii` (two handles) and `SURA`.
+The test is meant to be hard: a closed model reads more than an open one and sees the answer among the candidates. On the 22 posts the ten are mostly coinages, acronyms, and the names of people, companies and benchmarks. In the first post they are `safetywash`, `Lighthaven`, `SURA`, `FutureSearch`, `carcinization`, `CLTR`, `RLVR`, `Rao`, `Amodei` and `Pacing`.
 
-The words past the fifth are hard too: a document's hundredth hardest still costs the median open model 17 bits.
+The words past the tenth are hard too: a document's hundredth hardest still costs the median open model 16 bits.
 
 | A document's | Median loss, bits | Best open model's loss, bits | Some open model gave it over 50% |
 |---|---:|---:|---:|
-| hardest word | 45.4 | 28.4 | no post |
-| 3rd | 35.2 | 25.3 | no post |
-| 5th | 30.5 | 21.3 | 1 post |
-| 100th | 17.1 | 13.0 | no post |
+| hardest word | 39.1 | 28.3 | no post |
+| 5th | 27.9 | 19.8 | no post |
+| 10th | 24.0 | 17.2 | no post |
+| 100th | 16.2 | 12.0 | no post |
 
-What the rule brings with it:
+What the rules bring with them:
 
-- **A real word that looks unlike the guesses.** The open models guess ordinary words, and the real word is often a handle or a name. A closed model could rank it first for standing out, without reading the text.
-- **No measure yet of how much that gives away.** Words with little text before them would show it: with nothing to read, anything better than chance is the giveaway. The posts are long, and only 2 of the 110 words are in a title line. [Open](#open) has another way to measure it.
+- **A handle written outside a link stays.** 20 of the 220 words follow an `@` in a quoted tweet. Zach accepts that.
+- **A real word that is a link's text goes.** `METR`, `Transluce` and `Megaspeed` are each left out where a post links them. Leaving out only the text of links to x.com would swap 21 of the 220 words and bring back a handle linked elsewhere (`AdamYedidia`, to LessWrong). Zach weighed that rule and kept the plain one.
+- **A real word that looks unlike the guesses.** The open models guess ordinary words, and the real word is often a coinage or a name. A closed model could rank it first for standing out, without reading the text.
+- **No measure yet of how much that gives away.** Words with little text before them would show it: with nothing to read, anything better than chance is the giveaway. The posts are long, and only 4 of the 220 words are in a title line. [Open](#open) has another way to measure it.
 
 Code: `src/shannon_game/hard.py`. `make hard` writes [`outputs/results/hard_words.csv`](outputs/results/hard_words.csv).
 
@@ -72,13 +75,13 @@ Each open model says what it would have written in place of each hard word.
 
 - **Prompt:** the text before the word, up to the model's last 4,000 tokens, after its start token. The whitespace before the word is left for the model to write.
 - **Continuation:** the model writes 16 tokens, each its most likely next token, on the scoring stack Everything is Tokens ran it on.
-- **Guess:** the first word of what it wrote, if it wrote past the word and began as the real word begins: with whitespace or without. A model that wrote punctuation first, or carried on the word before, has no guess.
-- **On the 22 posts:** a model has a guess 90% of the time. Where it has none, it wrote punctuation first in 79% of cases.
-- **Check against the scores:** where a model gave the real word more than an even chance when it was scored, its guess should be that word. It was, 5 times of 5.
-- **Cost:** a GPU pass over every open model on Modal: $20 for the 22 posts.
+- **Guess:** the first word of what it wrote, by step 1's rule, if it wrote past the word and began as the real word begins: with whitespace or without. A model that wrote punctuation first, or carried on the word before, has no guess.
+- **On the 22 posts:** a model has a guess 88% of the time. Where it has none, it wrote punctuation first in 87% of cases.
+- **Check against the scores:** where a model gave the real word more than an even chance when it was scored, its guess should be that word. No model gave any of the 220 words that much, so these words can't show it: on the 110 words of an earlier rule it held 5 times of 5.
+- **Cost:** a GPU pass over every open model on Modal: $20 for 220 words of the 22 posts, and $16 for 82 more, since loading the models is most of it.
 - **Known gaps:**
   - A model that writes the word and then stops has no guess, since nothing shows the word ended.
-  - Some tokenizers join a full stop to the line break after it, so a prompt that ends at the full stop ends inside a token. Words there (5 of the 110) lose a guess more often: 25% of the time, against 15% for other words after a space.
+  - Some tokenizers join a full stop to the line break after it, so a prompt that ends at the full stop ends inside a token. Words there (10 of the 220) lose a guess more often: 32% of the time, against 13% for words after a space.
 
 Code: `src/shannon_game/guess/` and `modal/app.py`. `make guesses` writes one file per document and model to `outputs/guesses/`, holding the 16 tokens' text.
 
@@ -89,15 +92,15 @@ One question per hard word.
 - **Candidates:**
   - the real word
   - the open models' distinct guesses
-  - one random word: a word picked at random from the document's words outside link addresses, repeats included, that isn't already a candidate
+  - one random word: a word picked at random from the document's words outside links, repeats included, that isn't already a candidate
 - **Spelling:** every candidate is normalized, so words that differ only in typography are one candidate, and a model that retypes one still names it:
   - Invisible formatting characters, such as soft hyphens, are dropped.
   - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width digit a digit, a superscript `¹` a `1`.
   - Typographic apostrophes are straight ones.
   - Whitespace is single spaces, with none at either end.
-  - Case is kept: `Ovarian` and `ovarian` are different text. In 15 of the 110 questions two candidates differ only by case.
+  - Case is kept: `Ovarian` and `ovarian` are different text. In 26 of the 220 questions two candidates differ only by case.
 - **Order shown:** shuffled once per question, so every closed model sees the same order.
-- **On the 22 posts:** half of the 110 questions have 8 candidates or fewer (a quarter have 6 or fewer, a quarter 13 or more, the most is 43), because the open models agree: the most popular guess is half the models'. Some open model guessed the real word in 3 questions, and 5 questions have no guess at all: their only candidates are the real word and the random word. Normalizing changed a candidate in 18 questions and merged 7 of 1,152 candidates.
+- **On the 22 posts:** half of the 220 questions have 8 candidates or fewer (a quarter have 5 or fewer, a quarter 11 or more, the most is 55), because the open models agree: the most popular guess is 55% of the models'. Some open model guessed the real word in 3 questions, and 5 questions have no guess at all: their only candidates are the real word and the random word. Normalizing changes none of the 2,000 real words and guesses: a word by step 1's rule holds no apostrophe or space.
 - **Expected order:**
   1. the real word
   2. the guesses, a better open model's before a worse one's. A guess takes the Everything is Tokens score of the best open model that made it.
@@ -167,12 +170,12 @@ Code: `src/shannon_game/score.py` and `report.py`. `make report` writes `outputs
 
 ## Open
 
-1. **GPT-5 and o3 first.** OpenAI retires both on 2026-12-11. Both are in `inputs/models.toml`, and the 110 questions cost about $2 for the two. It needs Zach's OpenAI key. o3 can't answer without reasoning. GPT-4.1 and GPT-4o retire on 2027-01-14 and aren't in the file.
-2. **The run.** The 110 questions on the other 31 eligible models: about $57 with caching at 500 output tokens an answer, and $92 without. At 2,000 output tokens an answer it is $134. The first few models asked will show:
+1. **GPT-5 and o3 first.** OpenAI retires both on 2026-12-11. Both are in `inputs/models.toml`, and the 220 questions cost about $4 for the two. It needs Zach's OpenAI key. o3 can't answer without reasoning. GPT-4.1 and GPT-4o retire on 2027-01-14 and aren't in the file.
+2. **The run.** The 220 questions on the other 31 eligible models: about $89 with caching at 500 output tokens an answer, and $182 without. At 2,000 output tokens an answer it is $244 with caching. The first few models asked will show:
    - whether the hard words are too hard, too easy, or given away by how they look
    - how many tokens the least reasoning takes
 3. **More documents.** The 22 posts are all of November's. December's will about double the questions. October's can't be used for six open models, whose weights are newer than its posts.
 4. **What standing out gives away.** A control that shows a closed model the candidates without the document would measure it, for a few dollars: any score above chance there is the giveaway.
-5. **Which parts make the score.** The real word's place is a fact. A guess's place is its open model's standing, not how likely the word is, so the guess order may leave the score: Zach leans toward the real word's and the random word's places alone. Every full ranking is saved, so answers can be scored each way, reciprocal rank included, before choosing.
+5. **Which parts make the score.** The real word's place is a fact. A guess's place is its open model's standing, not how likely the word is, so the guess order may leave the score: Zach leans toward the real word's place alone (2026-12-07). Every full ranking is saved, so answers can be scored each way, reciprocal rank included, before choosing.
    - A more exact order among guesses: every open model's loss on every candidate, which is a third GPU pass and needs Everything is Tokens' engine to reuse a prompt's computation.
 6. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.

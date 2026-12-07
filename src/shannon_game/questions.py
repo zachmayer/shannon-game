@@ -1,5 +1,5 @@
 """Questions: one per hard word. Its candidates are the real word, the open models' distinct guesses and
-one word picked at random from the document's words outside link addresses, in a fixed shuffled order.
+one word picked at random from the document's words outside links, in a fixed shuffled order.
 outputs/results/candidates.csv lists them, in git: the closed models' test needs nothing else but the
 documents."""
 
@@ -125,13 +125,12 @@ def build(documents: list[inputs.Document], models: list[inputs.Model]) -> list[
 
 
 def pool(text: str) -> list[str]:
-    """The words a document's random words are drawn from: every word outside a link's address, repeats
-    included."""
+    """The words a document's random words are drawn from: every word outside a link, repeats included."""
     data = text.encode("utf-8")
     found = words.split(text)
     return [
         data[word.first : word.end].decode("utf-8")
-        for word, inside in zip(found, words.in_address(text, found), strict=True)
+        for word, inside in zip(found, words.in_link(text, found), strict=True)
         if not inside
     ]
 

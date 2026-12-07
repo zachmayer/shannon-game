@@ -25,7 +25,7 @@ MODELS = EIT / "inputs/models.toml"
 # has the scores elsewhere passes that folder instead.
 SCORES = EIT / "outputs/scores"
 WORDS = Path("outputs/words")
-WORDS_VERSION = 1  # bump when a change here or in words.py alters a word's loss, so every file is redone
+WORDS_VERSION = 2  # bump when a change here or in words.py alters a word's loss, so every file is redone
 
 
 @dataclass(frozen=True)

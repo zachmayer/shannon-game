@@ -1,20 +1,25 @@
 """Words: the units every model is compared on, whatever its tokenizer. A document is split into words
-once, by the Unicode standard's rules, and each model's loss on its own tokens is then shared out over
-the words' bytes."""
+once, by the rule of NLTK's WordPunctTokenizer, and each model's loss on its own tokens is then shared out
+over the words' bytes."""
 
 from dataclasses import dataclass
-from itertools import chain, pairwise
+from itertools import chain
 
 import numpy as np
 import regex
 
-# Unicode's default word boundaries (UAX #29): "don't", "3.14", "snake_case" and "example.com" are each one
-# word; a Chinese character or Japanese hiragana is a word of its own, and a katakana run is one word.
-BOUNDARY = regex.compile(r"\b", regex.WORD)
-# A Markdown link's address: the part in parentheses of [text](address), which may hold one pair of
-# parentheses of its own, and the whole of an autolink, <address>.
-INLINE_ADDRESS = regex.compile(r"\]\(((?:[^()\s\\]|\\.|\([^()\s]*\))+)\)")
+# NLTK's WordPunctTokenizer: a piece is a run of letters, digits and underscores, or a run of other
+# characters that aren't whitespace. "don't" is three pieces (don, ', t) and so is "3.14"; "snake_case" is
+# one. NLTK runs this pattern on the regex package, as here: Python's re reads "²", emoji joiners and
+# combining marks differently.
+PIECE = regex.compile(r"\w+|[^\w\s]+")
+# A Markdown link, [text](address), or image, ![text](address). The address may hold one pair of parentheses
+# of its own. The text may hold one pair of square brackets, and never a blank line. An autolink,
+# <address>, is all address.
+ADDRESS = r"(?:[^()\s\\]|\\.|\([^()\s]*\))+"
+INLINE_ADDRESS = regex.compile(rf"\]\(({ADDRESS})\)")
 AUTOLINK_ADDRESS = regex.compile(r"<(https?://[^<>\s]+)>")
+LINK_TEXT = regex.compile(rf"\[((?:[^\[\]\\\n]|\n(?!\n)|\\.|\[[^\[\]\n]*\])*)\]\({ADDRESS}\)")
 
 
 @dataclass(frozen=True)
@@ -28,30 +33,29 @@ class Word:
 
 
 def split(text: str) -> list[Word]:
-    """The text's words, in order. A word holds at least one letter or digit. Punctuation and symbols
+    """The text's words, in order: the pieces that hold a letter or digit. Punctuation and symbols
     between words belong to no word: models are scored on them, but never asked about them."""
-    cuts = sorted({0, len(text), *(match.start() for match in BOUNDARY.finditer(text))})
     byte_at = byte_offsets(text)
     words: list[Word] = []
-    space: int | None = None  # where the run of whitespace just before this piece began, if there is one
-    for start, end in pairwise(cuts):
-        piece = text[start:end]
-        if piece.isspace():
-            space = start if space is None else space
-            continue
-        if any(character.isalnum() for character in piece):
-            begin = start if space is None else space
-            words.append(Word(int(byte_at[begin]), int(byte_at[start]), int(byte_at[end])))
-        space = None
+    before = 0  # where the piece before this one ended: the whitespace since then is this piece's
+    for piece in PIECE.finditer(text):
+        if any(character.isalnum() for character in piece.group()):
+            words.append(Word(int(byte_at[before]), int(byte_at[piece.start()]), int(byte_at[piece.end()])))
+        before = piece.end()
     return words
 
 
-def in_address(text: str, found: list[Word]) -> np.ndarray:
-    """Whether each word is inside a Markdown link's address. Models are scored on those words, but
-    the game never plays them: an address is copied, not written, and a tweet's nineteen-digit number
-    would be the hardest word of any document that links to one."""
+def in_link(text: str, found: list[Word]) -> np.ndarray:
+    """Whether each word is inside a Markdown link: in its address, or in the text in its square brackets.
+    Models are scored on those words, but the game never plays them.
+
+    - An address is copied, not written, and a tweet's nineteen-digit number would be the hardest word of
+      any document that links to one.
+    - A link's text is most often the handle of the person a post quotes (Zach's rule, 2026-12-07)."""
     inside = np.zeros(len(text), dtype=bool)
-    for match in chain(INLINE_ADDRESS.finditer(text), AUTOLINK_ADDRESS.finditer(text)):
+    for match in chain.from_iterable(
+        pattern.finditer(text) for pattern in (INLINE_ADDRESS, AUTOLINK_ADDRESS, LINK_TEXT)
+    ):
         inside[match.start(1) : match.end(1)] = True
     at_byte = np.repeat(inside, np.diff(byte_offsets(text)))
     return at_byte[np.array([word.first for word in found], dtype=np.intp)]

@@ -39,20 +39,14 @@ def test_the_file_lists_each_documents_hard_words_and_reads_back(
     assert hard.read()[0] == hard.HardWord("doc", 1, Word(3, 4, 6), 6.0)
 
 
-def test_a_word_inside_a_links_address_is_never_a_hard_word(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_word_inside_a_link_is_never_a_hard_word(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     document = inputs.Document("doc", "# T\n[hi](https://x.com/1859302934) there")
-    spans = words.split(document.text)  # T, hi, https, x.com, 1859302934, there
-    loss = np.array([[1.0, 2.0, 9.0, 9.0, 30.0, 3.0]])  # the address is the hardest part to predict
+    spans = words.split(document.text)  # T, hi, https, x, com, 1859302934, there
+    loss = np.array([[1.0, 20.0, 9.0, 9.0, 9.0, 30.0, 3.0]])  # the link is the hardest part to predict
     panel.save(document, [], panel.WordLosses(spans, [], loss))
     hard.write([document], [])
-    assert [line.rsplit(",", 1)[1] for line in hard.HARD_WORDS.read_text().splitlines()[1:]] == [
-        "there",
-        "hi",
-        "T",
-    ]
+    assert [line.rsplit(",", 1)[1] for line in hard.HARD_WORDS.read_text().splitlines()[1:]] == ["there", "T"]
 
 
 def test_a_document_without_word_losses_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

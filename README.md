@@ -4,7 +4,7 @@
 
 How well closed LLMs guess the next word of text published after they were trained.
 
-**No closed model is measured yet.** Every step is built. The documents are the 22 posts Zvi Mowshowitz published in November 2026: each post's five hardest words are picked, the open models have guessed at them, and the 110 questions are written. Asking the closed models comes next. [Method details](METHOD_DETAILS.md) has the design and what is still open.
+**No closed model is measured yet.** Every step is built. The documents are the 22 posts Zvi Mowshowitz published in November 2026: each post's ten hardest words are picked, the open models have guessed at them, and the 220 questions are written. Asking the closed models comes next. [Method details](METHOD_DETAILS.md) has the design and what is still open.
 
 ## Details
 
@@ -13,7 +13,7 @@ How well closed LLMs guess the next word of text published after they were train
 In 1951 Claude Shannon measured the entropy of English with people, who can't state probabilities either: he hid the next letter of a text and counted their guesses. This benchmark plays that game with closed models, a word at a time, on the same documents:
 
 1. **Words.** Split each document into words, and lay every open model's loss over them, so models with different tokenizers compare on the same units.
-2. **Hard words.** Pick five words per document: the five with the highest median loss across the open models, leaving out the words inside link addresses.
+2. **Hard words.** Pick ten words per document: the ten with the highest median loss across the open models, leaving out the words inside links.
 3. **Guesses.** Each open model writes the word it expected there.
 4. **Questions.** The real word, the open models' distinct guesses and one random word from the document, shuffled.
 5. **Answers.** A closed model reads all the text before the word and ranks the candidates, most likely first, with as little reasoning as it allows.
@@ -21,8 +21,8 @@ In 1951 Claude Shannon measured the entropy of English with people, who can't st
 
 ## Next
 
-- [ ] Zach: an OpenAI key before 2026-12-11, when GPT-5 and o3 retire ([below](#api-keys)). Both are then asked the 110 questions, about $2
-- [ ] Zach: API keys for Anthropic and Gemini, and the run on the other 31 eligible models, about $57 ([open](METHOD_DETAILS.md#open))
+- [ ] Zach: an OpenAI key before 2026-12-11, when GPT-5 and o3 retire ([below](#api-keys)). Both are then asked the 220 questions, about $4
+- [ ] Zach: API keys for Anthropic and Gemini, and the run on the other 31 eligible models, about $89 ([open](METHOD_DETAILS.md#open))
 - [ ] The results table in this README (the exact rank and a could-swap sentence, as in Everything is Tokens) and a chart of score against cost
 
 ## Run it yourself
@@ -39,7 +39,7 @@ Requirements:
 make help       # every target
 make install    # the everything-is-tokens submodule and the Python packages
 make words      # each open model's loss on every word (make words SCORES=<folder> for scores kept elsewhere)
-make hard       # each document's five hardest words
+make hard       # each document's ten hardest words
 make guesses    # the open models' guesses, on Modal, which costs money
 make questions  # the candidates for each hard word
 make answers MODELS='gpt-6-luna claude-haiku-5-5'   # ask closed models, which costs money
@@ -65,5 +65,5 @@ Steps 4 to 6 need only this repo and its submodule's documents: `make questions`
 - [Prediction and Entropy of Printed English](https://sites.socsci.uci.edu/~rfutrell/teaching/itl-davis/readings/shannon1951prediction.pdf), Claude Shannon, 1951
 - [Everything is Tokens Benchmark](https://github.com/zachmayer/everything-is-tokens)
 - [Measuring Pretraining Perplexity Through a Black Box](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md), anpaure, 2026: ranking a real continuation against decoys
-- [Unicode Text Segmentation](https://unicode.org/reports/tr29/#Word_Boundaries) (UAX #29): the word boundaries used here
+- [NLTK's `WordPunctTokenizer`](https://www.nltk.org/api/nltk.tokenize.regexp.html#nltk.tokenize.regexp.WordPunctTokenizer): the words used here
 - [Perplexity and Intelligence](https://openai.com/index/perplexity-and-intelligence/), Jakub Pachocki, OpenAI, 2026
