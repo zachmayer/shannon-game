@@ -42,7 +42,7 @@ def words_command(scores: Path, limit: int | None) -> None:
 
 @main.command("hard")
 def hard_command() -> None:
-    """List every document's ten hardest words in outputs/results/hard_words.csv, from outputs/words/."""
+    """List every document's five hardest words in outputs/results/hard_words.csv, from outputs/words/."""
     hard.write(inputs.read_documents(panel.DOCUMENTS), panel.panel())
     click.echo(f"{len(hard.read()):,} hard words in {hard.HARD_WORDS}")
 

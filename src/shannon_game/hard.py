@@ -12,7 +12,7 @@ from shannon_game import panel, words
 from shannon_game.words import Word
 
 HARD_WORDS = Path("outputs/results/hard_words.csv")
-COUNT = 10  # hard words per document
+COUNT = 5  # hard words per document
 BEFORE = 60  # characters of the text before each word that the file shows, for a reader
 
 

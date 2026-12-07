@@ -1,13 +1,14 @@
 # The closed models: the general text models each lab's API lists as current. Deprecated models, the
 # specialised ones (cyber, life sciences, law, healthcare) and Claude Mythos (limited access) are left out,
-# and so is gpt-5.2-pro, whose release date the changelog doesn't give. Two deprecated models are in, at
-# the end of OpenAI's list: gpt-5 and o3, which Zach wants asked before OpenAI retires them on 2026-12-11.
+# and so is OpenAI's Pro tier (Zach, 2026-12-07): gpt-5.5-pro and gpt-5.4-pro cost $30 in and $180 out
+# per million tokens with no cached price, so the two would cost more than every other model here
+# together. Two deprecated models are in, at the end of OpenAI's list: gpt-5 and o3, which Zach wants
+# asked before OpenAI retires them on 2026-12-11.
 #
 # api is Pydantic AI's name for the model. released decides whether a model may take a month's documents: it
 # must be earlier than the month. usd is the list price per million tokens, read from each lab's pricing
 # page on 2026-12-04, at the standard tier and the shortest cache lifetime: check it again before a run.
 # - cache_write equals input where a lab charges nothing extra to write its cache.
-# - cache_read equals input where a model has no cached price (the pro models).
 # - Tiers this file leaves out: Claude Haiku 5.5 costs five times as much on prompts over 100,000 tokens,
 #   Gemini 3.1 Pro twice as much over 200,000; Gemini 3.8 Flash and 3.6 Flash double on 2027-01-01.
 
@@ -68,11 +69,6 @@ api = "openai:gpt-5.5"
 released = 2026-04-24
 usd = { input = 5, cache_read = 0.5, cache_write = 5, output = 30 }
 
-["gpt-5.5-pro"]
-api = "openai:gpt-5.5-pro"
-released = 2026-04-24
-usd = { input = 30, cache_read = 30, cache_write = 30, output = 180 }
-
 ["gpt-5.4-mini"]
 api = "openai:gpt-5.4-mini"
 released = 2026-03-17
@@ -82,11 +78,6 @@ usd = { input = 0.75, cache_read = 0.075, cache_write = 0.75, output = 4.5 }
 api = "openai:gpt-5.4"
 released = 2026-03-05
 usd = { input = 2.5, cache_read = 0.25, cache_write = 2.5, output = 15 }
-
-["gpt-5.4-pro"]
-api = "openai:gpt-5.4-pro"
-released = 2026-03-05
-usd = { input = 30, cache_read = 30, cache_write = 30, output = 180 }
 
 ["gpt-5.2"]
 api = "openai:gpt-5.2"
