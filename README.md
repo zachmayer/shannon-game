@@ -21,6 +21,7 @@ In 1951 Claude Shannon measured the entropy of English with people, who can't st
 
 ## Next
 
+- [ ] Zach: which documents, as 14 of the pilot's 65 read as partly LLM-written ([open](METHOD_DETAILS.md#open))
 - [ ] Zach: API keys for Anthropic, OpenAI and Gemini ([below](#api-keys))
 - [ ] The pilot: its 650 questions on eleven closed models, about $85 to $170
 - [ ] Zach: the full run's budget and the older models ([open](METHOD_DETAILS.md#open))

@@ -164,13 +164,14 @@ Code: `src/shannon_game/score.py` and `report.py`. `make report` writes `outputs
 
 ## Open
 
-1. **The pilot.** The 650 questions on eleven closed models, from Claude Fable 5.1 and GPT-6 Astra down to Haiku 5.5 and GPT-6 Luna: about $85 if the prompt caches work, $170 if not, at 500 output tokens an answer. It answers:
+1. **Which documents.** Zach wants no AI-written text in the inputs. A blind read by Claude Opus scored 113 of the 616 documents 50 or more in 100 for prose an LLM wrote or rewrote, 14 of the pilot's 65 among them: two each in biomed, code, multilingual, news, reference and social, one each in math and science. The share follows the site (about half of PLOS, Frontiers and 360info; almost none of the government, court and fiction sites). A trial on one author's posts, whose own prose reads as human in every post, is Everything is Tokens' [PR #4](https://github.com/zachmayer/everything-is-tokens/pull/4). The pilot's answers can be scored with and without the 14.
+2. **The pilot.** The 650 questions on eleven closed models, from Claude Fable 5.1 and GPT-6 Astra down to Haiku 5.5 and GPT-6 Luna: about $85 if the prompt caches work, $170 if not, at 500 output tokens an answer. It answers:
    - whether the hard words are too hard, too easy, or given away by how they look
    - how many tokens the least reasoning takes, which sets the full run's cost
-2. **The full run's budget.**
+3. **The full run's budget.**
    - Guesses for the other 551 documents: about $100 on Modal.
    - All 6,160 questions on the 33 eligible models: about $5,100 with caching at 500 output tokens an answer. GPT-5.5 Pro and GPT-5.4 Pro are $2,800 of that, as they have no cached price.
-3. **Older models.** OpenAI retires GPT-5 and o3 on 2026-12-11, and GPT-4.1 and GPT-4o on 2027-01-14. They aren't in `inputs/models.toml`. A curve over model generations needs them asked before then.
-4. **Which parts make the score.** The real word's place is a fact. A guess's place is its open model's standing, not how likely the word is, so the guess order may leave the score: Zach leans toward the real word's and the random word's places alone. Every full ranking is saved, so the pilot's answers can be scored each way, reciprocal rank included, before choosing.
+4. **Older models.** OpenAI retires GPT-5 and o3 on 2026-12-11, and GPT-4.1 and GPT-4o on 2027-01-14. They aren't in `inputs/models.toml`. A curve over model generations needs them asked before then.
+5. **Which parts make the score.** The real word's place is a fact. A guess's place is its open model's standing, not how likely the word is, so the guess order may leave the score: Zach leans toward the real word's and the random word's places alone. Every full ranking is saved, so the pilot's answers can be scored each way, reciprocal rank included, before choosing.
    - A more exact order among guesses: every open model's loss on every candidate, which is a third GPU pass and needs Everything is Tokens' engine to reuse a prompt's computation.
-5. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.
+6. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.
