@@ -23,7 +23,7 @@ In 1951 Claude Shannon measured the entropy of English with people, who can't st
 
 - [ ] Zach: an OpenAI key before 2026-12-11, when GPT-5 and o3 retire ([below](#api-keys)). Both are then asked the 110 questions, about $2
 - [ ] Zach: API keys for Anthropic and Gemini, and the run on the other 31 eligible models, about $57 ([open](METHOD_DETAILS.md#open))
-- [ ] The results table in this README and the cost chart, as in Everything is Tokens
+- [ ] The results table in this README (the exact rank and a could-swap sentence, as in Everything is Tokens) and a chart of score against cost
 
 ## Run it yourself
 

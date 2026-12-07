@@ -9,7 +9,7 @@ from everything_is_tokens.score import ModelSpec
 from shannon_game import hard
 from shannon_game.guess import GUESSING, Cuts, cache
 
-MODEL = inputs.Model("m", "org/m", "abc", "L4", "<s>", False, True, False, 1.0)  # noqa: FBT003 -- its fields
+MODEL = inputs.Model("m", "org/m", "abc", "L4", "<s>", False, True, False, 1.0, "bfloat16", False)  # noqa: FBT003 -- its fields
 DOCUMENT = inputs.Document("web_a", "# T\nhi there", domain="web")
 
 
@@ -84,6 +84,6 @@ def test_a_changed_text_or_model_makes_its_guesses_stale(
     monkeypatch.chdir(tmp_path)
     list(cache.run(MODEL, [(DOCUMENT, [3])], echo))
     edited = inputs.Document("web_a", "# T\nhi there!", domain="web")
-    moved = inputs.Model("m", "org/m", "def", "L4", "<s>", False, True, False, 1.0)  # noqa: FBT003
+    moved = inputs.Model("m", "org/m", "def", "L4", "<s>", False, True, False, 1.0, "bfloat16", False)  # noqa: FBT003
     assert cache.cached(edited, MODEL) == {}
     assert cache.cached(DOCUMENT, moved) == {}

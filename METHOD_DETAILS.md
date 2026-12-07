@@ -161,7 +161,7 @@ The expected order isn't equally sure everywhere: the real word's place is a fac
 A model's three part scores are the means over its questions, and its **score** is the mean of the three (the way Hand and Till extend the AUC to more than two classes). The report also gives how often the real word is ranked first.
 
 - **Why not reciprocal rank or NDCG:** they weigh the top of the ranking, so they mostly ask whether the real word is first. They also depend on how many candidates a question has.
-- **Rank ranges:** a model's rank is the middle 95% of its ranks over 10,000 resamples of the documents, drawn within domains, as in Everything is Tokens.
+- **Rank ranges:** a model's rank is the middle 95% of its ranks over 10,000 resamples of the documents, drawn within domains.
 
 Code: `src/shannon_game/score.py` and `report.py`. `make report` writes `outputs/results/models.csv`.
 

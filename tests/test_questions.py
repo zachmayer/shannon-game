@@ -104,7 +104,7 @@ def test_questions_are_built_from_cached_guesses_and_read_back(
     monkeypatch.chdir(tmp_path)
     document = inputs.Document("web_a", "# T\nhi there you", domain="web")
     models = [
-        inputs.Model(name, f"org/{name}", "abc", "L4", "<s>", False, True, False, 1.0)  # noqa: FBT003 -- its fields
+        inputs.Model(name, f"org/{name}", "abc", "L4", "<s>", False, True, False, 1.0, "bfloat16", False)  # noqa: FBT003 -- its fields
         for name in ("good", "poor")
     ]
     hard.HARD_WORDS.parent.mkdir(parents=True)
