@@ -12,7 +12,7 @@ from shannon_game import answers, closed, hard, panel, questions, report
 
 @click.group()
 def main() -> None:
-    """Shannon Game Benchmark: how well closed LLMs guess the next word of text published after training."""
+    """Shannon Game Bench: how well closed LLMs guess the next word of text published after training."""
 
 
 @main.command("words")

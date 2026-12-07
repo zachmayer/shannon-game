@@ -1,4 +1,4 @@
-# Shannon Game Benchmark
+# Shannon Game Bench
 
 *Written by Claude Fable 5.2.*
 

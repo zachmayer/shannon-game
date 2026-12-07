@@ -1,6 +1,7 @@
 # The closed models: the general text models each lab's API lists as current. Deprecated models, the
 # specialised ones (cyber, life sciences, law, healthcare) and Claude Mythos (limited access) are left out,
-# and so is gpt-5.2-pro, whose release date the changelog doesn't give.
+# and so is gpt-5.2-pro, whose release date the changelog doesn't give. Two deprecated models are in, at
+# the end of OpenAI's list: gpt-5 and o3, which Zach wants asked before OpenAI retires them on 2026-12-11.
 #
 # api is Pydantic AI's name for the model. released decides whether a model may take a month's documents: it
 # must be earlier than the month. usd is the list price per million tokens, read from each lab's pricing
@@ -91,6 +92,20 @@ usd = { input = 30, cache_read = 30, cache_write = 30, output = 180 }
 api = "openai:gpt-5.2"
 released = 2025-12-11
 usd = { input = 1.75, cache_read = 0.175, cache_write = 1.75, output = 14 }
+
+# OpenAI's retirement date for both is 2026-12-11 (https://developers.openai.com/api/docs/deprecations).
+# Prices read 2026-12-07;
+# released is the date in each model's snapshot id (gpt-5-2025-08-07, o3-2025-04-16).
+
+["gpt-5"]
+api = "openai:gpt-5"
+released = 2025-08-07
+usd = { input = 1.25, cache_read = 0.125, cache_write = 1.25, output = 10 }
+
+["o3"]
+api = "openai:o3"
+released = 2025-04-16
+usd = { input = 2, cache_read = 0.5, cache_write = 2, output = 8 }
 
 # Anthropic: https://platform.claude.com/docs/en/about-claude/pricing; release dates from each model's page
 
