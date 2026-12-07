@@ -19,7 +19,7 @@ Every step is built. Steps 1 to 4 have run on the documents: Zvi Mowshowitz's 22
 
 From [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens), the submodule in `everything-is-tokens/`, at the commit pinned here:
 
-- **Documents:** `inputs/documents/`: the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026, as Markdown that keeps their lists, quotes and links: 1.15 MB. Zach chose one author whose own prose no AI writes (2026-12-07). The pin is the head of Everything is Tokens' [PR #4](https://github.com/zachmayer/everything-is-tokens/pull/4) until that lands.
+- **Documents:** `inputs/documents/`: the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026, as Markdown that keeps their lists, quotes and links: 1.15 MB. Zach chose one author he is confident doesn't write with AI (2026-12-07).
 - **Open models:** `inputs/models.toml`, 64 models that fit one GPU, and each one's score in `outputs/results/models.csv`.
 - **Scores:** `outputs/scores/`, each model's loss on each of its own tokens of each document. Not in git: 0.4 GB for the 22 posts.
 
