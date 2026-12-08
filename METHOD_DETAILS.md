@@ -2,7 +2,7 @@
 
 *Written by Claude Fable 5.2.*
 
-Every step is built. Steps 1 to 4 have run on the documents, Zvi Mowshowitz's 22 posts of November 2026: 220 picked words and 205 questions. No closed model has answered them yet: [Open](#open) lists what comes next.
+Every step has run on the documents, Zvi Mowshowitz's 22 posts of November 2026: 220 picked words, 205 questions, and 32 closed models' answers to each (2026-12-08). [Results](#results) has what stands behind the README's ranking, and [Open](#open) what comes next.
 
 ## Contents
 
@@ -13,6 +13,7 @@ Every step is built. Steps 1 to 4 have run on the documents, Zvi Mowshowitz's 22
 - [4. Questions](#4-questions)
 - [5. Answers](#5-answers)
 - [6. Score](#6-score)
+- [Results](#results)
 - [Why these choices](#why-these-choices)
 - [Open](#open)
 
@@ -145,10 +146,10 @@ Answer:
 - **No ranking:** a model has no ranking for a question when it still gives none, refuses, runs out of output, can't fit the text, or its lab rejects the request. That is saved with the reason and scores as a random ranking would ([step 6](#6-score)); `make answers ... ARGS=--again` asks those questions again.
 - **Other failures** (a key, a spend or rate limit, the lab's servers, the network) save nothing and stop that model's run: the next run asks the rest.
 - **Cap:** `make answers` needs `CAP`, in dollars at list prices. Every model asked in the run shares it, and no question is asked once the run has spent it: the next run asks the rest. Questions already sent are answered and paid for, so a run can pass its cap by the few answers on their way.
-- **Prompt cache:** a document's questions are asked in the text's order, so each prompt begins with the text of the one before, which a lab's cache can serve at a fraction of the input price. What that takes depends on the lab (measured 2026-12-07, on a few posts' questions):
-  - **Claude, and GPT from 5.6,** reuse a cached prompt only up to a mark sent with it ([Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching)). For them the text is sent in blocks that end where earlier questions stopped, with a mark after the last two: where the question before stopped, to read what it wrote, and where this one stops, to write. A question after a post's first then reads the text up to the question before from the cache: 77% of its prompt on Claude Haiku 5.5, 76% on GPT-6 Luna. Claude needs only the second mark, since it looks back from a mark for an earlier one. GPT reads only at a mark: with one, it read nothing of the question before. Claude's token counter gives the blocks the same count as the unbroken text, on all twelve models.
-  - **Earlier GPT** caches the start of a prompt on its own, up to a boundary it sets every 128 to 2,048 tokens, by model: GPT-5.4 mini, GPT-5 and o3 read 54% to 74%. The cache key OpenAI suggests for these models changed nothing at ten questions a post.
-  - **Gemini** caches [when it chooses to](https://ai.google.dev/gemini-api/docs/caching), with nothing to send: Gemini 3.1 Flash-Lite and 3 Flash Preview read about half, and Gemini 3.5 Flash-Lite, 3.6 Flash, 3.8 Flash and 3.1 Pro nothing, or next to it.
+- **Prompt cache:** a document's questions are asked in the text's order, so each prompt begins with the text of the one before, which a lab's cache can serve at a fraction of the input price. What that takes depends on the lab (shares of input tokens read from the cache are the November run's):
+  - **Claude, and GPT from 5.6,** reuse a cached prompt only up to a mark sent with it ([Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching)). For them the text is sent in blocks that end where earlier questions stopped, with a mark after the last two: where the question before stopped, to read what it wrote, and where this one stops, to write. A question after a post's first then reads the text up to the question before from the cache: 74% to 82% of all input on the twelve Claude models, 78% to 80% on the eight GPT models. Claude needs only the second mark, since it looks back from a mark for an earlier one. GPT reads only at a mark: with one, it read nothing of the question before. Claude's token counter gives the blocks the same count as the unbroken text, on all twelve models.
+  - **Earlier GPT** caches the start of a prompt on its own, up to a boundary it sets every 128 to 2,048 tokens, by model: GPT-5, 5.2, 5.4, 5.4 mini and 5.5 read 71% to 81%, and o3 44%. The cache key OpenAI suggests for these models changed nothing at ten questions a post.
+  - **Gemini** caches [when it chooses to](https://ai.google.dev/gemini-api/docs/caching), with nothing to send: Gemini 3.1 Flash-Lite read 47%, 3 Flash Preview 41% and 3.6 Flash 32%, and Gemini 3.5 Flash-Lite, 3.8 Flash and 3.1 Pro nothing, or next to it. Only Gemini's explicit cache would change that, and it isn't built: about $4 of a month's $8.
   - **Asked again,** a model is sent the first request with its answer and what was wrong with it, so it reads the first request from the cache. That needs Pydantic AI's `framing_announcement` off: otherwise it puts a paragraph of its own ahead of the instructions, for Claude Sonnet 4.6 always and for most of Claude and Gemini once an answer is sent back, and Claude Haiku 5.5 then wrote the whole text to the cache a second time. With it off, every model is told the instructions above and nothing else.
 - **Cost:** from the tokens each API reports, at the list prices in `inputs/models.toml`.
 
@@ -182,7 +183,7 @@ An answer comes down to one number: the real word's place among the question's n
 | `log2_place` | log2 of the place: lower is better | log2(n!)/n | 2.045 |
 
 - **A model's score** on a measure is its mean over the questions.
-- **The headline score is `pairwise`:** the README's ranking and chart show it. It is one constant, `HEADLINE` in `src/shannon_game/score.py`, and every other measure is in `models.csv`.
+- **The headline score is `pairwise`:** the README's ranking and chart show it. It is one constant, `HEADLINE` in `src/shannon_game/score.py`, and every other measure is in `models.csv`. [Results](#results) says why.
 - **No ranking** scores as a random ranking would on that question, and never as first.
 - **Chance is each question's own:** a question shows 4 to 10 candidates, so what a random ranking gets is worked out per question, then averaged.
 - **Who is reported:** a model that has answered every question, so models are compared on the same ones. Its control answers are reported once it has answered every control question.
@@ -208,6 +209,58 @@ What `make report` writes:
 - The README's ranking, between its `results` markers, and `docs/charts/all.svg`.
 
 Code: `src/shannon_game/score.py`, `report.py` and `chart.py`.
+
+## Results
+
+November 2026: 32 closed models answered the 205 questions on 2026-12-08. The ranking is in the [README](README.md), and every figure here is made from `outputs/results/ranks.csv` and `models.csv`.
+
+**The run**
+
+- **Answers:** 6,560. Four have no ranking, and 277 took a second or third request.
+- **Cost:** $65.43 at list prices: Anthropic $36.53, OpenAI $21.33 and Google $7.58. With no prompt cache the same tokens would cost $176.65.
+- **Read from the cache:** 80% of Claude's input tokens, 74% of OpenAI's and 21% of Gemini's.
+- **The control** cost $2.78 more.
+
+**The control: the questions without the text**
+
+- **Without the text** the 32 models score 0.21 to 0.57 on the control's 44 questions, and 0.39 on average: below a random ranking, because the real word is the least ordinary candidate. Four score above 0.5, the highest 0.57 (Gemini 3.5 Flash-Lite): at 44 questions a score is good to about 0.09 either way.
+- **With the text** the same 44 questions average 0.77, and every model scores higher than without: by 0.13 (Claude Haiku 4.5) to 0.67 (GPT-6 Astra).
+- **A model's score without the text says nothing of its score with it:** their rank correlation is -0.21.
+
+**Against other measures**
+
+Rank correlations (Spearman) with the score:
+
+| Measure | Models | Correlation |
+|---|---:|---:|
+| OpenAI's published pretraining loss | 7 | 0.75 |
+| The same without o3 | 6 | 0.94 |
+| Anthropic's published pretraining loss | 7 | 0.68 |
+| Anpaure's AUC | 32 | 0.94 |
+
+- **OpenAI's losses** are per token on its own code, from [Perplexity and Intelligence](https://openai.com/index/perplexity-and-intelligence/): GPT-6 Astra, GPT-5.6 Sol, GPT-5.5, 5.4, 5.2, 5 and o3. This ranking swaps one neighbouring pair, GPT-5.5 over GPT-5.6 Sol, and puts o3 fourth of the seven where OpenAI's has it last.
+- **o3 reasons the most:** 620 tokens an answer, the least it allows. Its published point is also one it shares with GPT-4.1.
+- **Anthropic's losses** are on its own code, read from the labels of a chart in [Measuring Model Capabilities for Pacing the Frontier](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier): Opus 5.5, Fable 5.1, Fable 5, Opus 5, 4.8, 4.7 and 4.6, from 0.243 to 0.264. This ranking has the same top three in the same order. The other four sit within one could-swap gap of each other here (0.797 to 0.839), in another order.
+- **Anpaure's index** has the same 32 models rank a real continuation, six words of prose or a line of code, against seven that Mistral Small 24B sampled, at 954 places in other documents of November 2026.
+- **Seven models are weak evidence:** by luck alone a correlation reaches 0.75 one time in twenty, and 0.68 one time in eleven. Anpaure's 32 models are the firm check.
+
+**Which measure is the score**
+
+Each measure of [step 6](#6-score), on the 32 models and 205 questions, with documents as the unit:
+
+| Measure | Could-swap gap | Best to worst, in gaps | Pairs of models told apart | Half against half | With Anpaure's AUC |
+|---|---:|---:|---:|---:|---:|
+| `first` | 0.072 | 6.7 | 71% | 0.90 | 0.94 |
+| `mrr` | 0.048 | 7.9 | 74% | 0.93 | 0.94 |
+| `pairwise` | 0.042 | 8.4 | 76% | 0.94 | 0.94 |
+| `log2_place` | 0.157 | 7.9 | 75% | 0.94 | 0.95 |
+
+- **Could-swap gap:** as in step 6, in the measure's own units. **Best to worst** is the distance from the top model to the bottom one, in those gaps.
+- **Pairs told apart:** of the 496 pairs of models, the share whose difference is at least twice its standard error.
+- **Half against half:** the posts split in two at random, 2,000 times: the rank correlation between the models' scores on one half and on the other.
+- **Pairwise is the headline.** It spans the most gaps, tells the most pairs apart and repeats best. The outside measures don't choose between them: all four give 0.75 on OpenAI's losses, 0.61 to 0.68 on Anthropic's and 0.94 to 0.95 on Anpaure's.
+- **The measures rank the models nearly alike:** any two of them correlate 0.987 or more.
+- Anpaure's own traces led to the same choice: the places below first still predict a model's loss once its share ranked first is known.
 
 ## Why these choices
 
@@ -263,21 +316,20 @@ The first row is the design. It tells the three models apart best, and its answe
 
 **How a model is asked**
 
-- **All the text before the word.** No cut-off to choose, and with a prompt cache it is cheap: Haiku read 94% of its prompt from the cache on the 205 questions.
-- **The least reasoning a model allows:** the game asks what a model expects next, as a next-token loss does. Reasoning is also most of an answer where it can't be turned off: o3 wrote 412 tokens an answer in the pilot and the Gemini models about 265, against about 50 for the others.
+- **All the text before the word.** No cut-off to choose, and with a prompt cache it is cheap: the run cost $65 where the same tokens uncached would cost $177.
+- **The least reasoning a model allows:** the game asks what a model expects next, as a next-token loss does. Reasoning is also most of an answer where it can't be turned off: o3 wrote 620 tokens an answer, Gemini 3.1 Pro 357 and Gemini 3.8 Flash 194, against 31 to 91 for the others.
 - **The wording** is the pilot's, word for word: it calls a candidate "the text that comes next", since a candidate keeps its punctuation.
 
 **The headline score**
 
-- **Pairwise, until the run is in.** In the pilot it separates Opus from Sonnet best: a z of 5.6, against 4.3 for `log2_place`, 3.1 for `mrr` and 1.8 for `first`. A random ranking gets 0.5 on it however many candidates a question shows.
+- **Pairwise:** it tells the most pairs of models apart and repeats best ([Results](#results)), and a random ranking gets 0.5 on it however many candidates a question shows.
 - **Every measure can be made again** from `ranks.csv`.
 
 <!-- why:end -->
 
 ## Open
 
-1. **The run.** The 32 eligible models on the 205 questions: about $55 at list prices if each lab's prompt cache serves what it has so far, and about $205 if none does. It needs Zach's OK for the amount. GPT-5 and o3 come first: OpenAI retires both on 2026-12-11.
-2. **The control.** The same models on its 44 questions, about $3, and one sentence in the README on what they score.
-3. **The headline score,** chosen once the run is in.
-4. **More documents.** The 22 posts are all of November's. December's will about double the questions, and Claude Fable 5.2, Gemini 4 and GPT-6.2 can take them.
-5. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.
+1. **More documents.** The 22 posts are all of November's. December's will about double the questions, and Claude Fable 5.2, Gemini 4 and GPT-6.2 can take them. GPT-5 and o3 can't: OpenAI retires both on 2026-12-11.
+2. **Twenty words a post.** A post's 20th widest gap is nearly as wide as its tenth (6.1 bits against 6.9). Twice the questions would narrow the could-swap gap by about 30%, for about half as much again in API cost. Zach's call.
+3. **Reasoning that can't be turned off.** o3, Gemini 3.1 Pro and Gemini 3.8 Flash reason before they answer, so their scores aren't quite the same test as the others'.
+4. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.

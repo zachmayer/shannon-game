@@ -7,7 +7,46 @@ How well closed LLMs guess the next word of text published after they were train
 Scores range 0-1. Higher = more intelligent.
 
 <!-- results:start -->
-No closed model has answered every question yet.
+|   Rank | Model                  |   Score |   Cost per 1,000 documents | Lab       | Released   |
+|-------:|:-----------------------|--------:|---------------------------:|:----------|:-----------|
+|      1 | gpt-6-astra            |   0.879 |                    $259.85 | OpenAI    | 2026-09-03 |
+|      2 | claude-opus-5-5        |   0.871 |                    $120.26 | Anthropic | 2026-09-22 |
+|      3 | gpt-6.1-sol            |   0.867 |                     $47.39 | OpenAI    | 2026-09-29 |
+|      4 | claude-fable-5-1       |   0.849 |                    $272.32 | Anthropic | 2026-09-01 |
+|      5 | gemini-3.8-flash       |   0.848 |                     $60.84 | Google    | 2026-09-02 |
+|      6 | claude-fable-5         |   0.848 |                    $361.63 | Anthropic | 2026-06-09 |
+|      7 | gemini-3.1-pro-preview |   0.843 |                    $180.15 | Google    | 2026-02-19 |
+|      8 | claude-opus-4-6        |   0.839 |                    $149.39 | Anthropic | 2026-02-05 |
+|      9 | claude-opus-4-7        |   0.835 |                    $174.75 | Anthropic | 2026-04-16 |
+|     10 | gpt-6.1-terra          |   0.813 |                     $21.59 | OpenAI    | 2026-10-26 |
+|     11 | claude-opus-5          |   0.811 |                    $171.10 | Anthropic | 2026-07-24 |
+|     12 | gpt-5.5                |   0.807 |                    $125.83 | OpenAI    | 2026-04-24 |
+|     13 | claude-sonnet-5        |   0.797 |                     $67.66 | Anthropic | 2026-06-30 |
+|     14 | claude-opus-4-8        |   0.797 |                    $170.79 | Anthropic | 2026-05-28 |
+|     15 | gemini-3.6-flash       |   0.785 |                     $41.71 | Google    | 2026-07-21 |
+|     16 | gemini-3-flash-preview |   0.779 |                     $26.34 | Google    | 2025-12-17 |
+|     17 | gpt-5.6-sol            |   0.777 |                    $121.37 | OpenAI    | 2026-07-09 |
+|     18 | claude-sonnet-5-5      |   0.769 |                     $59.81 | Anthropic | 2026-09-28 |
+|     19 | gpt-6-sol              |   0.759 |                     $48.52 | OpenAI    | 2026-09-22 |
+|     20 | o3                     |   0.733 |                    $131.11 | OpenAI    | 2025-04-16 |
+|     21 | claude-sonnet-4-6      |   0.716 |                     $77.33 | Anthropic | 2026-02-17 |
+|     22 | gemini-3.5-flash-lite  |   0.709 |                     $23.73 | Google    | 2026-07-21 |
+|     23 | gpt-5.4                |   0.696 |                     $62.26 | OpenAI    | 2026-03-05 |
+|     24 | gpt-5.6-terra          |   0.682 |                     $49.65 | OpenAI    | 2026-07-09 |
+|     25 | gemini-3.1-flash-lite  |   0.670 |                     $11.83 | Google    | 2026-05-07 |
+|     26 | gpt-5.2                |   0.622 |                     $43.60 | OpenAI    | 2025-12-11 |
+|     27 | claude-haiku-4-5       |   0.603 |                     $31.84 | Anthropic | 2025-10-15 |
+|     28 | claude-haiku-5-5       |   0.600 |                      $3.40 | Anthropic | 2026-10-07 |
+|     29 | gpt-6-luna             |   0.599 |                      $2.46 | OpenAI    | 2026-09-22 |
+|     30 | gpt-5                  |   0.597 |                     $31.21 | OpenAI    | 2025-08-07 |
+|     31 | gpt-5.6-luna           |   0.569 |                      $4.99 | OpenAI    | 2026-07-09 |
+|     32 | gpt-5.4-mini           |   0.527 |                     $19.53 | OpenAI    | 2026-03-17 |
+
+A random ranking scores 0.500. Models within about 0.04 of each other could swap on another month's posts: the ranking is noisy.
+
+[![Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked](docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg)
+
+Open the chart and hover over a point to see which model it is.
 <!-- results:end -->
 
 ## Details
@@ -36,13 +75,20 @@ A model's score is the share of the wrong answers it ranks below the real word, 
 
 Each model reads all of the post before the word and answers with as little reasoning as it allows. A model takes part if it was released before the month began. Cost is what its lab's API charges, at list prices, to ask about 1,000 documents.
 
-[Method details](METHOD_DETAILS.md) has every rule, and why each is what it is.
+## Checks
+
+- **The score comes from reading the post.** Asked 44 of the questions without the post, the 32 models average 0.39: below a random ranking, because the real word is the least ordinary candidate. With the post they average 0.77 on the same 44, and every model scores higher.
+- **It agrees with what the labs publish.** OpenAI and Anthropic each publish the pretraining loss of seven of these models, on their own code. This ranking's rank correlation with OpenAI's numbers is 0.75, or 0.94 without o3, which reasons before every answer. With Anthropic's it is 0.68.
+- **It agrees with another black-box test.** Its rank correlation with [Anpaure's index](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md), where the same 32 models rank real continuations of other documents against a model's samples, is 0.94.
+- **It repeats.** Split the posts into two halves at random, and the models' order on one half correlates 0.94 with their order on the other.
+
+[Method details](METHOD_DETAILS.md) has every rule, why each is what it is, and these checks in full.
 
 ## Next
 
-- [ ] The run: the 32 eligible models on the 205 questions, about $55 at list prices, which needs Zach's OK. GPT-5 and o3 first: OpenAI retires them on 2026-12-11
-- [ ] The no-document control on the same models, about $3, and one sentence on it under [Score](#score)
-- [ ] The headline score, chosen from `outputs/results/ranks.csv` after the run: `HEADLINE` in `src/shannon_game/score.py`, one line
+- [ ] December's posts, in early January: Claude Fable 5.2, Gemini 4 and GPT-6.2 can take them. OpenAI retires GPT-5 and o3 on 2026-12-11, so November is their only month
+- [ ] Twenty words a post, not ten: the could-swap margin narrows by about 30%, for about half as much again in API cost. Zach's call
+- [ ] A bridge to cross-entropy: open chat models take the same test, to place closed models on Everything is Tokens' scale
 
 ## Run it yourself
 
@@ -87,3 +133,4 @@ The questions are in git, in `outputs/results/candidates.csv`: `make answers` an
 - [Measuring Pretraining Perplexity Through a Black Box](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md), anpaure, 2026: ranking a real continuation against a model's samples
 - [NLTK's `WordPunctTokenizer`](https://www.nltk.org/api/nltk.tokenize.regexp.html#nltk.tokenize.regexp.WordPunctTokenizer): the words used here
 - [Perplexity and Intelligence](https://openai.com/index/perplexity-and-intelligence/), Jakub Pachocki, OpenAI, 2026
+- [Measuring Model Capabilities for Pacing the Frontier](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier), Jared Kaplan, Anthropic, 2026
