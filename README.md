@@ -65,7 +65,7 @@ Everything is Tokens gives every open model's loss on every word. Its open model
 
 ## Candidates
 
-The other candidates are written by the month's best open model on Everything is Tokens: Gemma 4 31B for November 2026. It continues the post from where the word starts, 32 times, and the first nine different words it writes, other than Zvi's, are the wrong answers. A word where it writes fewer than three isn't asked, which leaves 205 questions of the 220.
+The other candidates are written by the month's best open model on Everything is Tokens: Gemma 4 31B for November 2026. It continues the post from where the word starts, 32 times, and the first nine different words it writes, other than Zvi's, are the wrong answers. A word where it writes fewer than three wrong answers isn't asked, which leaves 205 questions of the 220.
 
 So every wrong answer is a word a good model expected there.
 
