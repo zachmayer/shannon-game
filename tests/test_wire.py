@@ -148,7 +148,8 @@ def asked(model: Model, lab: Lab, api: str) -> tuple[dict[str, Any], Any]:
 @pytest.mark.parametrize(
     ("name", "thinking", "effort"),
     [
-        ("claude-fable-5-1", {"type": "adaptive"}, "low"),  # can't stop thinking: its least effort
+        ("claude-fable-5-2", {"type": "adaptive"}, "low"),  # can't stop thinking: its least effort
+        ("claude-fable-5-1", {"type": "adaptive"}, "low"),
         ("claude-opus-5-5", {"type": "adaptive"}, "low"),
         ("claude-sonnet-5-5", {"type": "between_tools"}, None),  # no thinking before an answer
         ("claude-haiku-5-5", {"type": "disabled"}, None),
@@ -194,6 +195,8 @@ def gpt(name: str) -> tuple[dict[str, Any], Any]:
 @pytest.mark.parametrize(
     ("name", "effort"),
     [
+        ("gpt-6.2-astra", "low"),
+        ("gpt-6.2-sol", "low"),
         ("gpt-6-astra", "low"),
         ("gpt-6.1-sol", "low"),
         ("gpt-6.1-terra", "none"),
@@ -217,6 +220,8 @@ def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
 @pytest.mark.parametrize(
     "name",
     [
+        "gpt-6.2-astra",
+        "gpt-6.2-sol",
         "gpt-6.1-terra",
         "gpt-6.1-sol",
         "gpt-6-sol",
@@ -229,7 +234,9 @@ def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
 )
 def test_gpt_from_5_6_is_sent_the_text_marked_for_its_cache(name: str) -> None:
     body, _ = gpt(name)
-    first, second, third, ask = body["input"][0]["content"]
+    # The text is the last message: Pydantic AI sends GPT-6.2 the instructions as a message ahead of it,
+    # and the earlier models in a field of their own.
+    first, second, third, ask = body["input"][-1]["content"]
     assert (first["text"], second["text"], third["text"]) == ("<document>\n# T", "\nhi", " there")
     assert "prompt_cache_breakpoint" not in first  # as for Claude: marks on the text's last two pieces
     assert second["prompt_cache_breakpoint"] == third["prompt_cache_breakpoint"] == {"mode": "explicit"}
@@ -247,7 +254,15 @@ def test_earlier_gpt_is_sent_one_text_and_caches_its_start_unasked(name: str) ->
 
 @pytest.mark.parametrize(
     ("name", "level"),
-    [("gemini-3.1-pro-preview", "LOW"), ("gemini-3.8-flash", "LOW"), ("gemini-3.5-flash-lite", "MINIMAL")],
+    [
+        ("gemini-4-neon", "LOW"),  # Gemini 4 can't stop thinking, and takes no level below low
+        ("gemini-4-hydrogen", "LOW"),
+        ("gemini-4-carbon", "LOW"),
+        ("gemini-4-argon", "LOW"),
+        ("gemini-3.1-pro-preview", "LOW"),
+        ("gemini-3.8-flash", "LOW"),
+        ("gemini-3.5-flash-lite", "MINIMAL"),
+    ],
 )
 def test_gemini_reasons_as_little_as_it_allows(name: str, level: str) -> None:
     lab = Lab(GOOGLE)
