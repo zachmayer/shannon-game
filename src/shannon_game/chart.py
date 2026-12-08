@@ -70,6 +70,8 @@ def cost_chart(models: DataFrame, path: Path) -> None:
                 zorder=2,
                 gid=gid,
             )
+    hollow = "Hollow: thought before most answers"
+    axes.plot([], [], "o", color=SURFACE, markeredgecolor=MUTED, markeredgewidth=2, label=hollow)
     axes.set_xlabel("Cost per 1,000 documents, at list prices", color=INK)
     axes.set_ylabel("Score (a random ranking gets 0)", color=INK)
     axes.tick_params(colors=MUTED)
