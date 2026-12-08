@@ -107,7 +107,7 @@ def test_a_question_is_made_from_the_samples_that_begin_a_word_where_the_real_on
     ]
     made = questions.question("doc", there, data, samples)
     assert isinstance(made, Question)
-    assert (made.doc_id, made.start) == ("doc", 6)
+    assert (made.doc_id, made.cut) == ("doc", 6)
     assert sorted((candidate.word, candidate.kind) for candidate in made.candidates) == [
         ("all", SAMPLED),
         ("everyone", SAMPLED),
@@ -152,7 +152,7 @@ def test_a_normalized_word_is_its_own_normal_form(word: str) -> None:
 
 def write_picks(rows: list[str]) -> None:
     picks.PICKED.parent.mkdir(parents=True)
-    picks.PICKED.write_text("doc_id,rank,start,first,end,bits,before,word\n" + "\n".join(rows) + "\n")
+    picks.PICKED.write_text("doc_id,rank,cut,first,end,bits,before,word\n" + "\n".join(rows) + "\n")
 
 
 def says(*words: str) -> cache.Sampler:
@@ -178,7 +178,7 @@ def test_questions_are_built_from_the_cached_samples_and_read_back(
     built, skipped = questions.build([document], OPEN_MODEL)
     assert dict(skipped) == {questions.TOO_FEW: 1}
     (made,) = built
-    assert (made.doc_id, made.start) == ("web_a", 6)
+    assert (made.doc_id, made.cut) == ("web_a", 6)
     assert {(candidate.word, candidate.kind) for candidate in made.candidates} == {
         ("there", REAL),
         ("folks", SAMPLED),
@@ -186,7 +186,7 @@ def test_questions_are_built_from_the_cached_samples_and_read_back(
         ("everyone", SAMPLED),
     }
     questions.write(built)
-    assert questions.CANDIDATES.read_text().splitlines()[0] == "doc_id,start,number,word,kind"
+    assert questions.CANDIDATES.read_text().splitlines()[0] == "doc_id,cut,number,word,kind"
     assert questions.read() == built
     # samples drawn under other settings are not the questions' samples
     monkeypatch.setattr(cache, "SAMPLING", "other settings")

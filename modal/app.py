@@ -61,7 +61,7 @@ def sample() -> None:
     saved as it arrives. It stops rather than replace samples made with other settings."""
     model = panel.best_open_model()
     documents = panel.documents()
-    cuts = {documents[doc_id]: [word.start for word in words] for doc_id, words in picks.read().items()}
+    cuts = {documents[doc_id]: [word.cut for word in words] for doc_id, words in picks.read().items()}
     if stale := cache.stale(model, cuts):
         msg = (
             f"{len(stale)} of the documents have samples by {model.name} made with other settings, or from "

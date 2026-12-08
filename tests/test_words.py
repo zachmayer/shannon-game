@@ -19,7 +19,7 @@ DOCUMENT = inputs.Document("doc", "# T\nhi there")
 def texts(text: str) -> list[str]:
     """Each word of the text, with the whitespace before it."""
     data = text.encode("utf-8")
-    return [data[word.start : word.end].decode("utf-8") for word in split(text)]
+    return [data[word.cut : word.end].decode("utf-8") for word in split(text)]
 
 
 def test_a_word_carries_the_whitespace_before_it_and_punctuation_splits_words_and_belongs_to_none() -> None:

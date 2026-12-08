@@ -1,4 +1,4 @@
-model,doc_id,start,document,candidates,place,requests,input_tokens,cache_read_tokens,cache_write_tokens,output_tokens,usd
+model,doc_id,cut,document,candidates,place,requests,input_tokens,cache_read_tokens,cache_write_tokens,output_tokens,usd
 gpt-6.2-astra,commentary_substack_05414e5e05a2,2889,shown,10,2,1,973,0,0,37,0.009264
 gpt-6.2-astra,commentary_substack_05414e5e05a2,3383,shown,10,1,1,1091,0,1088,39,0.012464
 gpt-6.2-astra,commentary_substack_05414e5e05a2,10555,shown,10,1,1,2947,0,2944,99,0.033424

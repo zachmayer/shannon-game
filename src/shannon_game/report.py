@@ -26,7 +26,7 @@ CHART = Path("docs/charts/all.svg")  # the README's: each model's score against 
 CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
 SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's document column: whether the model read the text
 TOKENS = [field.name for field in fields(Usage)]
-RANK_COLUMNS = ["model", "doc_id", "start", "document", "candidates", "place", "requests", *TOKENS, "usd"]
+RANK_COLUMNS = ["model", "doc_id", "cut", "document", "candidates", "place", "requests", *TOKENS, "usd"]
 MODEL_COLUMNS = [
     "questions",
     "unranked",
@@ -53,7 +53,7 @@ class Rank:
 
     model: str
     doc_id: str
-    start: int
+    cut: int
     shown: bool  # whether the model read the text: False for the no-document control
     candidates: int  # how many the question shows
     place: int | None  # the real word's place in the model's ranking, 1 first: None if it gave no ranking
@@ -79,7 +79,7 @@ def ranks(
                 Rank(
                     model.name,
                     question.doc_id,
-                    question.start,
+                    question.cut,
                     shown,
                     len(question.candidates),
                     score.place(question.candidates, answer.ranking),
@@ -102,7 +102,7 @@ def write_ranks(rows: list[Rank]) -> None:
                 [
                     row.model,
                     row.doc_id,
-                    row.start,
+                    row.cut,
                     SHOWN if row.shown else HIDDEN,
                     row.candidates,
                     "" if row.place is None else row.place,

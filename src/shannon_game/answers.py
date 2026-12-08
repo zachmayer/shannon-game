@@ -104,7 +104,7 @@ def control_questions(asked: list[Question]) -> list[Question]:
     return [
         question
         for listed in by_document.values()
-        for question in sorted(listed, key=lambda q: q.start)[::EVERY]
+        for question in sorted(listed, key=lambda q: q.cut)[::EVERY]
     ]
 
 
@@ -173,11 +173,11 @@ def prompt(
     """What a model reads for one question: the text before the word, then the candidates.
 
     With cache_point, which is for the models caches_at_marks names, the text is split where the document's
-    earlier questions stopped (earlier, their start offsets in order) and marked for the prompt cache after
+    earlier questions stopped (earlier, their cuts in order) and marked for the prompt cache after
     its last two pieces: where the question before stopped, so this one reads what that one wrote, and
     where this one stops, so the next can. The pieces join into the same text."""
     data = text.encode("utf-8")
-    cuts = [0, *earlier, question.start] if cache_point else [0, question.start]
+    cuts = [0, *earlier, question.cut] if cache_point else [0, question.cut]
     pieces = [data[a:b].decode("utf-8") for a, b in pairwise(cuts)]
     ask = f"\n</document>\n{candidates_block(question)}"
     pieces[0] = "<document>\n" + pieces[0]
@@ -198,7 +198,7 @@ def path(doc_id: str, model_name: str) -> Path:
 
 
 def cached(document: inputs.Document, model: ClosedModel) -> dict[int, Answer]:
-    """The model's answers to the document's questions, by the question's start: none, unless the file was
+    """The model's answers to the document's questions, by the question's cut: none, unless the file was
     made from this exact text, through this API name, under the current ASKING."""
     file = path(document.doc_id, model.name)
     if not file.exists():
@@ -207,21 +207,21 @@ def cached(document: inputs.Document, model: ClosedModel) -> dict[int, Answer]:
     if (record["text_sha256"], record["api"], record["asking"]) != (document.sha256, model.api, ASKING):
         return {}
     return {
-        int(start): Answer(
+        int(cut): Answer(
             answer["candidates"],
             answer["ranking"],
             answer["error"],
             answer["requests"],
             Usage(**answer["usage"]),
         )
-        for start, answer in record["answers"].items()
+        for cut, answer in record["answers"].items()
     }
 
 
 def answered(found: dict[int, Answer], question: Question, *, ranked: bool = False) -> Answer | None:
     """The cached answer to this question, if it was asked with these candidates in this order. With
     ranked, only an answer that holds a ranking."""
-    answer = found.get(question.start)
+    answer = found.get(question.cut)
     if answer is None or answer.candidates != [candidate.word for candidate in question.candidates]:
         return None
     return None if ranked and answer.ranking is None else answer
@@ -237,7 +237,7 @@ def save(model: ClosedModel, document: inputs.Document, answers: dict[int, Answe
         "model": model.name,
         "api": model.api,
         "asking": ASKING,
-        "answers": {str(start): asdict(answer) for start, answer in sorted(answers.items())},
+        "answers": {str(cut): asdict(answer) for cut, answer in sorted(answers.items())},
     }
     with tempfile.NamedTemporaryFile("w", dir=file.parent, suffix=".partial", delete=False) as partial:
         partial.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -278,14 +278,14 @@ async def ask_document(  # noqa: PLR0913 -- the agent, what to ask it, the run's
     budget is spent. With again, questions it gave no ranking for are asked once more. Without shown, the
     model reads the candidates alone: the no-document control."""
     found = cached(document, model)
-    answers = {q.start: answer for q in asked if (answer := answered(found, q, ranked=again)) is not None}
-    starts = sorted(question.start for question in asked)
-    for question in sorted(asked, key=lambda q: q.start):
-        if question.start in answers:
+    answers = {q.cut: answer for q in asked if (answer := answered(found, q, ranked=again)) is not None}
+    cuts = sorted(question.cut for question in asked)
+    for question in sorted(asked, key=lambda q: q.cut):
+        if question.cut in answers:
             continue
         if budget.is_spent:
             return
-        earlier = [start for start in starts if start < question.start]
+        earlier = [cut for cut in cuts if cut < question.cut]
         content = (
             prompt(document.text, question, earlier, cache_point=caches_at_marks(model.api))
             if shown
@@ -297,7 +297,7 @@ async def ask_document(  # noqa: PLR0913 -- the agent, what to ask it, the run's
             usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens, usage.output_tokens
         )
         budget.spent += model.usd(used)
-        answers[question.start] = Answer(words, ranking, error, usage.requests, used)
+        answers[question.cut] = Answer(words, ranking, error, usage.requests, used)
         save(model, document, answers)
 
 
@@ -370,5 +370,5 @@ def summary(model: ClosedModel, documents: dict[str, inputs.Document], asked: li
 def rough_usd(model: ClosedModel, asked: list[Question], *, shown: bool = True) -> float:
     """Roughly what the questions cost at list prices with nothing cached: a token read for every three
     bytes before the word, where the text is shown, and ROUGH_OUTPUT tokens written per answer."""
-    read = sum(question.start for question in asked) / 3 if shown else 0
+    read = sum(question.cut for question in asked) / 3 if shown else 0
     return (read * model.input_usd + len(asked) * ROUGH_OUTPUT * model.output_usd) / MILLION

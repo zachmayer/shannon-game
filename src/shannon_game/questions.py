@@ -40,8 +40,7 @@ class Candidate:
 @dataclass(frozen=True)
 class Question:
     doc_id: str
-    # the byte offset where the text a model reads ends: the whitespace before the word, or the word
-    start: int
+    cut: int  # the byte offset where the text a model reads ends: its word's cut
     candidates: list[Candidate]  # in the order shown
 
 
@@ -92,7 +91,7 @@ def begins_a_word(written: str, *, spaced: bool) -> bool:
     written = written.rstrip("\ufffd")  # the last token stopped inside a character
     found = words.split(written)
     data = written.encode("utf-8")
-    return bool(found) and found[0].start == 0 and (found[0].first > 0) == spaced and found[0].end < len(data)
+    return bool(found) and found[0].cut == 0 and (found[0].first > 0) == spaced and found[0].end < len(data)
 
 
 def candidates(real: str, sampled: list[str], *, seed: str) -> list[Candidate] | None:
@@ -118,11 +117,11 @@ def question(doc_id: str, word: Word, data: bytes, samples: list[str]) -> Questi
     real = first_word(data[word.first : word.first + REACH].decode("utf-8", errors="ignore"))
     if real is None:
         return NO_REAL_WORD
-    begun = [text for text in samples if begins_a_word(text, spaced=word.first > word.start)]
+    begun = [text for text in samples if begins_a_word(text, spaced=word.first > word.cut)]
     sampled = [found for text in begun if (found := first_word(text)) is not None]
     # k1: candidates of one word. The seed is the one the design pilot's questions were shuffled with.
-    found = candidates(real, sampled, seed=f"{doc_id}:{word.start}:k1")
-    return TOO_FEW if found is None else Question(doc_id, word.start, found)
+    found = candidates(real, sampled, seed=f"{doc_id}:{word.cut}:k1")
+    return TOO_FEW if found is None else Question(doc_id, word.cut, found)
 
 
 def build(documents: Iterable[Document], model: Model) -> tuple[list[Question], Counter[str]]:
@@ -135,13 +134,13 @@ def build(documents: Iterable[Document], model: Model) -> tuple[list[Question], 
         samples = cache.cached(document, model)
         data = document.text.encode("utf-8")
         for word in picked[document.doc_id]:
-            if word.start not in samples:
+            if word.cut not in samples:
                 msg = (
-                    f"{model.name} has no current samples at byte {word.start} of {document.doc_id}: "
+                    f"{model.name} has no current samples at byte {word.cut} of {document.doc_id}: "
                     "run make samples"
                 )
                 raise ValueError(msg)
-            made = question(document.doc_id, word, data, samples[word.start])
+            made = question(document.doc_id, word, data, samples[word.cut])
             if isinstance(made, Question):
                 built.append(made)
             else:
@@ -153,10 +152,10 @@ def write(questions: list[Question]) -> None:
     CANDIDATES.parent.mkdir(parents=True, exist_ok=True)
     with CANDIDATES.open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(["doc_id", "start", "number", "word", "kind"])
+        writer.writerow(["doc_id", "cut", "number", "word", "kind"])
         for found in questions:
             for number, candidate in enumerate(found.candidates, start=1):
-                writer.writerow([found.doc_id, found.start, number, candidate.word, candidate.kind])
+                writer.writerow([found.doc_id, found.cut, number, candidate.word, candidate.kind])
 
 
 def read() -> list[Question]:
@@ -164,7 +163,5 @@ def read() -> list[Question]:
     found: dict[tuple[str, int], list[Candidate]] = {}
     with CANDIDATES.open(newline="") as handle:
         for row in csv.DictReader(handle):
-            found.setdefault((row["doc_id"], int(row["start"])), []).append(
-                Candidate(row["word"], row["kind"])
-            )
-    return [Question(doc_id, start, listed) for (doc_id, start), listed in found.items()]
+            found.setdefault((row["doc_id"], int(row["cut"])), []).append(Candidate(row["word"], row["kind"]))
+    return [Question(doc_id, cut, listed) for (doc_id, cut), listed in found.items()]

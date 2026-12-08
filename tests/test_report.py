@@ -43,13 +43,11 @@ def answer(question: Question, place: int | None) -> answers.Answer:
 
 
 def save(model: ClosedModel, places: dict[tuple[str, int], int | None]) -> None:
-    """Save the model's answers: the real word's place in each, by the question's document and start."""
-    by_question = {(question.doc_id, question.start): question for question in ASKED}
+    """Save the model's answers: the real word's place in each, by the question's document and cut."""
+    by_question = {(question.doc_id, question.cut): question for question in ASKED}
     for doc_id, document in DOCUMENTS.items():
         found = {
-            start: answer(by_question[doc, start], place)
-            for (doc, start), place in places.items()
-            if doc == doc_id
+            cut: answer(by_question[doc, cut], place) for (doc, cut), place in places.items() if doc == doc_id
         }
         if found:
             answers.save(model, document, found)
@@ -80,7 +78,7 @@ def test_ranks_has_a_row_for_each_answer_of_each_model_that_answered_every_quest
     assert list(rows[0]) == [
         "model",
         "doc_id",
-        "start",
+        "cut",
         "document",
         "candidates",
         "place",
@@ -91,7 +89,7 @@ def test_ranks_has_a_row_for_each_answer_of_each_model_that_answered_every_quest
         "output_tokens",
         "usd",
     ]
-    found = [(row["model"], row["doc_id"], row["start"], row["document"], row["place"]) for row in rows]
+    found = [(row["model"], row["doc_id"], row["cut"], row["document"], row["place"]) for row in rows]
     assert found == [
         ("gpt", "web_a", "6", "shown", "3"),
         ("gpt", "web_a", "12", "shown", "1"),

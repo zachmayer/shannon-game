@@ -170,7 +170,7 @@ def test_a_question_a_lab_rejects_is_saved_without_a_ranking_and_asked_again_onl
     )
     assert stopped is None  # no ranking is an answer: the run goes on to the next question
     found = answers.cached(DOCUMENT, MODEL)
-    assert [found[start].ranking for start in (6, 12)] == [None, None]
+    assert [found[cut].ranking for cut in (6, 12)] == [None, None]
     assert found[6].error.startswith("ModelRequestRejectedError")
     assert list(answers.unanswered(MODEL, documents, [FIRST, SECOND])) == []
     assert list(answers.unanswered(MODEL, documents, [FIRST, SECOND], again=True)) == [FIRST, SECOND]
@@ -235,10 +235,10 @@ def test_no_question_is_asked_once_the_runs_budget_is_spent(
 
 
 def test_the_control_asks_every_fifth_question_of_each_document_in_the_texts_order() -> None:
-    first = [Question("web_a", start, CANDIDATES) for start in (60, 10, 30, 20, 50, 40)]
-    second = [Question("web_b", start, CANDIDATES) for start in (5, 6)]
+    first = [Question("web_a", cut, CANDIDATES) for cut in (60, 10, 30, 20, 50, 40)]
+    second = [Question("web_b", cut, CANDIDATES) for cut in (5, 6)]
     asked = answers.control_questions([*first, *second])
-    assert [(question.doc_id, question.start) for question in asked] == [
+    assert [(question.doc_id, question.cut) for question in asked] == [
         ("web_a", 10),
         ("web_a", 60),
         ("web_b", 5),

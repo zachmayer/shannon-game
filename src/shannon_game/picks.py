@@ -44,7 +44,7 @@ def write(documents: Iterable[Document], models: list[Model]) -> None:
     PICKED.parent.mkdir(parents=True, exist_ok=True)
     with PICKED.open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(["doc_id", "rank", "start", "first", "end", "bits", "before", "word"])
+        writer.writerow(["doc_id", "rank", "cut", "first", "end", "bits", "before", "word"])
         for document in documents:
             losses = words.cached(document, models)
             if losses is None:
@@ -62,7 +62,7 @@ def write(documents: Iterable[Document], models: list[Model]) -> None:
                     [
                         document.doc_id,
                         rank[index],
-                        word.start,
+                        word.cut,
                         word.first,
                         word.end,
                         f"{bits[index]:.3f}",
@@ -77,6 +77,6 @@ def read() -> dict[str, list[Word]]:
     by_document: dict[str, list[Word]] = {}
     with PICKED.open(newline="") as handle:
         for row in csv.DictReader(handle):
-            word = Word(int(row["start"]), int(row["first"]), int(row["end"]))
+            word = Word(int(row["cut"]), int(row["first"]), int(row["end"]))
             by_document.setdefault(row["doc_id"], []).append(word)
     return by_document

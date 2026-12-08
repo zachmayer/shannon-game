@@ -59,7 +59,7 @@ def test_the_file_lists_each_documents_picks_in_the_texts_order_and_reads_back(
     save_losses(document, [[1 * bit, 2 * bit, 30 * bit, 1 * bit], [3 * bit, 2 * bit, 40 * bit, 9 * bit]])
     picks.write([document], MODELS)
     assert picks.PICKED.read_text().splitlines() == [
-        "doc_id,rank,start,first,end,bits,before,word",
+        "doc_id,rank,cut,first,end,bits,before,word",
         "doc,1,6,7,12,35.000,# T hi,there",
         "doc,2,12,13,16,5.000,# T hi there,you",
     ]

@@ -37,7 +37,7 @@ class Word:
     """One word's place in a text, as UTF-8 byte offsets. The whitespace before a word belongs to it, as it
     does in almost every tokenizer (" the" is one token), so a word's loss is its tokens' loss."""
 
-    start: int  # where the whitespace before the word begins: the word itself, if there is none
+    cut: int  # where the whitespace before the word begins: the word itself, if there is none
     first: int  # the word's first character
     end: int  # just past the word's last character
 
@@ -138,7 +138,7 @@ def token_losses(scores: Path, document: Document, model: Model) -> np.ndarray:
 def word_losses(scores: Path, document: Document, models: list[Model]) -> WordLosses:
     """Each model's loss on each of the document's words."""
     words = split(document.text)
-    starts = np.array([word.start for word in words])
+    starts = np.array([word.cut for word in words])
     stops = np.array([word.end for word in words])
     loss = np.empty((len(models), len(words)), dtype=np.float32)
     for row, model in enumerate(models):
@@ -184,7 +184,7 @@ def save(document: Document, models: list[Model], losses: WordLosses) -> None:
     np.savez_compressed(
         partial,
         key=key(document, models),
-        start=np.array([word.start for word in losses.words]),
+        start=np.array([word.cut for word in losses.words]),  # the files' name for a cut
         first=np.array([word.first for word in losses.words]),
         end=np.array([word.end for word in losses.words]),
         loss=losses.loss,

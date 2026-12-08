@@ -94,7 +94,7 @@ Code: `src/shannon_game/picks.py`. `make picks` writes [`outputs/results/picked_
 The month's best open model writes what it expects at each picked word.
 
 - **Model:** the open model with the best Everything is Tokens score on the month's documents: Gemma 4 31B for November 2026, which scores 0.774 there on its scale of 0 to 1. One model writes every post's candidates (Zach's rule, 2026-12-07).
-- **Prompt:** the text before the word, up to the model's last 4,000 tokens, after its start token. The whitespace before the word is left for the model to write.
+- **Prompt:** the text before the word, up to the model's last 4,000 tokens, after its start token. The text is cut where the whitespace before the word starts, which is left for the model to write.
 - **Samples:** 32 continuations at each picked word, of 24 tokens each, on the scoring stack Everything is Tokens ran the model on. Each token is drawn from the model's whole distribution at temperature 1: no top-p or top-k cut.
 - **Seed:** a cut's first sample is seeded by a hash of the settings' seed and the text before the cut, and the rest count up from it. A cut's samples are the same whichever other cuts are sampled.
 - **On the 440 picked words:** 87% of the 14,080 samples begin a word where the real word begins and write past it. Some sample wrote the real word at 3 of the 440.
@@ -226,7 +226,7 @@ An answer comes down to one number: the real word's place among the question's n
 What `make report` writes:
 
 - [`outputs/results/ranks.csv`](outputs/results/ranks.csv): a row per model and question, from which any measure can be made again.
-  - `model`, `doc_id`, `start`: whose answer, to which question
+  - `model`, `doc_id`, `cut`: whose answer, to which question
   - `document`: `shown`, or `hidden` for a control answer
   - `candidates`: n
   - `place`: the real word's place, empty where the model gave no ranking
