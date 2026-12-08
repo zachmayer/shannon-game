@@ -9,9 +9,10 @@ from pathlib import Path
 import pytest
 from everything_is_tokens import inputs
 from everything_is_tokens.score import SCORING, ModelSpec
+from tokenizers import Tokenizer, decoders, models
 
 from shannon_game import samples
-from shannon_game.samples import SAMPLES_PER_CUT, SAMPLING, SEED_BYTES, Cuts, cache, cut_seed
+from shannon_game.samples import SAMPLES_PER_CUT, SAMPLING, SEED_BYTES, Cuts, cache, continuation, cut_seed
 
 MODEL = inputs.Model("m", "org/m", "abc", "L4", "<s>", False, True, False, 1.0, "bfloat16", False)  # noqa: FBT003 -- its fields
 DOCUMENT = inputs.Document("web_a", "# T\nhi there", domain="web")  # its words' whitespace starts at 1, 3, 6
@@ -45,6 +46,21 @@ def test_a_cuts_seed_comes_from_the_seed_and_the_text_before_the_cut(monkeypatch
     near = set(range(seed, seed + 1000))
     assert all(near.isdisjoint(range(other, other + 1000)) for other in others)
     assert 0 <= seed < 2 ** (8 * SEED_BYTES)  # room in an int64 for every sample after the first
+
+
+def test_a_continuation_keeps_the_space_its_first_token_loses_decoded_alone() -> None:
+    tokenizer = Tokenizer(models.WordLevel({"▁hi": 0, "▁there": 1, ",": 2}, unk_token=","))
+    tokenizer.decoder = decoders.Metaspace()
+    assert tokenizer.decode([1]) == "there"
+    assert continuation(tokenizer.decode, [0], [1, 2]) == " there,"
+    assert continuation(tokenizer.decode, [0], []) == ""  # the model ended the text at once
+
+
+def test_tokens_that_change_the_text_before_them_are_refused() -> None:
+    tokenizer = Tokenizer(models.WordLevel({"Ã": 0, "©": 1}, unk_token="Ã"))  # the two bytes of é
+    tokenizer.decoder = decoders.ByteLevel()
+    with pytest.raises(ValueError, match="decodes differently once it's continued"):
+        continuation(tokenizer.decode, [0], [1])
 
 
 def test_samples_are_saved_per_pair_and_only_missing_cuts_are_sampled(

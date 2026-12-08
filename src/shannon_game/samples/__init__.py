@@ -37,3 +37,14 @@ def cut_seed(text: str, cut: int) -> int:
     before = text.encode("utf-8")[:cut]
     digest = hashlib.sha256(f"{SEED}\n".encode() + before).digest()
     return int.from_bytes(digest[:SEED_BYTES], "big")
+
+
+def continuation(decode: Callable[[list[int]], str], before: list[int], new: list[int]) -> str:
+    """The new tokens' text, exactly as it continues the text of the tokens before. They are decoded
+    together, since a token's text can depend on the tokens before it: a first token loses its space in
+    some tokenizers."""
+    old, both = decode(before), decode([*before, *new])
+    if not both.startswith(old):
+        msg = f"The text before decodes differently once it's continued: {old[-60:]!r}"
+        raise ValueError(msg)
+    return both[len(old) :]

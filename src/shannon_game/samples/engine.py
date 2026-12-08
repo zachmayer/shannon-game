@@ -2,16 +2,24 @@
 scoring engine loads it, and continues each document from each cut. The same code runs on Modal
 (modal/app.py)."""
 
+import functools
 import gc
 from collections.abc import Iterator
 
 from everything_is_tokens.score import ModelSpec
 from everything_is_tokens.score import engine as scoring
-from transformers import PreTrainedTokenizerBase
 from vllm import SamplingParams
 from vllm.inputs import TokensPrompt
 
-from shannon_game.samples import CONTEXT, NEW_TOKENS, SAMPLES_PER_CUT, TEMPERATURE, Cuts, cut_seed
+from shannon_game.samples import (
+    CONTEXT,
+    NEW_TOKENS,
+    SAMPLES_PER_CUT,
+    TEMPERATURE,
+    Cuts,
+    continuation,
+    cut_seed,
+)
 
 
 def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[str]]]:
@@ -27,6 +35,7 @@ def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[li
         raise ValueError(msg)
     tokenizer, llm = scoring.load(spec, prefix_caching=True)
     start = scoring.token_id(tokenizer, spec["start_token"])
+    decode = functools.partial(tokenizer.decode, skip_special_tokens=True, clean_up_tokenization_spaces=False)
     try:
         for text, cuts in documents:
             data = text.encode("utf-8")
@@ -45,22 +54,9 @@ def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[li
             ]
             outputs = llm.generate(prompts, draws, use_tqdm=False)
             yield [
-                [written(tokenizer, ids, list(sample.token_ids)) for sample in output.outputs]
+                [continuation(decode, ids, list(sample.token_ids)) for sample in output.outputs]
                 for ids, output in zip(before, outputs, strict=True)
             ]
     finally:  # let the next model on this GPU have its memory
         del llm
         gc.collect()
-
-
-def written(tokenizer: PreTrainedTokenizerBase, before: list[int], new: list[int]) -> str:
-    """The new tokens' text, exactly as it continues the text before it. They are decoded together, since
-    a token's text can depend on the tokens before it: a first token loses its space in some tokenizers."""
-    old = tokenizer.decode(before, skip_special_tokens=True, clean_up_tokenization_spaces=False)
-    both = tokenizer.decode([*before, *new], skip_special_tokens=True, clean_up_tokenization_spaces=False)
-    if not both.startswith(old):
-        msg = (
-            f"{tokenizer.name_or_path} decodes the text before differently once it's continued: {old[-60:]!r}"
-        )
-        raise ValueError(msg)
-    return both[len(old) :]
