@@ -32,6 +32,8 @@ def test_a_phrase_is_six_tokens_that_make_whole_words_on_one_line(monkeypatch: p
         (" the\nreal one", " and", False),  # two lines
         (" ...", " and", False),  # no letter or digit
         (" so @sama said", " and", False),  # a handle
+        (" in <12 months", " and", False),  # what could pass for a tag
+        (" see https://a.io", " and", False),  # a link
     ],
 )
 def test_whole_words_run_from_a_space_to_a_space(*, written: str, after: str, expected: bool) -> None:

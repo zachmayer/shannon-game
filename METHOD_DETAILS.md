@@ -44,9 +44,9 @@ make questions  # the candidates at each place asked about
 Where in a post the closed models are asked what comes next.
 
 - **A phrase** is six tokens in a row, as the month's best open model splits the text, that make whole words on one line: it starts with a space, and a space or the line's end comes after it.
-- **Left out:** a phrase with no letter or digit, one that holds a handle (`@name`), and one with fewer than 900 characters of the post before it.
+- **Left out:** a phrase with no letter or digit, one that holds a handle (`@name`), a link, an angle bracket or a broken character, and one with fewer than 900 characters of the post before it.
 - **A post's places** are fifteen phrases at random, none overlapping another: ten to ask about, and five spares for [step 3](#3-questions).
-- **In the 22 posts** there are 111,676 phrases. The median one is five words.
+- **In the 22 posts** there are 111,586 phrases. The median one is five words.
 
 Code: `src/shannon_game/phrases.py`.
 
@@ -68,7 +68,7 @@ Each question has ten candidates. Their official order is:
 
 1. **The real phrase.**
 2. **Eight that the open model wrote,** likeliest first: the first eight different phrases it sampled there, by the probability it gave each one's tokens.
-   - A sample counts if its phrase is whole words by step 1's rule, and holds no link, angle bracket or broken character.
+   - A sample counts if its phrase would count in step 1.
    - Phrases that differ only in case or punctuation are one, in the spelling sampled first. The real phrase isn't one of the eight.
 3. **One from elsewhere:** a phrase at random from the same post, outside the passage shown.
 

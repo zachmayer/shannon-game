@@ -20,8 +20,6 @@ from shannon_game.samples import Sample, cache
 CANDIDATES = Path("outputs/results/candidates.csv")
 COUNT = 10  # questions a document: any number the PLACES sampled can fill
 WRITTEN = 8  # candidates the open model wrote
-# What a phrase the open model wrote may not hold: part of a character, a link, or what could pass for a tag.
-MARKS = ("\ufffd", "](", "://", "<", ">")
 # Typographic apostrophes and quotation marks, made straight.
 STRAIGHT = str.maketrans(
     {"\u2018": "'", "\u2019": "'", "\u02bc": "'", "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u201f": '"'}
@@ -77,8 +75,7 @@ def written(real: str, samples: list[Sample]) -> list[str]:
     different: dict[str, tuple[float, str]] = {}
     for sample in samples:
         phrase = normalized(sample.phrase)
-        usable = phrases.whole_words(sample.phrase, sample.after)
-        if usable and same(phrase) != same(real) and not any(mark in sample.phrase for mark in MARKS):
+        if phrases.whole_words(sample.phrase, sample.after) and same(phrase) != same(real):
             different.setdefault(same(phrase), (sample.logprob, phrase))
     return [phrase for _, phrase in sorted(list(different.values())[:WRITTEN], reverse=True)]
 

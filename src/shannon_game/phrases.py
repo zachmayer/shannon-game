@@ -12,7 +12,8 @@ from tokenizers import Tokenizer
 TOKENS = 6  # in a phrase
 PASSAGE = 900  # characters of the text before a phrase that a closed model is shown, at most
 PLACES = 15  # picked in a document: those the closed models are asked about, and spares
-HANDLE = re.compile(r"@\w")
+# What a phrase may not hold: a handle, a link, what could pass for a tag, or part of a character.
+BARRED = re.compile(r"@\w|\]\(|://|[<>\ufffd]")
 
 
 @dataclass(frozen=True)
@@ -28,13 +29,13 @@ class Phrase:
 
 def whole_words(written: str, after: str) -> bool:
     """Whether a phrase's text is whole words on one line, from what is written after it: one space, then text
-    that holds a letter or digit and no handle, as far as a space or the end of the line."""
+    that holds a letter or digit and nothing BARRED, as far as a space or the end of the line."""
     return (
         written[:1] == " "
         and written[1:2] != " "
         and "\n" not in written
         and any(character.isalnum() for character in written)
-        and not HANDLE.search(written)
+        and not BARRED.search(written)
         and after[:1] in (" ", "\n")
     )
 
