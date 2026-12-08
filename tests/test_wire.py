@@ -18,7 +18,7 @@ from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.google import GoogleProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
-from shannon_game import answers
+from shannon_game import answers, closed
 from shannon_game.questions import REAL, SAMPLED, Candidate, Question
 
 RANKED = ["there", "you", "T"]
@@ -145,25 +145,34 @@ def asked(model: Model, lab: Lab, api: str) -> tuple[dict[str, Any], Any]:
     return body, usage
 
 
-@pytest.mark.parametrize(
-    ("name", "thinking", "effort"),
-    [
-        ("claude-fable-5-2", {"type": "adaptive"}, "low"),  # can't stop thinking: its least effort
-        ("claude-fable-5-1", {"type": "adaptive"}, "low"),
-        ("claude-opus-5-5", {"type": "adaptive"}, "low"),
-        ("claude-sonnet-5-5", {"type": "between_tools"}, None),  # no thinking before an answer
-        ("claude-haiku-5-5", {"type": "disabled"}, None),
-    ],
-)
+# Each Claude model's thinking setting and effort: METHOD_DETAILS step 5 has the same table.
+CLAUDE_REASONING = [
+    ("claude-fable-5-2", {"type": "adaptive"}, "low"),  # can't stop thinking: its least effort
+    ("claude-fable-5-1", {"type": "adaptive"}, "low"),
+    ("claude-fable-5", {"type": "adaptive"}, "low"),
+    ("claude-opus-5-5", {"type": "adaptive"}, "low"),
+    ("claude-sonnet-5-5", {"type": "between_tools"}, None),  # no thinking before an answer
+    ("claude-haiku-5-5", {"type": "disabled"}, None),
+    ("claude-opus-5", {"type": "disabled"}, None),
+    ("claude-sonnet-5", {"type": "disabled"}, None),
+    ("claude-opus-4-8", None, None),  # the 4.x models think only when asked to
+    ("claude-opus-4-7", None, None),
+    ("claude-opus-4-6", None, None),
+    ("claude-sonnet-4-6", None, None),
+    ("claude-haiku-4-5", None, None),
+]
+
+
+@pytest.mark.parametrize(("name", "thinking", "effort"), CLAUDE_REASONING)
 def test_claude_reasons_as_little_as_it_allows_and_caches_the_text(
-    name: str, thinking: dict[str, str], effort: str | None
+    name: str, thinking: dict[str, str] | None, effort: str | None
 ) -> None:
     lab = Lab(ANTHROPIC)
     provider = AnthropicProvider(
         api_key="none", base_url="http://anthropic.invalid", http_client=lab.client()
     )
     body, usage = asked(AnthropicModel(name, provider=provider), lab, f"anthropic:{name}")
-    assert body["thinking"] == thinking
+    assert body.get("thinking") == thinking
     assert body["output_config"].get("effort") == effort
     answer = body["output_config"]["format"]
     assert (answer["type"], answer["schema"]["properties"]["ranking"]["items"]) == ("json_schema", WORDS)
@@ -192,19 +201,28 @@ def gpt(name: str) -> tuple[dict[str, Any], Any]:
         return asked(model, lab, f"openai:{name}")
 
 
-@pytest.mark.parametrize(
-    ("name", "effort"),
-    [
-        ("gpt-6.2-astra", "low"),
-        ("gpt-6.2-sol", "low"),
-        ("gpt-6-astra", "low"),
-        ("gpt-6.1-sol", "low"),
-        ("gpt-6.1-terra", "none"),
-        ("gpt-6-luna", "none"),
-        ("gpt-5", "minimal"),
-        ("o3", "low"),  # can't stop reasoning
-    ],
-)
+# Each GPT model's reasoning effort.
+GPT_REASONING = [
+    ("gpt-6.2-astra", "low"),
+    ("gpt-6.2-sol", "low"),
+    ("gpt-6-astra", "low"),
+    ("gpt-6.1-sol", "low"),
+    ("gpt-6.1-terra", "none"),
+    ("gpt-6-sol", "none"),
+    ("gpt-6-luna", "none"),
+    ("gpt-5.6-sol", "none"),
+    ("gpt-5.6-terra", "none"),
+    ("gpt-5.6-luna", "none"),
+    ("gpt-5.5", "none"),
+    ("gpt-5.4", "none"),
+    ("gpt-5.4-mini", "none"),
+    ("gpt-5.2", "none"),
+    ("gpt-5", "minimal"),
+    ("o3", "low"),  # can't stop reasoning
+]
+
+
+@pytest.mark.parametrize(("name", "effort"), GPT_REASONING)
 def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
     body, usage = gpt(name)
     assert body["reasoning"]["effort"] == effort
@@ -252,17 +270,21 @@ def test_earlier_gpt_is_sent_one_text_and_caches_its_start_unasked(name: str) ->
     assert "prompt_cache_breakpoint" not in part
 
 
-@pytest.mark.parametrize(
-    ("name", "level"),
-    [
-        ("gemini-4-neon", "LOW"),  # Gemini 4 can't stop thinking, and takes no level below low
-        ("gemini-4-hydrogen", "LOW"),
-        ("gemini-4-carbon", "LOW"),
-        ("gemini-3.1-pro-preview", "LOW"),
-        ("gemini-3.8-flash", "LOW"),
-        ("gemini-3.5-flash-lite", "MINIMAL"),
-    ],
-)
+# Each Gemini model's thinking level.
+GEMINI_REASONING = [
+    ("gemini-4-neon", "LOW"),  # Gemini 4 can't stop thinking, and takes no level below low
+    ("gemini-4-hydrogen", "LOW"),
+    ("gemini-4-carbon", "LOW"),
+    ("gemini-3.1-pro-preview", "LOW"),
+    ("gemini-3.8-flash", "LOW"),
+    ("gemini-3.6-flash", "MINIMAL"),
+    ("gemini-3.5-flash-lite", "MINIMAL"),
+    ("gemini-3.1-flash-lite", "MINIMAL"),
+    ("gemini-3-flash-preview", "MINIMAL"),
+]
+
+
+@pytest.mark.parametrize(("name", "level"), GEMINI_REASONING)
 def test_gemini_reasons_as_little_as_it_allows(name: str, level: str) -> None:
     lab = Lab(GOOGLE)
     provider = GoogleProvider(api_key="none", base_url="http://google.invalid", http_client=lab.client())
@@ -317,3 +339,8 @@ def test_gemini_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -
     assert second["contents"][0] == first["contents"][0]
     assert [turn["role"] for turn in second["contents"]] == ["user", "model", "user"]
     assert 'Missing: ["T"]' in second["contents"][2]["parts"][0]["text"]
+
+
+def test_every_closed_model_is_checked_for_the_reasoning_it_is_sent() -> None:
+    checked = [name for name, *_ in (*CLAUDE_REASONING, *GPT_REASONING, *GEMINI_REASONING)]
+    assert sorted(checked) == sorted(model.name for model in closed.parse(closed.MODELS.read_text()))
