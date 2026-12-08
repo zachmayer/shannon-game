@@ -13,7 +13,7 @@ import pandas as pd
 from everything_is_tokens import inputs
 from everything_is_tokens.results import replace_table, swap_gap, swap_note
 
-from shannon_game import answers, score
+from shannon_game import answers, closed, score
 from shannon_game.chart import cost_chart
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.questions import Question
@@ -37,8 +37,15 @@ MODEL_COLUMNS = [
     "usd_per_1000",
     "lab",
     "released",
+    "cutoff",
 ]
 NOT_YET = "No closed model has answered every question yet."
+# The README's mark on a model released once the documents' month had begun, and what it means.
+LATE = "\\*"
+LATE_NOTE = (
+    f"{LATE} Released after the month's first post was published. It takes part because its lab says "
+    "its training data ends before the month began."
+)
 
 
 @dataclass(frozen=True)
@@ -127,8 +134,9 @@ def measured(rows: list[Rank]) -> pd.DataFrame:
 def model_table(rows: list[Rank], control: list[Rank], models: list[ClosedModel]) -> pd.DataFrame:
     """One row per model, best headline score first, from its answers with the text (rows): its questions,
     how many it gave no ranking for, its mean on each measure, what those answers cost at list prices,
-    that cost per 1,000 documents (over the documents it was asked about, times 1,000), its lab and its
-    release date. no_document is its headline score on the control's answers: empty if it wasn't asked."""
+    that cost per 1,000 documents (over the documents it was asked about, times 1,000), its lab, its
+    release date, and the training cutoff inputs/models.toml records for it, if any. no_document is its
+    headline score on the control's answers: empty if it wasn't asked."""
     by_model = measured(rows).groupby("model", sort=False)
     table = pd.DataFrame(
         {
@@ -143,12 +151,16 @@ def model_table(rows: list[Rank], control: list[Rank], models: list[ClosedModel]
     by_name = {model.name: model for model in models}
     table["lab"] = [LABS[by_name[name].lab] for name in table.index]
     table["released"] = [by_name[name].released.isoformat() for name in table.index]
+    cutoffs = [by_name[name].cutoff for name in table.index]
+    table["cutoff"] = ["" if day is None else day.isoformat() for day in cutoffs]
     lower = score.HEADLINE in score.LOWER_IS_BETTER
     return table.sort_values(score.HEADLINE, ascending=lower, kind="stable")[MODEL_COLUMNS]
 
 
-def ranking(table: pd.DataFrame) -> str:
-    """The README's ranking, best first, as a Markdown table."""
+def ranking(table: pd.DataFrame, late: frozenset[str] = frozenset()) -> str:
+    """The README's ranking, best first, as a Markdown table. The release date of each model named in
+    late carries the mark LATE."""
+    released = [f"{day}{LATE}" if name in late else day for name, day in table["released"].items()]
     shown = pd.DataFrame(
         {
             "Rank": range(1, len(table) + 1),
@@ -156,7 +168,7 @@ def ranking(table: pd.DataFrame) -> str:
             "Score": table[score.HEADLINE].map("{:.3f}".format).to_numpy(),
             "Cost per 1,000 documents": table["usd_per_1000"].map("${:,.2f}".format).to_numpy(),
             "Lab": table["lab"].to_numpy(),
-            "Released": table["released"].to_numpy(),
+            "Released": released,
         }
     )
     aligned = ("right", "left", "right", "right", "left", "left")
@@ -182,15 +194,20 @@ def swap(rows: list[Rank], order: list[str]) -> float:
     return swap_gap(pairs, order)
 
 
-def block(rows: list[Rank], table: pd.DataFrame, asked: list[Question]) -> str:
+def block(
+    rows: list[Rank], table: pd.DataFrame, asked: list[Question], late: frozenset[str] = frozenset()
+) -> str:
     """What goes between the README's results markers: the ranking, what a random ranking scores, the
-    swap note where there are models and documents to make one from, and the chart."""
+    swap note where there are models and documents to make one from, what the mark on a late model's
+    release date means if the ranking has one, and the chart."""
     note = f"Ranking the candidates at random scores {chance(asked):.3f}."
     if len(table) > 1 and len({row.doc_id for row in rows}) > 1:
         note += f" {swap_note(swap(rows, list(table.index)))}"
+    if late & set(table.index):
+        note += f"\n\n{LATE_NOTE}"
     alt = "Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked"
     return (
-        f"{ranking(table)}\n\n{note}\n\n[![{alt}]({CHART})]({CHART_URL})\n\n"
+        f"{ranking(table, late)}\n\n{note}\n\n[![{alt}]({CHART})]({CHART_URL})\n\n"
         "Open the chart and hover over a point to see which model it is."
     )
 
@@ -218,7 +235,9 @@ def report(
         return None
     table = model_table(rows, control, models)
     table.to_csv(MODELS, index_label="model", lineterminator="\n")
-    README.write_text(replace_table(readme, block(rows, table, asked)), encoding="utf-8")
+    began = closed.month_began(list(documents.values()))
+    late = frozenset(model.name for model in models if model.released >= began)
+    README.write_text(replace_table(readme, block(rows, table, asked, late)), encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)
     cost_chart(
         table.assign(score=table[score.HEADLINE]),

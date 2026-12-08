@@ -1,5 +1,6 @@
 import csv
 import math
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -175,6 +176,25 @@ def test_a_report_on_no_answers_says_so(tmp_path: Path, monkeypatch: pytest.Monk
     assert report.MODELS.read_text() == ",".join(["model", *report.MODEL_COLUMNS]) + "\n"
     assert Path("README.md").read_text() == README.replace("old", report.NOT_YET)
     assert not report.CHART.exists()
+
+
+@pytest.mark.usefixtures("run")
+def test_a_model_released_once_the_month_began_is_marked_and_its_cutoff_reported() -> None:
+    late = replace(GPT, released=date(2026, 11, 1), cutoff=date(2026, 6, 30))
+    report.report([late, CLAUDE], DOCUMENTS, ASKED)
+    claude, gpt = read(report.MODELS)
+    assert (claude["released"], claude["cutoff"]) == ("2026-09-01", "")
+    assert (gpt["released"], gpt["cutoff"]) == ("2026-11-01", "2026-06-30")
+    lines = Path("README.md").read_text().splitlines()
+    (marked,) = [line for line in lines if report.LATE in line and line.startswith("|")]
+    assert [cell.strip() for cell in marked.strip("|").split("|")][1::4] == ["gpt", "2026-11-01\\*"]
+    assert lines[lines.index(report.LATE_NOTE) - 2].startswith("Ranking the candidates at random scores")
+
+
+@pytest.mark.usefixtures("run")
+def test_a_ranking_of_models_released_before_the_month_has_no_mark() -> None:
+    report.report([GPT, CLAUDE], DOCUMENTS, ASKED)
+    assert report.LATE not in Path("README.md").read_text()
 
 
 @pytest.mark.usefixtures("run")
