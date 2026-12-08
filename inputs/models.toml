@@ -7,10 +7,13 @@
 #
 # api is Pydantic AI's name for the model. released decides whether a model may take a month's documents: it
 # must be earlier than the month. usd is the list price per million tokens, read from each lab's pricing
-# page on 2026-12-04, at the standard tier and the shortest cache lifetime: check it again before a run.
+# page on 2026-12-04 and checked against it again on 2026-12-08 (nothing had changed), at the standard tier
+# and the shortest cache lifetime: check it again before a run.
 # - cache_write equals input where a lab charges nothing extra to write its cache.
-# - Tiers this file leaves out: Claude Haiku 5.5 costs five times as much on prompts over 100,000 tokens,
-#   Gemini 3.1 Pro twice as much over 200,000; Gemini 3.8 Flash and 3.6 Flash double on 2027-01-01.
+# - Tiers this file leaves out, none of which November's prompts reach (the longest is about 37,000 tokens):
+#   Claude Haiku 5.5 costs five times as much on prompts over 100,000 tokens; Gemini 3.1 Pro twice as much
+#   in and 1.5 times as much out over 200,000; OpenAI's models from gpt-5.4 to gpt-6.1, gpt-5.4-mini aside, twice
+#   as much in and 1.5 times as much out over 272,000. Gemini 3.8 Flash and 3.6 Flash double on 2027-01-01.
 
 # OpenAI: https://developers.openai.com/api/docs/pricing; release dates from its changelog
 
