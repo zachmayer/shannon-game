@@ -22,7 +22,7 @@ from shannon_game.questions import Question
 RANKS = Path("outputs/results/ranks.csv")
 CLOSED_SCORES = Path("outputs/results/models.csv")
 README = Path("README.md")
-CHART = Path("docs/charts/all.svg")  # the README's: each model's score against its cost
+CHART = Path("docs/charts/all.svg")
 # Where the chart opens on its own, so a browser names the model under the pointer.
 CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
 SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's document column: whether the model read the text
@@ -57,10 +57,10 @@ class Rank:
     cut: int
     shown: bool  # whether the model read the text: False for the no-document control
     candidates: int  # how many the question shows
-    place: int | None  # the real word's place in the model's ranking, 1 first: None if it gave no ranking
-    requests: int  # API calls: more than one when the model was asked again
+    place: int | None  # the real word's, 1 first: None if the model gave no ranking
+    requests: int
     usage: Usage
-    usd: float  # what the answer cost at list prices
+    usd: float
 
 
 def ranks(
@@ -124,11 +124,8 @@ def measures(rows: list[Rank]) -> pd.DataFrame:
 
 
 def model_table(rows: list[Rank], hidden_rows: list[Rank], models: list[ClosedModel]) -> pd.DataFrame:
-    """One row per model, best headline score first, from its answers with the text (rows): its questions,
-    how many it gave no ranking for, its mean on each measure, what those answers cost at list prices,
-    that cost per 1,000 documents (over the documents it was asked about, times 1,000), its lab, its
-    release date, and the training cutoff inputs/models.toml records for it, if any. no_document is its
-    headline score on the control's answers: empty if it wasn't asked."""
+    """models.csv: a row per model, best headline score first, from its answers with the text (rows) and to
+    the control (hidden_rows), if it was asked. METHOD_DETAILS.md says what each column is."""
     by_model = measures(rows).groupby("model", sort=False)
     table = pd.DataFrame(
         {
@@ -148,9 +145,8 @@ def model_table(rows: list[Rank], hidden_rows: list[Rank], models: list[ClosedMo
     return table.sort_values(score.HEADLINE, ascending=False, kind="stable")[MODEL_COLUMNS]
 
 
-def ranking(table: pd.DataFrame, late: frozenset[str] = frozenset()) -> str:
-    """The README's ranking, best first, as a Markdown table. The release date of each model named in
-    late carries the mark LATE."""
+def ranking(table: pd.DataFrame, late: set[str]) -> str:
+    """The README's ranking, with the release dates of the models in late marked."""
     released = [f"{day}{LATE}" if name in late else day for name, day in table["released"].items()]
     shown = pd.DataFrame(
         {
@@ -167,8 +163,7 @@ def ranking(table: pd.DataFrame, late: frozenset[str] = frozenset()) -> str:
 
 
 def chance(questions: list[Question]) -> float:
-    """What a random ranking scores on the headline measure over the questions: each question's own
-    chance, by how many candidates it shows."""
+    """What a random ranking scores on the questions."""
     return fmean(score.chance(score.HEADLINE, len(question.candidates)) for question in questions)
 
 
@@ -185,12 +180,8 @@ def swap(rows: list[Rank], order: list[str]) -> float:
     return swap_gap(pairs, order)
 
 
-def block(
-    rows: list[Rank], table: pd.DataFrame, questions: list[Question], late: frozenset[str] = frozenset()
-) -> str:
-    """What goes between the README's results markers: the ranking, what a random ranking scores, the
-    swap note where there are models and documents to make one from, what the mark on a late model's
-    release date means if the ranking has one, and the chart."""
+def block(rows: list[Rank], table: pd.DataFrame, questions: list[Question], late: set[str]) -> str:
+    """What goes between the README's results markers."""
     note = f"Ranking the candidates at random scores {chance(questions):.3f}."
     if len(table) > 1 and len({row.doc_id for row in rows}) > 1:
         note += f" {swap_note(swap(rows, list(table.index)))}"
@@ -206,9 +197,8 @@ def block(
 def report(
     models: list[ClosedModel], documents: dict[str, Document], questions: list[Question]
 ) -> pd.DataFrame | None:
-    """Write ranks.csv, models.csv, the README's results and its chart, from the models that have answered
-    every question, and return models.csv's table: None, and files that say so, if no model has yet. A
-    reported model's control answers are kept too, once it has answered every control question."""
+    """Write ranks.csv, models.csv, the README's results and its chart. Returns models.csv's table: None if
+    no model has answered every question yet."""
     hidden_questions = control_questions(questions)
     rows: list[Rank] = []
     hidden_rows: list[Rank] = []
@@ -228,7 +218,7 @@ def report(
     table = model_table(rows, hidden_rows, models)
     table.to_csv(CLOSED_SCORES, index_label="model", lineterminator="\n")
     began = closed.month_began(documents.values())
-    late = frozenset(model.name for model in models if model.released >= began)
+    late = {model.name for model in models if model.released >= began}
     README.write_text(replace_table(readme, block(rows, table, questions, late)), encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)
     cost_chart(table.assign(score=table[score.HEADLINE]), CHART, chance=chance(questions))

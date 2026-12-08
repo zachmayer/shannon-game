@@ -8,15 +8,12 @@ from collections.abc import Callable, Iterator
 from everything_is_tokens.score import SCORING, ModelSpec
 
 SAMPLER_VERSION = 1  # bump when a change alters what models sample, so every cached sample is redone
-CONTEXT = 4000  # tokens of the text before a cut that a model reads, after its start token
-# Tokens in a sample, unless the model ends the text sooner. A first word needs far fewer: the design pilot
-# drew 24 to try candidates of up to ten words, and November's samples are the pilot's.
-NEW_TOKENS = 24
-SAMPLES_PER_CUT = 32  # enough for nine distinct first words at most picked words
-TEMPERATURE = 1.0  # the model's own distribution, neither sharpened nor flattened
+CONTEXT = 4000  # tokens of the text before a cut that a model reads
+NEW_TOKENS = 24  # in a sample, unless the model ends the text sooner
+SAMPLES_PER_CUT = 32
+TEMPERATURE = 1.0  # the model's own distribution
 SEED = 0
-# Everything that decides a sample besides the text and the model's entry, on the stack that made the scores:
-# part of every cache key, so a change to any of it draws every sample again, on Modal.
+# Part of every sample's cache key, so a change to it draws every sample again, on Modal.
 SAMPLING = (
     f"{SCORING}; sampler {SAMPLER_VERSION}, {CONTEXT} tokens before, {NEW_TOKENS} new, "
     f"{SAMPLES_PER_CUT} samples, temperature {TEMPERATURE}, seed {SEED}"
@@ -25,8 +22,7 @@ SEED_BYTES = 7  # of a cut's hash: its samples' seeds, counted up from it, fit t
 
 # A document's text and the byte offsets to cut it at: a model continues the text before each cut.
 Cuts = tuple[str, list[int]]
-# Samples each document's continuations at each of its cuts, yielding a document's samples, a list for each
-# cut, in the documents' order: the engine on this machine's GPU, or the same engine on Modal.
+# The engine, on this machine's GPU or on Modal: for each document in turn, the samples at each of its cuts.
 Sampler = Callable[[ModelSpec, list[Cuts]], Iterator[list[list[str]]]]
 
 

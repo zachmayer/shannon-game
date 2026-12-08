@@ -64,12 +64,7 @@ def split(text: str) -> list[Word]:
 
 
 def in_link(text: str, words: list[Word]) -> np.ndarray:
-    """Whether each word is inside a Markdown link: in its address, or in the text in its square brackets.
-    Models are scored on those words, but the game never plays them.
-
-    - An address is copied, not written, and a tweet's nineteen-digit number would be the hardest word of
-      any document that links to one.
-    - A link's text is most often the handle of the person a post quotes (Zach's rule, 2026-12-07)."""
+    """Whether each word is inside a Markdown link: in its address, or in the text in its square brackets."""
     inside = np.zeros(len(text), dtype=bool)
     for match in chain.from_iterable(
         pattern.finditer(text) for pattern in (INLINE_ADDRESS, AUTOLINK_ADDRESS, LINK_TEXT)

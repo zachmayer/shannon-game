@@ -24,12 +24,11 @@ from shannon_game.samples import (
 
 def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[str]]]:
     """What the model writes after the text before each cut, SAMPLES_PER_CUT times over, for each document
-    in turn: every token drawn from its whole distribution at TEMPERATURE, with no top-p or top-k cut. A
-    cut's samples are one request, seeded with cut_seed. vLLM seeds the nth of them n higher and draws a
-    token with noise hashed from its request's seed, its position and the token: a draw's noise is the
-    same whatever else is in the batch. The model is loaded with prefix caching, so a cut's samples
-    share one reading of the text before it: vLLM makes each sample a request of its own, and without
-    the cache each would read all of that text again. The weights must already be downloaded."""
+    in turn. The weights must already be downloaded.
+
+    vLLM makes each of a cut's samples a request of its own, seeded one higher than the last, and draws a
+    token with noise hashed from its request's seed, its position and the token: what else is in the batch
+    doesn't change it. With prefix caching the cut's samples share one reading of the text before it."""
     if spec["start_token"] is None:
         msg = f"{spec['hf']} has no start_token; calibrate it in everything-is-tokens first"
         raise ValueError(msg)
