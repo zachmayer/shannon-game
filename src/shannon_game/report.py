@@ -11,7 +11,7 @@ from statistics import fmean
 
 import pandas as pd
 from everything_is_tokens.inputs import Document
-from everything_is_tokens.results import replace_table, swap_gap, swap_note
+from everything_is_tokens.report import replace_table, swap_gap, swap_note
 
 from shannon_game import closed, score
 from shannon_game.answers import cache, control, control_questions
@@ -168,16 +168,10 @@ def chance(questions: list[Question]) -> float:
 
 
 def swap(rows: list[Rank], order: list[str]) -> float:
-    """everything-is-tokens' swap gap for the headline score: how close two models must be for another
-    month's documents to plausibly swap them. That function reads a score that is a ratio of totals over
-    documents, a model's loss over the baseline's. A mean over questions is such a ratio, the answers'
-    values over their number: so a document's bytes are its questions, its cross-entropy the model's mean
-    value on them, and its baseline 1."""
-    by_document = measures(rows).groupby(["doc_id", "model"], sort=False)[score.HEADLINE]
-    pairs = pd.DataFrame(
-        {"cross_entropy": by_document.mean(), "bytes": by_document.size(), "baseline": 1.0}
-    ).reset_index()
-    return swap_gap(pairs, order)
+    """everything-is-tokens' swap gap for the headline score, a mean over questions: the models, in order,
+    best first."""
+    by_document = measures(rows).groupby(["doc_id", "model"])[score.HEADLINE]
+    return swap_gap(by_document.sum().unstack()[order], by_document.size().unstack()[order[0]])
 
 
 def block(rows: list[Rank], table: pd.DataFrame, questions: list[Question], late: set[str]) -> str:

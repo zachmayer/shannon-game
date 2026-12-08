@@ -77,7 +77,7 @@ def parse(text: str) -> list[ClosedModel]:
 
 def month_began(documents: Iterable[Document]) -> date:
     """The first day of the month the documents were first published in."""
-    months = {document.published[:7] for document in documents}
+    months = {f"{document.published:%Y-%m}" for document in documents}
     if len(months) != 1:
         msg = f"The documents should all be from one month, not {sorted(months)}"
         raise ValueError(msg)

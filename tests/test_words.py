@@ -3,15 +3,14 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from everything_is_tokens import inputs
 from hypothesis import given
 from hypothesis import strategies as st
-from stand_ins import OPEN_MODEL, save_score, whitespace_tokenizer
+from stand_ins import OPEN_MODEL, post, save_score, whitespace_tokenizer
 
 from shannon_game import panel, words
 from shannon_game.words import Word, byte_offsets, in_link, left_out, loss_between, split, token_ends
 
-DOCUMENT = inputs.Document("doc", "# T\nhi there")
+DOCUMENT = post("doc", "# T\nhi there")
 
 
 def texts(text: str) -> list[str]:

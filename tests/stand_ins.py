@@ -3,6 +3,7 @@
 import json
 import re
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -37,6 +38,11 @@ OPEN_MODEL = inputs.Model(
     precision="bfloat16",
     moe=False,
 )
+
+
+def post(doc_id: str, text: str) -> inputs.Document:
+    """A document of November 2026."""
+    return inputs.Document(doc_id, text, datetime(2026, 11, 17, tzinfo=UTC), "commentary")
 
 
 def whitespace_tokenizer(_hf: str, _revision: str) -> Tokenizer:

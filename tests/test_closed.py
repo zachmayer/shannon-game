@@ -1,7 +1,8 @@
-from datetime import date
+from dataclasses import replace
+from datetime import UTC, date, datetime
 
 import pytest
-from everything_is_tokens import inputs
+from stand_ins import post
 
 from shannon_game import closed
 from shannon_game.closed import ClosedModel, Usage
@@ -29,7 +30,7 @@ released = 2026-11-17
 cutoff = 2026-11-01
 usd = { input = 4, cache_read = 0.2, cache_write = 4, output = 20 }
 """
-NOVEMBER = [inputs.Document("a", "# A", published="2026-11-17T00:00:00+00:00")]
+NOVEMBER = [post("a", "# A")]
 
 
 def test_a_model_is_its_api_name_release_date_prices_and_cutoff_if_stated() -> None:
@@ -64,7 +65,7 @@ def test_only_models_trained_before_the_documents_month_may_be_chosen() -> None:
 
 
 def test_documents_must_share_a_month() -> None:
-    mixed = [*NOVEMBER, inputs.Document("b", "# B", published="2026-12-01T00:00:00+00:00")]
+    mixed = [*NOVEMBER, replace(NOVEMBER[0], published=datetime(2026, 12, 1, tzinfo=UTC))]
     with pytest.raises(ValueError, match="one month"):
         closed.month_began(mixed)
 

@@ -5,17 +5,14 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from everything_is_tokens.inputs import Document
+from stand_ins import post
 
 from shannon_game import report
 from shannon_game.answers import Answer, cache, control
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.questions import Candidate, Kind, Question, by_document
 
-DOCUMENTS = {
-    doc_id: Document(doc_id, "# T\nhi there you", published="2026-11-17T00:00:00+00:00", domain="web")
-    for doc_id in ("web_a", "web_b")
-}
+DOCUMENTS = {doc_id: post(doc_id, "# T\nhi there you") for doc_id in ("web_a", "web_b")}
 FOUR = (
     Candidate("you", Kind.SAMPLED),
     Candidate("there", Kind.REAL),

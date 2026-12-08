@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from everything_is_tokens import inputs
-from stand_ins import OPEN_MODEL
+from stand_ins import OPEN_MODEL, post
 
 from shannon_game import picks, words
 from shannon_game.words import Word
@@ -53,7 +53,7 @@ def test_the_file_lists_each_documents_picks_in_the_texts_order_and_reads_back(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(picks, "COUNT", 2)
-    document = inputs.Document("doc", "# T\nhi there you")  # T, hi, there, you
+    document = post("doc", "# T\nhi there you")  # T, hi, there, you
     bit = picks.LN2
     # two models: medians of 2, 2, 35 and 5 bits, so "there" is the hardest word and "you" the next
     save_losses(document, [[1 * bit, 2 * bit, 30 * bit, 1 * bit], [3 * bit, 2 * bit, 40 * bit, 9 * bit]])
@@ -68,7 +68,7 @@ def test_the_file_lists_each_documents_picks_in_the_texts_order_and_reads_back(
 
 def test_a_word_inside_a_link_is_never_picked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
-    document = inputs.Document("doc", "# T\n[hi](https://x.com/1859302934) there")
+    document = post("doc", "# T\n[hi](https://x.com/1859302934) there")
     # T, hi, https, x, com, 1859302934, there: the link holds the hardest words
     save_losses(document, [[1.0, 2.0, 1.0, 1.0, 1.0, 3.0, 3.0], [2.0, 20.0, 9.0, 9.0, 9.0, 30.0, 5.0]])
     picks.write([document], MODELS)
@@ -77,7 +77,7 @@ def test_a_word_inside_a_link_is_never_picked(tmp_path: Path, monkeypatch: pytes
 
 def test_a_handle_is_never_picked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
-    document = inputs.Document("doc", "# T\n@sama said hi")  # T, sama, said, hi
+    document = post("doc", "# T\n@sama said hi")  # T, sama, said, hi
     save_losses(document, [[1.0, 1.0, 1.0, 1.0], [2.0, 30.0, 9.0, 3.0]])
     picks.write([document], MODELS)
     assert [line.rsplit(",", 1)[1] for line in picks.PICKED.read_text().splitlines()[1:]] == [
@@ -90,4 +90,4 @@ def test_a_handle_is_never_picked(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 def test_a_document_without_word_losses_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     with pytest.raises(ValueError, match="run make words"):
-        picks.write([inputs.Document("doc", "# T\nhi there")], MODELS)
+        picks.write([post("doc", "# T\nhi there")], MODELS)

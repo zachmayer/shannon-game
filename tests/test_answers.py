@@ -5,22 +5,18 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from everything_is_tokens.inputs import Document
 from pydantic_ai import CachePoint
 from pydantic_ai.exceptions import ModelAuthenticationError, ModelRequestRejectedError
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from stand_ins import candidates, content, labs_answer
+from stand_ins import candidates, content, labs_answer, post
 
 from shannon_game.answers import AGAIN, ASKING, Answer, cache, control, control_questions, engine
 from shannon_game.answers.run import Run
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.questions import Candidate, Kind, Question
 
-DOCUMENTS = {
-    doc_id: Document(doc_id, "# T\nhi there you", published="2026-11-17T00:00:00+00:00", domain="web")
-    for doc_id in ("web_a", "web_b")
-}
+DOCUMENTS = {doc_id: post(doc_id, "# T\nhi there you") for doc_id in ("web_a", "web_b")}
 TEXT = DOCUMENTS["web_a"].text
 WORDS = ["you", "there", "T"]
 CANDIDATES = (Candidate("you", Kind.SAMPLED), Candidate("there", Kind.REAL), Candidate("T", Kind.SAMPLED))

@@ -7,15 +7,14 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from everything_is_tokens import inputs
 from everything_is_tokens.score import SCORING, ModelSpec
-from stand_ins import OPEN_MODEL
+from stand_ins import OPEN_MODEL, post
 from tokenizers import Tokenizer, decoders, models
 
 from shannon_game import samples
 from shannon_game.samples import SAMPLES_PER_CUT, SAMPLING, SEED_BYTES, Cuts, cache, continuation, cut_seed
 
-DOCUMENT = inputs.Document("web_a", "# T\nhi there", domain="web")  # its words' whitespace starts at 1, 3, 6
+DOCUMENT = post("web_a", "# T\nhi there")  # its words' whitespace starts at 1, 3, 6
 FILE = Path("outputs/samples/web_a/tiny.json")
 
 
@@ -116,7 +115,7 @@ def test_a_changed_text_or_model_makes_its_samples_stale(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     list(cache.run(OPEN_MODEL, {DOCUMENT: [3]}, seeds))
-    edited = inputs.Document("web_a", "# T\nhi there!", domain="web")
+    edited = post("web_a", "# T\nhi there!")
     moved = replace(OPEN_MODEL, revision="def")
     assert cache.cached(edited, OPEN_MODEL) == {}
     assert cache.cached(DOCUMENT, moved) == {}

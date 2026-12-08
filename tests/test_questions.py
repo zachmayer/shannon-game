@@ -2,9 +2,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from everything_is_tokens import inputs
 from everything_is_tokens.score import ModelSpec
-from stand_ins import OPEN_MODEL
+from stand_ins import OPEN_MODEL, post
 
 from shannon_game import picks, questions
 from shannon_game.questions import Candidate, Kind, Question
@@ -165,7 +164,7 @@ def test_questions_are_built_from_the_cached_samples_and_read_back(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    document = inputs.Document("web_a", "# T\nhi there you all", domain="web")
+    document = post("web_a", "# T\nhi there you all")
     write_picks(["web_a,1,6,7,12,9.0,# T hi,there", "web_a,2,12,13,16,5.0,# T hi there,you"])
     with pytest.raises(ValueError, match="tiny has no current samples at byte 6 of web_a: run make samples"):
         questions.build([document], OPEN_MODEL)
