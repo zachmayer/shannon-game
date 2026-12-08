@@ -11,6 +11,7 @@
   - Each holds, for each of the document's questions, the candidates as shown, the same words in the model's order (or why it gave no ranking), the API calls it took and the tokens the API reported.
   - `<doc_id>/<model>.no-document.json` holds the model's answers to the no-document control, in the same form.
   - A file is redone when its document's text, the model's API name or `ASKER_VERSION` changes. A question is asked again when its candidates change.
+- `widest-gap-answers/`: the closed models' answers to November's first questions, each post's ten widest-gap words, in the form of `answers/`. Paid for through their APIs, not in git, and no code reads it. Their places are `results/ranks.csv` at commit `ff8dd3d`.
 - `guesses/`: the open models' greedy continuations at an earlier design's words, paid for on Modal. Not in git, and no code reads it.
 - `pilot/`: the closed models' answers in the design pilot, paid for through their APIs. Not in git, and no code reads it.
 - `results/`: in git.
