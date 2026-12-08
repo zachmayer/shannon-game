@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -89,3 +90,15 @@ def test_saved_word_losses_load_until_the_models_change(
         losses.loss.tolist(),
     )
     assert panel.load(DOCUMENT, []) is None  # another panel: the file no longer answers for it
+
+
+def test_the_best_open_model_has_the_top_score_on_everything_is_tokens(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    panel.OPEN_SCORES.parent.mkdir(parents=True)
+    panel.OPEN_SCORES.write_text("model,score,size_gb\ntiny,0.2,1.0\nbig,0.8711106391099773,60.0\n")
+    scores = panel.open_scores()
+    assert scores == {"tiny": 0.2, "big": 0.8711106391099773}  # exact: rounding could tie two models
+    big = replace(MODEL, name="big", hf="org/big")
+    assert panel.best([MODEL, big], scores) is big

@@ -1,49 +1,44 @@
-"""Questions: one per hard word. Its candidates are the real word, nine other hard words (decoys), the
-open models' distinct guesses and one word picked at random from the words the document could ask,
-in a fixed shuffled order. outputs/results/candidates.csv lists them, in git: the closed models' test
-needs nothing else but the documents."""
+"""Questions: one per picked word. Its candidates are the real word and up to nine others: the first
+distinct words the month's best open model wrote there, in continuations sampled from the text before
+the word. They are shown in a fixed shuffled order. outputs/results/candidates.csv lists them, in git:
+the closed models' test needs nothing else but the documents."""
 
 import csv
-import hashlib
 import random
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
 from everything_is_tokens import inputs
 
-from shannon_game import hard, panel, words
-from shannon_game.guess import cache
+from shannon_game import picks, words
+from shannon_game.sample import SAMPLING, cache
+from shannon_game.words import Word
 
 CANDIDATES = Path("outputs/results/candidates.csv")
-OPEN_SCORES = panel.EIT / "outputs/results/models.csv"  # each open model's score on everything-is-tokens
-REAL, GUESS, DECOY, RANDOM = "real", "guess", "decoy", "random"
-DECOYS = 9  # with the real word, a question shows ten hard words
+REAL, SAMPLED = "real", "sampled"
+OTHERS = 9  # sampled candidates shown beside the real word, at most
+FEWEST = 3  # a word with fewer distinct sampled candidates has no question
+REACH = 1000  # bytes after a word's first that its end is looked for in
+LINK = ("[", "](", "://")  # Markdown link syntax: a candidate that holds any is left out
 APOSTROPHES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u02bc": "'"})  # typographic ones, made straight
+NO_REAL_WORD = "the real word holds link syntax, or the text ends"
+TOO_FEW = f"fewer than {FEWEST} sampled candidates"
 
 
 @dataclass(frozen=True)
 class Candidate:
     word: str  # normalized: how it is shown, and how an answer is matched to it
-    kind: str  # REAL, GUESS, DECOY or RANDOM
-    models: int  # how many open models guessed it
-    best_model: str  # the best of them, by its everything-is-tokens score: "" if none guessed it
-    best_score: float  # that model's score: 0.0 if none guessed it
+    kind: str  # REAL or SAMPLED
 
 
 @dataclass(frozen=True)
 class Question:
     doc_id: str
-    start: (
-        int  # the byte offset where the text a model reads ends: the whitespace before the word, or the word
-    )
+    # the byte offset where the text a model reads ends: the whitespace before the word, or the word
+    start: int
     candidates: list[Candidate]  # in the order shown
-
-
-def open_scores() -> dict[str, float]:
-    """Each open model's score on everything-is-tokens, from the submodule's committed results."""
-    with OPEN_SCORES.open(newline="") as handle:
-        return {row["model"]: float(row["score"]) for row in csv.DictReader(handle)}
 
 
 def normalized(word: str) -> str:
@@ -63,150 +58,103 @@ def normalized(word: str) -> str:
     return " ".join(word.split())
 
 
-def candidates(  # noqa: PLR0913 -- a question's six ingredients: a bundle would only rename them
-    real: str,
-    guesses: dict[str, str],
-    scores: dict[str, float],
-    decoys: list[str],
-    pool: list[str],
-    *,
-    seed: str,
-) -> list[Candidate]:
-    """One question's candidates, normalized and shuffled. guesses maps each open model that made a guess
-    to its guess, and scores each open model to its score. decoys holds hard words that could stand
-    beside the real one, most wanted first: the first DECOYS that no candidate matches are taken. pool
-    holds the document's words, repeats included: the random word is the first of them, in a shuffled
-    order, that no candidate matches. A match sets case aside. seed fixes both shuffles, so every closed
-    model is shown the same order."""
-    real = normalized(real)
-    backers: dict[str, list[str]] = {real: []}
-    for model, word in guesses.items():
-        backers.setdefault(normalized(word), []).append(model)
-    rng = random.Random(seed)  # noqa: S311 -- a reproducible shuffle, not a secret
-    found = [
-        Candidate(word, REAL if word == real else GUESS, len(models), *best(models, scores))
-        for word, models in backers.items()
-    ]
-    taken = {word.casefold() for word in backers}
-    for word in map(normalized, decoys):
-        if len(found) < len(backers) + DECOYS and word.casefold() not in taken:
-            found.append(Candidate(word, DECOY, 0, "", 0.0))
-            taken.add(word.casefold())
-    shuffled = (normalized(word) for word in rng.sample(pool, len(pool)))
-    if spare := next((word for word in shuffled if word.casefold() not in taken), None):
-        found.append(Candidate(spare, RANDOM, 0, "", 0.0))
+def first_word(text: str) -> str | None:
+    """The text's first word as a candidate shows it: everything up to the next whitespace, so the
+    punctuation written against a word comes with it (`setup,`), normalized. None if the text stops
+    before whitespace ends the word, which may then be unfinished, or if the word holds link syntax."""
+    found = text.split()
+    if not text[-1:].isspace():
+        found = found[:-1]
+    if not found:
+        return None
+    candidate = normalized(found[0])
+    return None if any(mark in candidate for mark in LINK) else candidate
+
+
+def same(candidate: str) -> str:
+    """What two candidates share when they differ only in case or punctuation: `setup,` and `Setup.` are
+    one candidate, and the first met is kept."""
+    kept = "".join(
+        character for character in candidate.casefold() if character.isalnum() or character.isspace()
+    )
+    return " ".join(kept.split())
+
+
+def begins_a_word(written: str, *, spaced: bool) -> bool:
+    """Whether a continuation begins a word where the real word begins, and writes past it. spaced says
+    whether whitespace comes before the real word. The continuation must start the same way: one with no
+    space before it, where the real word has one, is the end of the word before, and one that starts
+    with punctuation is writing a later word."""
+    written = written.rstrip("\ufffd")  # the last token stopped inside a character
+    found = words.split(written)
+    data = written.encode("utf-8")
+    return bool(found) and found[0].start == 0 and (found[0].first > 0) == spaced and found[0].end < len(data)
+
+
+def candidates(real: str, sampled: list[str], *, seed: str) -> list[Candidate] | None:
+    """One question's candidates: the real word and the first OTHERS distinct words among sampled, the
+    first words of a cut's samples in the order they were drawn. A sampled word that is the real one,
+    case and punctuation aside, isn't a candidate twice. None if fewer than FEWEST others are left. The
+    seed fixes the shuffle, so every closed model is shown the same order."""
+    others: dict[str, str] = {}
+    for word in sampled:
+        if same(word) != same(real):
+            others.setdefault(same(word), word)
+    if len(others) < FEWEST:
+        return None
+    found = [Candidate(real, REAL), *(Candidate(word, SAMPLED) for word in list(others.values())[:OTHERS])]
     found.sort(key=lambda candidate: candidate.word)  # so the order shown depends on the seed alone
-    rng.shuffle(found)
+    random.Random(seed).shuffle(found)  # noqa: S311 -- a reproducible shuffle, not a secret
     return found
 
 
-def best(models: list[str], scores: dict[str, float]) -> tuple[str, float]:
-    """The best-scoring of the models and its score: ("", 0.0) of none."""
-    if not models:
-        return "", 0.0
-    top = max(models, key=lambda model: scores[model])
-    return top, scores[top]
+def question(doc_id: str, word: Word, data: bytes, samples: list[str]) -> Question | str:
+    """A picked word's question, from the document's bytes and the continuations sampled where the word
+    starts: or why it has none."""
+    real = first_word(data[word.first : word.first + REACH].decode("utf-8", errors="ignore"))
+    if real is None:
+        return NO_REAL_WORD
+    begun = [text for text in samples if begins_a_word(text, spaced=word.first > word.start)]
+    sampled = [found for text in begun if (found := first_word(text)) is not None]
+    # k1: candidates of one word. The seed is the one the design pilot's questions were shuffled with.
+    found = candidates(real, sampled, seed=f"{doc_id}:{word.start}:k1")
+    return TOO_FEW if found is None else Question(doc_id, word.start, found)
 
 
-def build(documents: list[inputs.Document], models: list[inputs.Model]) -> list[Question]:
-    """A question for every hard word that every open model has continued from (make guesses), in the
-    hard words' order."""
-    scores = open_scores()
+def build(documents: list[inputs.Document], model: inputs.Model) -> tuple[list[Question], Counter[str]]:
+    """A question for every picked word that has one, in the picks' order, from the samples the open
+    model drew under SAMPLING (make samples); and how many picked words have none, by reason."""
     by_id = {document.doc_id: document for document in documents}
-    listed = hard.read()
-    texts = [  # each hard word as shown
-        normalized(by_id[word.doc_id].text.encode("utf-8")[word.word.first : word.word.end].decode("utf-8"))
-        for word in listed
-    ]
-    written = {}
-    pools: dict[str, list[str]] = {}
-    read: dict[str, list[tuple[int, str]]] = {}
-    built = []
-    for index, word in enumerate(listed):
-        document = by_id[word.doc_id]
-        if document.doc_id not in written:
-            written[document.doc_id] = {model.name: cache.cached(document, model) for model in models}
-            pools[document.doc_id] = pool(document.text)
-            read[document.doc_id] = read_by(document.text)
-        start = word.word.start
-        if any(start not in cuts for cuts in written[document.doc_id].values()):
-            continue
-        spaced = word.word.first > start
-        guesses = {
-            model: guess
-            for model, cuts in written[document.doc_id].items()
-            if (guess := cache.guess(cuts[start], spaced=spaced)) is not None
-        }
-        seed = hashlib.sha256(f"{document.doc_id}:{start}".encode()).hexdigest()
-        met = {text for end, text in read[document.doc_id] if end <= start}
-        own, others = beside(index, listed, texts)
-        decoys = alike(own, others, met, used=texts[index].casefold() in met, seed=seed)
-        found = candidates(texts[index], guesses, scores, decoys, pools[document.doc_id], seed=seed)
-        built.append(Question(document.doc_id, start, found))
-    return built
-
-
-def beside(index: int, listed: list[hard.HardWord], texts: list[str]) -> tuple[list[str], list[str]]:
-    """The hard words other than the index-th, as shown: its document's, hardest first, and the other
-    documents', sorted."""
-    doc_id = listed[index].doc_id
-    own = [text for place, text in enumerate(texts) if place != index and listed[place].doc_id == doc_id]
-    others = sorted({text for place, text in enumerate(texts) if listed[place].doc_id != doc_id})
-    return own, others
-
-
-def alike(own: list[str], others: list[str], met: set[str], *, used: bool, seed: str) -> list[str]:
-    """The hard words that could stand beside a question's real one, most wanted first: its document's
-    other hard words, then the other documents' in a shuffled order. Each is like the real word in
-    whether the text so far has used it (met holds the text's words, case folded, and used says whether
-    the real word is one). A hard word is nearly always a word's first use, so a decoy already read
-    would point to the real word as the one that hasn't been."""
-    rng = random.Random(f"{seed}:decoys")  # noqa: S311 -- a reproducible shuffle, not a secret
-    wanted = [*own, *rng.sample(others, len(others))]
-    return [word for word in wanted if (word.casefold() in met) == used]
-
-
-def read_by(text: str) -> list[tuple[int, str]]:
-    """Each word of a text, case folded, with the byte offset it ends at: a reader stopped at an offset
-    has met the words that end by it."""
-    data = text.encode("utf-8")
-    return [
-        (word.end, normalized(data[word.first : word.end].decode("utf-8")).casefold())
-        for word in words.split(text)
-    ]
-
-
-def pool(text: str) -> list[str]:
-    """The words a document's random words are drawn from: every word it could ask, outside links and
-    handles, repeats included."""
-    data = text.encode("utf-8")
-    found = words.split(text)
-    return [
-        data[word.first : word.end].decode("utf-8")
-        for word, inside in zip(found, words.left_out(text, found), strict=True)
-        if not inside
-    ]
+    drawn: dict[str, dict[int, list[str]]] = {}
+    built: list[Question] = []
+    skipped: Counter[str] = Counter()
+    for pick in picks.read():
+        document = by_id[pick.doc_id]
+        if document.doc_id not in drawn:
+            drawn[document.doc_id] = cache.cached(document, model, SAMPLING)
+        if pick.word.start not in drawn[document.doc_id]:
+            msg = (
+                f"{model.name} has no current samples at byte {pick.word.start} of {document.doc_id}: "
+                "run make samples"
+            )
+            raise ValueError(msg)
+        samples = drawn[document.doc_id][pick.word.start]
+        made = question(document.doc_id, pick.word, document.text.encode("utf-8"), samples)
+        if isinstance(made, Question):
+            built.append(made)
+        else:
+            skipped[made] += 1
+    return built, skipped
 
 
 def write(questions: list[Question]) -> None:
     CANDIDATES.parent.mkdir(parents=True, exist_ok=True)
     with CANDIDATES.open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(["doc_id", "start", "number", "word", "kind", "models", "best_model", "best_score"])
-        for question in questions:
-            for number, candidate in enumerate(question.candidates, start=1):
-                writer.writerow(
-                    [
-                        question.doc_id,
-                        question.start,
-                        number,
-                        candidate.word,
-                        candidate.kind,
-                        candidate.models,
-                        candidate.best_model,
-                        repr(candidate.best_score),  # exact: rounding would tie two open models' scores
-                    ]
-                )
+        writer.writerow(["doc_id", "start", "number", "word", "kind"])
+        for found in questions:
+            for number, candidate in enumerate(found.candidates, start=1):
+                writer.writerow([found.doc_id, found.start, number, candidate.word, candidate.kind])
 
 
 def read() -> list[Question]:
@@ -215,8 +163,6 @@ def read() -> list[Question]:
     with CANDIDATES.open(newline="") as handle:
         for row in csv.DictReader(handle):
             found.setdefault((row["doc_id"], int(row["start"])), []).append(
-                Candidate(
-                    row["word"], row["kind"], int(row["models"]), row["best_model"], float(row["best_score"])
-                )
+                Candidate(row["word"], row["kind"])
             )
     return [Question(doc_id, start, listed) for (doc_id, start), listed in found.items()]

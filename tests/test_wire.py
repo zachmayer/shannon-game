@@ -19,7 +19,7 @@ from pydantic_ai.providers.google import GoogleProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from shannon_game import answers
-from shannon_game.questions import GUESS, RANDOM, REAL, Candidate, Question
+from shannon_game.questions import REAL, SAMPLED, Candidate, Question
 
 RANKED = ["there", "you", "T"]
 REPLY = json.dumps({"ranking": RANKED})  # each lab's answer is this text: none is offered a tool
@@ -87,13 +87,7 @@ GOOGLE = {
 }
 TEXT = "# T\nhi there you"
 QUESTION = Question(
-    "web_a",
-    12,
-    [
-        Candidate("you", GUESS, 1, "good", 0.8),
-        Candidate("there", REAL, 0, "", 0.0),
-        Candidate("T", RANDOM, 0, "", 0.0),
-    ],
+    "web_a", 12, [Candidate("you", SAMPLED), Candidate("there", REAL), Candidate("T", SAMPLED)]
 )
 
 

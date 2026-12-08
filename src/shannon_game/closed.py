@@ -31,6 +31,11 @@ class ClosedModel:
     cache_write_usd: float
     output_usd: float
 
+    @property
+    def lab(self) -> str:
+        """The lab whose API serves it: the provider in its API name."""
+        return self.api.split(":", 1)[0]
+
     def usd(self, usage: Usage) -> float:
         """What the usage costs at list prices."""
         plain = usage.input_tokens - usage.cache_read_tokens - usage.cache_write_tokens

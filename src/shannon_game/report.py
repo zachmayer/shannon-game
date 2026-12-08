@@ -1,127 +1,229 @@
-"""Report: each closed model's score over the questions, from its cached answers.
-outputs/results/models.csv, in git, holds one row per model that has answered every question."""
+"""Report: where each closed model ranked each question's real word, from its cached answers. In git:
+outputs/results/ranks.csv, one row per model and question, from which any measure can be made again;
+outputs/results/models.csv, one row per model; and the README's ranking with its chart of score against
+cost. A model is reported once it has answered every question: models are compared on the same ones. Its
+answers to the no-document control are reported beside them, and never scored with them."""
 
 import csv
-from dataclasses import asdict, dataclass
+from dataclasses import astuple, dataclass, fields
 from pathlib import Path
+from statistics import fmean
 
-import numpy as np
+import pandas as pd
 from everything_is_tokens import inputs
+from everything_is_tokens.results import replace_table, swap_gap, swap_note
 
 from shannon_game import answers, score
-from shannon_game.closed import ClosedModel
+from shannon_game.chart import cost_chart
+from shannon_game.closed import ClosedModel, Usage
 from shannon_game.questions import Question
 
+RANKS = Path("outputs/results/ranks.csv")
 MODELS = Path("outputs/results/models.csv")
-RESAMPLES = 10_000
+README = Path("README.md")
+CHART = Path("docs/charts/all.svg")  # the README's: each model's score against its cost
+# Where the chart opens on its own, so a browser names the model under the pointer.
+CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
+LABS = {"anthropic": "Anthropic", "google": "Google", "openai": "OpenAI"}
+SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's document column: whether the model read the text
+TOKENS = [field.name for field in fields(Usage)]
+RANK_COLUMNS = ["model", "doc_id", "start", "document", "candidates", "place", "requests", *TOKENS, "usd"]
+MODEL_COLUMNS = [
+    "questions",
+    "unranked",
+    *score.MEASURES,
+    "no_document",
+    "usd",
+    "usd_per_1000",
+    "lab",
+    "released",
+]
+NOT_YET = "No closed model has answered every question yet."
 
 
 @dataclass(frozen=True)
-class Result:
+class Rank:
+    """One model's answer to one question, as ranks.csv keeps it."""
+
     model: str
-    score: score.Score
-    usd: float  # what its answers cost at list prices, from the tokens its API reported
-    by_document: dict[str, list[score.Parts]]  # each question's parts, by document: what rank ranges resample
+    doc_id: str
+    start: int
+    shown: bool  # whether the model read the text: False for the no-document control
+    candidates: int  # how many the question shows
+    place: int | None  # the real word's place in the model's ranking, 1 first: None if it gave no ranking
+    requests: int  # API calls: more than one when the model was asked again
+    usage: Usage
+    usd: float  # what the answer cost at list prices
 
-    @property
-    def questions(self) -> int:
-        return sum(len(scored) for scored in self.by_document.values())
 
-
-def result(model: ClosedModel, documents: dict[str, inputs.Document], asked: list[Question]) -> Result | None:
-    """The model's score, or None if it hasn't answered every question: models are compared on the same
-    questions."""
+def ranks(
+    model: ClosedModel, documents: dict[str, inputs.Document], asked: list[Question], *, shown: bool = True
+) -> list[Rank]:
+    """The model's answers to the questions, in their order: fewer than the questions if it hasn't answered
+    them all. Without shown, its answers as the no-document control."""
+    asker = model if shown else answers.control(model)
     found: dict[str, dict[int, answers.Answer]] = {}
-    by_document: dict[str, list[score.Parts]] = {}
-    unranked, usd = 0, 0.0
+    rows = []
     for question in asked:
         if question.doc_id not in found:
-            found[question.doc_id] = answers.cached(documents[question.doc_id], model)
+            found[question.doc_id] = answers.cached(documents[question.doc_id], asker)
         answer = answers.answered(found[question.doc_id], question)
-        if answer is None:
-            return None
-        by_document.setdefault(question.doc_id, []).append(score.parts(question.candidates, answer.ranking))
-        unranked += answer.ranking is None
-        usd += model.usd(answer.usage)
-    scored = [parts for listed in by_document.values() for parts in listed]
-    return Result(model.name, score.score(scored, unranked), usd, by_document)
+        if answer is not None:
+            rows.append(
+                Rank(
+                    model.name,
+                    question.doc_id,
+                    question.start,
+                    shown,
+                    len(question.candidates),
+                    score.place(question.candidates, answer.ranking),
+                    answer.requests,
+                    answer.usage,
+                    model.usd(answer.usage),
+                )
+            )
+    return rows
 
 
-def rank_ranges(
-    results: list[Result], domains: dict[str, str], resamples: int = RESAMPLES
-) -> list[tuple[int, int]]:
-    """Each model's rank as the middle 95% of its ranks over bootstrap resamples: documents drawn with
-    replacement within each domain, every model scored on the same draws. (low, high), the same when every
-    resample agrees. It treats documents as independent, though several come from one source."""
-    doc_ids = sorted(results[0].by_document)
-    # [model, document, 6]: each part's sum over the document's questions, then how many questions have it
-    totals = np.array([[sums(found.by_document[doc_id]) for doc_id in doc_ids] for found in results])
-    domain = np.array([domains[doc_id] for doc_id in doc_ids])
-    rng = np.random.default_rng(0)
-    drawn = np.zeros((len(results), resamples, totals.shape[2]))
-    for name in sorted(set(domain)):  # every resample keeps each domain's document count
-        rows = np.flatnonzero(domain == name)
-        draws = rows[rng.integers(len(rows), size=(resamples, len(rows)))]
-        for index in range(len(results)):
-            drawn[index] += totals[index][draws].sum(axis=1)
-    scores = (drawn[:, :, 0::2] / drawn[:, :, 1::2]).mean(axis=2)  # [model, resample]: the mean of the parts
-    ranks = (-scores).argsort(axis=0).argsort(axis=0) + 1
-    low, high = np.quantile(ranks, [0.025, 0.975], axis=1, method="inverted_cdf")
-    return list(zip(low.astype(int).tolist(), high.astype(int).tolist(), strict=True))
-
-
-def sums(scored: list[score.Parts]) -> list[float]:
-    """A document's questions as six numbers: each part's sum, then the number of questions that have it."""
-    real = [parts.real for parts in scored if parts.real is not None]
-    random = [parts.random for parts in scored if parts.random is not None]
-    order = [parts.order for parts in scored if parts.order is not None]
-    return [
-        sum(real),
-        len(real),
-        sum(random),
-        len(random),
-        sum(order),
-        len(order),
-    ]
-
-
-def write(results: list[Result], ranges: list[tuple[int, int]]) -> None:
-    """outputs/results/models.csv, best score first."""
-    MODELS.parent.mkdir(parents=True, exist_ok=True)
-    with MODELS.open("w", newline="") as handle:
+def write_ranks(rows: list[Rank]) -> None:
+    """outputs/results/ranks.csv: place is empty where a model gave no ranking, and usd is exact."""
+    RANKS.parent.mkdir(parents=True, exist_ok=True)
+    with RANKS.open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(
-            ["model", *asdict(results[0].score), "rank_low", "rank_high", "questions", "usd", "usd_per_1000"]
-        )
-        for found, (low, high) in ranked(results, ranges):
-            values = asdict(found.score).values()
+        writer.writerow(RANK_COLUMNS)
+        for row in rows:
             writer.writerow(
                 [
-                    found.model,
-                    *(f"{value:.4f}" if isinstance(value, float) else value for value in values),
-                    low,
-                    high,
-                    found.questions,
-                    f"{found.usd:.2f}",
-                    f"{1000 * found.usd / found.questions:.2f}",
+                    row.model,
+                    row.doc_id,
+                    row.start,
+                    SHOWN if row.shown else HIDDEN,
+                    row.candidates,
+                    "" if row.place is None else row.place,
+                    row.requests,
+                    *astuple(row.usage),
+                    repr(row.usd),
                 ]
             )
 
 
-def ranked(results: list[Result], ranges: list[tuple[int, int]]) -> list[tuple[Result, tuple[int, int]]]:
-    """The results with their rank ranges, best score first."""
-    return sorted(zip(results, ranges, strict=True), key=lambda pair: -pair[0].score.score)
+def measured(rows: list[Rank]) -> pd.DataFrame:
+    """One row per answer: its model, document and cost, whether it has no ranking, and its value on each
+    of score.MEASURES."""
+    return pd.DataFrame(
+        {
+            "model": [row.model for row in rows],
+            "doc_id": [row.doc_id for row in rows],
+            "unranked": [row.place is None for row in rows],
+            "usd": [row.usd for row in rows],
+            **{
+                name: [score.value(name, row.place, row.candidates) for row in rows]
+                for name in score.MEASURES
+            },
+        }
+    )
 
 
-def table(results: list[Result], ranges: list[tuple[int, int]]) -> str:
-    """The same results as text, for the terminal."""
-    head = ("rank", "model", "score", "real", "random", "order", "first", "unranked", "$/1,000")
-    lines = [f"{head[0]:<7}{head[1]:<26}" + "".join(f"{name:>9}" for name in head[2:])]
-    for found, (low, high) in ranked(results, ranges):
-        rank = str(low) if low == high else f"{low}\N{EN DASH}{high}"
-        one = found.score
-        lines.append(
-            f"{rank:<7}{found.model:<26}{one.score:>9.3f}{one.real:>9.3f}{one.random:>9.3f}{one.order:>9.3f}"
-            f"{one.first:>9.1%}{one.unranked:>9}{1000 * found.usd / found.questions:>9.2f}"
-        )
-    return "\n".join(lines)
+def model_table(rows: list[Rank], control: list[Rank], models: list[ClosedModel]) -> pd.DataFrame:
+    """One row per model, best headline score first, from its answers with the text (rows): its questions,
+    how many it gave no ranking for, its mean on each measure, what those answers cost at list prices,
+    that cost per 1,000 documents (over the documents it was asked about, times 1,000), its lab and its
+    release date. no_document is its headline score on the control's answers: empty if it wasn't asked."""
+    by_model = measured(rows).groupby("model", sort=False)
+    table = pd.DataFrame(
+        {
+            "questions": by_model.size(),
+            "unranked": by_model["unranked"].sum(),
+            **{name: by_model[name].mean() for name in score.MEASURES},
+            "usd": by_model["usd"].sum(),
+            "usd_per_1000": 1000 * by_model["usd"].sum() / by_model["doc_id"].nunique(),
+        }
+    )
+    table["no_document"] = measured(control).groupby("model")[score.HEADLINE].mean()
+    by_name = {model.name: model for model in models}
+    table["lab"] = [LABS[by_name[name].lab] for name in table.index]
+    table["released"] = [by_name[name].released.isoformat() for name in table.index]
+    lower = score.HEADLINE in score.LOWER_IS_BETTER
+    return table.sort_values(score.HEADLINE, ascending=lower, kind="stable")[MODEL_COLUMNS]
+
+
+def ranking(table: pd.DataFrame) -> str:
+    """The README's ranking, best first, as a Markdown table."""
+    shown = pd.DataFrame(
+        {
+            "Rank": range(1, len(table) + 1),
+            "Model": table.index,
+            "Score": table[score.HEADLINE].map("{:.3f}".format).to_numpy(),
+            "Cost per 1,000 documents": table["usd_per_1000"].map("${:,.2f}".format).to_numpy(),
+            "Lab": table["lab"].to_numpy(),
+            "Released": table["released"].to_numpy(),
+        }
+    )
+    aligned = ("right", "left", "right", "right", "left", "left")
+    return shown.to_markdown(index=False, colalign=aligned, disable_numparse=True)
+
+
+def chance(asked: list[Question]) -> float:
+    """What a random ranking scores on the headline measure over the questions: each question's own
+    chance, by how many candidates it shows."""
+    return fmean(score.chance(score.HEADLINE, len(question.candidates)) for question in asked)
+
+
+def swap(rows: list[Rank], order: list[str]) -> float:
+    """everything-is-tokens' swap gap for the headline score: how close two models must be for another
+    month's documents to plausibly swap them. That function reads a score that is a ratio of totals over
+    documents, a model's loss over the baseline's. A mean over questions is such a ratio, the answers'
+    values over their number: so a document's bytes are its questions, its cross-entropy the model's mean
+    value on them, and its baseline 1."""
+    by_document = measured(rows).groupby(["doc_id", "model"], sort=False)[score.HEADLINE]
+    pairs = pd.DataFrame(
+        {"cross_entropy": by_document.mean(), "bytes": by_document.size(), "baseline": 1.0}
+    ).reset_index()
+    return swap_gap(pairs, order)
+
+
+def block(rows: list[Rank], table: pd.DataFrame, asked: list[Question]) -> str:
+    """What goes between the README's results markers: the ranking, what a random ranking scores, the
+    swap note where there are models and documents to make one from, and the chart."""
+    note = f"A random ranking scores {chance(asked):.3f}."
+    if len(table) > 1 and len({row.doc_id for row in rows}) > 1:
+        note += f" {swap_note(swap(rows, list(table.index)))}"
+    alt = "Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked"
+    return (
+        f"{ranking(table)}\n\n{note}\n\n[![{alt}]({CHART})]({CHART_URL})\n\n"
+        "Open the chart and hover over a point to see which model it is."
+    )
+
+
+def report(
+    models: list[ClosedModel], documents: dict[str, inputs.Document], asked: list[Question]
+) -> pd.DataFrame | None:
+    """Write ranks.csv, models.csv, the README's results and its chart, from the models that have answered
+    every question, and return models.csv's table: None, and files that say so, if no model has yet. A
+    reported model's control answers are kept too, once it has answered every control question."""
+    hidden = answers.control_questions(asked)
+    rows: list[Rank] = []
+    control: list[Rank] = []
+    for model in models:
+        with_text = ranks(model, documents, asked)
+        without = ranks(model, documents, hidden, shown=False)
+        if len(with_text) == len(asked):
+            rows += with_text
+            control += without if len(without) == len(hidden) else []
+    write_ranks(rows + control)
+    readme = README.read_text(encoding="utf-8")
+    if not rows:
+        MODELS.write_text(",".join(["model", *MODEL_COLUMNS]) + "\n")
+        README.write_text(replace_table(readme, NOT_YET), encoding="utf-8")
+        return None
+    table = model_table(rows, control, models)
+    table.to_csv(MODELS, index_label="model", lineterminator="\n")
+    README.write_text(replace_table(readme, block(rows, table, asked)), encoding="utf-8")
+    CHART.parent.mkdir(parents=True, exist_ok=True)
+    cost_chart(
+        table.assign(score=table[score.HEADLINE]),
+        CHART,
+        chance=chance(asked),
+        lower_is_better=score.HEADLINE in score.LOWER_IS_BETTER,
+    )
+    return table

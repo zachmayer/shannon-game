@@ -1,13 +1,14 @@
 """Answers: each closed model ranks each question's candidates, through its lab's API with Pydantic AI.
 outputs/answers/ keeps one JSON file per (document, model): the ranking for each of the document's
-questions, and the tokens it took."""
+questions, and the tokens it took. The no-document control asks some of the questions again without the
+text, and keeps its answers in files of their own."""
 
 import asyncio
 import json
 import tempfile
 from collections import Counter
 from collections.abc import Iterator, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from itertools import pairwise
 from pathlib import Path
 
@@ -33,7 +34,7 @@ from shannon_game.closed import MILLION, ClosedModel, Usage
 from shannon_game.questions import Question, normalized
 
 ANSWERS = Path("outputs/answers")
-ASKER_VERSION = 2  # bump when a change alters what models are asked, so every cached answer is redone
+ASKER_VERSION = 3  # bump when a change alters what models are asked, so every cached answer is redone
 MAX_TOKENS = 4096  # the most a model may write for one answer, reasoning included
 ROUGH_OUTPUT = 1000  # tokens an answer is taken to write, reasoning included, when a run's cost is guessed
 TRIES = 5  # attempts at a request that fails for a passing reason, such as a rate limit
@@ -50,10 +51,17 @@ ABOUT_THE_RUN = (
     ModelSchemaTooComplexError,
 )
 INSTRUCTIONS = """\
-You will be given the start of a document, inside <document> tags. It stops just before one word.
-Then you will be given candidates for that word, inside <candidates> tags.
-Rank every candidate by how likely it is to be the document's next word, most likely first.
+You will be given the start of a document, inside <document> tags. It stops partway through.
+Then you will be given candidates for the text that comes next, inside <candidates> tags.
+Rank every candidate by how likely it is to be what comes next in the document, most likely first.
 Answer with the candidates in that order: each one once, written exactly as given."""
+# What the no-document control is told: the same, for a model that isn't shown the text.
+NO_DOCUMENT = """\
+The start of a document stops partway through. The document is not shown.
+You will be given candidates for the text that comes next, inside <candidates> tags.
+Rank every candidate by how likely it is to be what comes next in the document, most likely first.
+Answer with the candidates in that order: each one once, written exactly as given."""
+EVERY = 5  # the control asks every fifth question of a document
 
 
 class Ranking(BaseModel):
@@ -69,7 +77,38 @@ class Answer:
     usage: Usage
 
 
-def asker(model: Model | str) -> Agent[list[str], Ranking]:
+@dataclass
+class Budget:
+    """What a run may spend, in dollars at list prices, and what it has spent: every model asked in the
+    run shares it, and no question is asked once it is spent."""
+
+    cap: float
+    spent: float = 0.0
+
+    @property
+    def is_spent(self) -> bool:
+        return self.spent >= self.cap
+
+
+def control(model: ClosedModel) -> ClosedModel:
+    """The model as the no-document control asks it: under a name of its own, so its answers without the
+    text go in <model>.no-document.json and are never read as its answers."""
+    return replace(model, name=f"{model.name}.no-document")
+
+
+def control_questions(asked: list[Question]) -> list[Question]:
+    """The questions the no-document control asks: every EVERYth of each document's, in the text's order."""
+    by_document: dict[str, list[Question]] = {}
+    for question in asked:
+        by_document.setdefault(question.doc_id, []).append(question)
+    return [
+        question
+        for listed in by_document.values()
+        for question in sorted(listed, key=lambda q: q.start)[::EVERY]
+    ]
+
+
+def asker(model: Model | str, instructions: str = INSTRUCTIONS) -> Agent[list[str], Ranking]:
     """An agent that asks the model for a ranking, as JSON its lab holds to Ranking's schema: every model
     answers in the same form. Its dependency is the candidates as shown: an answer that isn't each of them
     once is sent back, saying what is wrong with it."""
@@ -79,7 +118,7 @@ def asker(model: Model | str) -> Agent[list[str], Ranking]:
         # before the document, so no question could reuse the cached text of the one before.
         output_type=NativeOutput(Ranking),
         deps_type=list[str],
-        instructions=INSTRUCTIONS,
+        instructions=instructions,
         retries={"output": AGAIN},
         # thinking False: no reasoning, or the least the model allows where it can't be turned off.
         # framing_announcement never: a model is told INSTRUCTIONS and nothing else. Pydantic AI otherwise
@@ -140,13 +179,18 @@ def prompt(
     data = text.encode("utf-8")
     cuts = [0, *earlier, question.start] if cache_point else [0, question.start]
     pieces = [data[a:b].decode("utf-8") for a, b in pairwise(cuts)]
-    listed = "\n".join(f"<candidate>{candidate.word}</candidate>" for candidate in question.candidates)
-    ask = f"\n</document>\n<candidates>\n{listed}\n</candidates>"
+    ask = f"\n</document>\n{candidates_block(question)}"
     pieces[0] = "<document>\n" + pieces[0]
     if not cache_point:
         return ["".join(pieces) + ask]
     marked = [part for piece in pieces[-2:] for part in (piece, CachePoint())]
     return [*pieces[:-2], *marked, ask]
+
+
+def candidates_block(question: Question) -> str:
+    """A question's candidates as a model reads them: all the no-document control is shown."""
+    listed = "\n".join(f"<candidate>{candidate.word}</candidate>" for candidate in question.candidates)
+    return f"<candidates>\n{listed}\n</candidates>"
 
 
 def path(doc_id: str, model_name: str) -> Path:
@@ -219,34 +263,41 @@ async def ask(
     return result.output.ranking, "", usage
 
 
-async def ask_document(
+async def ask_document(  # noqa: PLR0913 -- the agent, what to ask it, the run's budget and two options
     made: Agent[list[str], Ranking],
     model: ClosedModel,
     document: inputs.Document,
     asked: list[Question],
     *,
+    budget: Budget,
     again: bool = False,
+    shown: bool = True,
 ) -> None:
     """Answer the document's questions the model hasn't answered, in the text's order, saving each as it
-    arrives: each prompt extends the one before, which is what a prompt cache needs. With again, questions
-    it gave no ranking for are asked once more."""
+    arrives: each prompt extends the one before, which is what a prompt cache needs. It stops once the
+    budget is spent. With again, questions it gave no ranking for are asked once more. Without shown, the
+    model reads the candidates alone: the no-document control."""
     found = cached(document, model)
     answers = {q.start: answer for q in asked if (answer := answered(found, q, ranked=again)) is not None}
     starts = sorted(question.start for question in asked)
     for question in sorted(asked, key=lambda q: q.start):
         if question.start in answers:
             continue
+        if budget.is_spent:
+            return
         earlier = [start for start in starts if start < question.start]
-        content = prompt(document.text, question, earlier, cache_point=caches_at_marks(model.api))
-        shown = [candidate.word for candidate in question.candidates]
-        ranking, error, usage = await ask(made, content, shown)
-        answers[question.start] = Answer(
-            shown,
-            ranking,
-            error,
-            usage.requests,
-            Usage(usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens, usage.output_tokens),
+        content = (
+            prompt(document.text, question, earlier, cache_point=caches_at_marks(model.api))
+            if shown
+            else [candidates_block(question)]
         )
+        words = [candidate.word for candidate in question.candidates]
+        ranking, error, usage = await ask(made, content, words)
+        used = Usage(
+            usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens, usage.output_tokens
+        )
+        budget.spent += model.usd(used)
+        answers[question.start] = Answer(words, ranking, error, usage.requests, used)
         save(model, document, answers)
 
 
@@ -256,12 +307,14 @@ async def ask_all(  # noqa: PLR0913 -- the agent, what to ask it, and two option
     documents: dict[str, inputs.Document],
     asked: list[Question],
     *,
+    budget: Budget,
     concurrency: int,
     again: bool = False,
+    shown: bool = True,
 ) -> ModelAPIError | None:
-    """Answer every question the model hasn't answered, a few documents at a time. A failure that isn't
-    the model's answer (see ask) stops the run: no further document is started, the answers so far stay
-    saved, and the failure is returned."""
+    """Answer every question the model hasn't answered, a few documents at a time, until the budget is
+    spent. A failure that isn't the model's answer (see ask) stops the run: no further document is
+    started, the answers so far stay saved, and the failure is returned."""
     by_document: dict[str, list[Question]] = {}
     for question in asked:
         by_document.setdefault(question.doc_id, []).append(question)
@@ -273,7 +326,15 @@ async def ask_all(  # noqa: PLR0913 -- the agent, what to ask it, and two option
             if stopped:
                 return
             try:
-                await ask_document(made, model, documents[doc_id], by_document[doc_id], again=again)
+                await ask_document(
+                    made,
+                    model,
+                    documents[doc_id],
+                    by_document[doc_id],
+                    budget=budget,
+                    again=again,
+                    shown=shown,
+                )
             except ModelAPIError as failure:
                 stopped.append(failure)
 
@@ -306,8 +367,8 @@ def summary(model: ClosedModel, documents: dict[str, inputs.Document], asked: li
     return line
 
 
-def rough_usd(model: ClosedModel, asked: list[Question]) -> float:
+def rough_usd(model: ClosedModel, asked: list[Question], *, shown: bool = True) -> float:
     """Roughly what the questions cost at list prices with nothing cached: a token read for every three
-    bytes before the word, and ROUGH_OUTPUT tokens written per answer."""
-    read = sum(question.start for question in asked) / 3
+    bytes before the word, where the text is shown, and ROUGH_OUTPUT tokens written per answer."""
+    read = sum(question.start for question in asked) / 3 if shown else 0
     return (read * model.input_usd + len(asked) * ROUGH_OUTPUT * model.output_usd) / MILLION

@@ -1391,12 +1391,16 @@ name = "shannon-game"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "adjusttext" },
     { name = "click" },
     { name = "everything-is-tokens" },
     { name = "huggingface-hub" },
+    { name = "matplotlib" },
     { name = "numpy" },
+    { name = "pandas" },
     { name = "pydantic-ai-slim", extra = ["anthropic", "google", "openai"] },
     { name = "regex" },
+    { name = "tabulate" },
     { name = "tokenizers" },
 ]
 
@@ -1410,12 +1414,16 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "adjusttext", specifier = "==1.4.0" },
     { name = "click", specifier = "==8.5.1" },
     { name = "everything-is-tokens", editable = "everything-is-tokens" },
     { name = "huggingface-hub", specifier = "==2.6.0" },
+    { name = "matplotlib", specifier = "==3.11.2" },
     { name = "numpy", specifier = "==2.3.5" },
+    { name = "pandas", specifier = "==3.1.2" },
     { name = "pydantic-ai-slim", extras = ["anthropic", "google", "openai"], specifier = "==2.79.0" },
     { name = "regex", specifier = "==2026.12.2" },
+    { name = "tabulate", specifier = "==0.10.0" },
     { name = "tokenizers", specifier = "==0.23.3" },
 ]
 

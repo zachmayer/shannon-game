@@ -9,7 +9,7 @@ import pytest
 from everything_is_tokens import inputs
 from everything_is_tokens.score import MAX_MODEL_LEN, SCORING, ModelSpec
 
-from shannon_game.guess import CONTEXT, SEED_BYTES, Cuts, Sampling, sample_cache
+from shannon_game.sample import CONTEXT, SEED_BYTES, Cuts, Sampling, cache
 
 MODEL = inputs.Model("m", "org/m", "abc", "L4", "<s>", False, True, False, 1.0, "bfloat16", False)  # noqa: FBT003 -- its fields
 DOCUMENT = inputs.Document("web_a", "# T\nhi there", domain="web")  # its words' whitespace starts at 1, 3, 6
@@ -49,18 +49,18 @@ def test_samples_are_saved_per_pair_and_only_missing_cuts_are_sampled(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    assert sample_cache.missing(MODEL, [(DOCUMENT, [3, 6])], SAMPLING) == [(DOCUMENT, [3, 6])]
-    lines = list(sample_cache.run(MODEL, [(DOCUMENT, [3])], SAMPLING, seeds))
+    assert cache.missing(MODEL, [(DOCUMENT, [3, 6])], SAMPLING) == [(DOCUMENT, [3, 6])]
+    lines = list(cache.run(MODEL, [(DOCUMENT, [3])], SAMPLING, seeds))
     assert lines == ["m  web_a  cuts=1 samples=3"]
-    assert sample_cache.path("web_a", "m") == FILE
+    assert cache.path("web_a", "m") == FILE
     record = json.loads(FILE.read_text())
     seed = SAMPLING.cut_seed(DOCUMENT.text, 3)
     assert record["samples"] == {"3": [f" {seed}", f" {seed + 1}", f" {seed + 2}"]}  # every sample of the cut
     assert (record["text_sha256"], record["sampling"]) == (DOCUMENT.sha256, SAMPLING.settings)
-    assert sample_cache.missing(MODEL, [(DOCUMENT, [3, 6])], SAMPLING) == [(DOCUMENT, [6])]
-    list(sample_cache.run(MODEL, [(DOCUMENT, [6])], SAMPLING, seeds))
-    assert sample_cache.missing(MODEL, [(DOCUMENT, [3, 6])], SAMPLING) == []
-    both = sample_cache.cached(DOCUMENT, MODEL, SAMPLING)
+    assert cache.missing(MODEL, [(DOCUMENT, [3, 6])], SAMPLING) == [(DOCUMENT, [6])]
+    list(cache.run(MODEL, [(DOCUMENT, [6])], SAMPLING, seeds))
+    assert cache.missing(MODEL, [(DOCUMENT, [3, 6])], SAMPLING) == []
+    both = cache.cached(DOCUMENT, MODEL, SAMPLING)
     assert sorted(both) == [3, 6]
     assert both[3] == record["samples"]["3"]  # adding a cut leaves the first one's samples as they were
 
@@ -69,12 +69,12 @@ def test_a_rerun_draws_the_same_samples_whichever_cuts_are_asked_together(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    list(sample_cache.run(MODEL, [(DOCUMENT, [3])], SAMPLING, seeds))
-    list(sample_cache.run(MODEL, [(DOCUMENT, [6])], SAMPLING, seeds))
-    one_at_a_time = sample_cache.cached(DOCUMENT, MODEL, SAMPLING)
-    monkeypatch.setattr(sample_cache, "SAMPLES", tmp_path / "again")
-    list(sample_cache.run(MODEL, [(DOCUMENT, [6, 1, 3])], SAMPLING, seeds))
-    together = sample_cache.cached(DOCUMENT, MODEL, SAMPLING)
+    list(cache.run(MODEL, [(DOCUMENT, [3])], SAMPLING, seeds))
+    list(cache.run(MODEL, [(DOCUMENT, [6])], SAMPLING, seeds))
+    one_at_a_time = cache.cached(DOCUMENT, MODEL, SAMPLING)
+    monkeypatch.setattr(cache, "SAMPLES", tmp_path / "again")
+    list(cache.run(MODEL, [(DOCUMENT, [6, 1, 3])], SAMPLING, seeds))
+    together = cache.cached(DOCUMENT, MODEL, SAMPLING)
     assert sorted(together) == [1, 3, 6]
     assert {cut: together[cut] for cut in (3, 6)} == one_at_a_time
 
@@ -93,27 +93,27 @@ def test_a_changed_setting_makes_samples_stale_and_sampling_again_replaces_them(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     wanted = [(DOCUMENT, [3, 6])]
-    list(sample_cache.run(MODEL, wanted, SAMPLING, seeds))
-    assert sample_cache.stale(MODEL, wanted, SAMPLING) == []
-    assert sample_cache.cached(DOCUMENT, MODEL, changed) == {}
-    assert sample_cache.missing(MODEL, wanted, changed) == wanted
-    assert sample_cache.stale(MODEL, wanted, changed) == [FILE]  # what the entrypoint stops at
-    list(sample_cache.run(MODEL, [(DOCUMENT, [6])], changed, seeds))
-    assert sorted(sample_cache.cached(DOCUMENT, MODEL, changed)) == [6]
-    assert sample_cache.cached(DOCUMENT, MODEL, SAMPLING) == {}  # the first settings' samples are gone
+    list(cache.run(MODEL, wanted, SAMPLING, seeds))
+    assert cache.stale(MODEL, wanted, SAMPLING) == []
+    assert cache.cached(DOCUMENT, MODEL, changed) == {}
+    assert cache.missing(MODEL, wanted, changed) == wanted
+    assert cache.stale(MODEL, wanted, changed) == [FILE]  # what the entrypoint stops at
+    list(cache.run(MODEL, [(DOCUMENT, [6])], changed, seeds))
+    assert sorted(cache.cached(DOCUMENT, MODEL, changed)) == [6]
+    assert cache.cached(DOCUMENT, MODEL, SAMPLING) == {}  # the first settings' samples are gone
 
 
 def test_a_changed_text_or_model_makes_its_samples_stale(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    list(sample_cache.run(MODEL, [(DOCUMENT, [3])], SAMPLING, seeds))
+    list(cache.run(MODEL, [(DOCUMENT, [3])], SAMPLING, seeds))
     edited = inputs.Document("web_a", "# T\nhi there!", domain="web")
     moved = inputs.Model("m", "org/m", "def", "L4", "<s>", False, True, False, 1.0, "bfloat16", False)  # noqa: FBT003
-    assert sample_cache.cached(edited, MODEL, SAMPLING) == {}
-    assert sample_cache.cached(DOCUMENT, moved, SAMPLING) == {}
-    assert sample_cache.stale(MODEL, [(edited, [3])], SAMPLING) == [FILE]
-    assert sample_cache.stale(moved, [(DOCUMENT, [3])], SAMPLING) == [FILE]
+    assert cache.cached(edited, MODEL, SAMPLING) == {}
+    assert cache.cached(DOCUMENT, moved, SAMPLING) == {}
+    assert cache.stale(MODEL, [(edited, [3])], SAMPLING) == [FILE]
+    assert cache.stale(moved, [(DOCUMENT, [3])], SAMPLING) == [FILE]
 
 
 def test_a_cut_that_comes_back_a_sample_short_is_refused_and_not_saved(
@@ -121,7 +121,7 @@ def test_a_cut_that_comes_back_a_sample_short_is_refused_and_not_saved(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     with pytest.raises(ValueError, match="m didn't write 3 samples at every cut of web_a"):
-        list(sample_cache.run(MODEL, [(DOCUMENT, [3])], SAMPLING, one_short))
+        list(cache.run(MODEL, [(DOCUMENT, [3])], SAMPLING, one_short))
     assert not FILE.exists()
 
 
@@ -130,9 +130,9 @@ def test_the_plan_says_the_model_its_gpu_and_what_is_left_to_sample(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     wanted = [(DOCUMENT, [1, 3, 6])]
-    list(sample_cache.run(MODEL, [(DOCUMENT, [3])], SAMPLING, seeds))
-    todo = sample_cache.missing(MODEL, wanted, SAMPLING)
-    assert sample_cache.plan(MODEL, wanted, todo, SAMPLING).splitlines() == [
+    list(cache.run(MODEL, [(DOCUMENT, [3])], SAMPLING, seeds))
+    todo = cache.missing(MODEL, wanted, SAMPLING)
+    assert cache.plan(MODEL, wanted, todo, SAMPLING).splitlines() == [
         "m on L4",
         "  documents: 1",
         "  cuts: 2 of the 3 listed (1 already sampled)",
@@ -151,7 +151,7 @@ def test_cuts_are_read_from_a_csv_in_the_documents_order_each_once(tmp_path: Pat
     second, unlisted = inputs.Document("web_b", "# U", domain="web"), inputs.Document("web_c", "# V")
     rows = ["web_b,one,1", "web_a,two,6", "web_a,two,3", "web_a,three,6"]  # a cut may be listed twice
     file = write_cuts(tmp_path, rows, header="doc_id,words,start")
-    assert sample_cache.read_cuts(file, [DOCUMENT, second, unlisted]) == [(DOCUMENT, [6, 3]), (second, [1])]
+    assert cache.read_cuts(file, [DOCUMENT, second, unlisted]) == [(DOCUMENT, [6, 3]), (second, [1])]
 
 
 @pytest.mark.parametrize(
@@ -169,7 +169,7 @@ def test_a_start_that_is_not_where_a_word_s_whitespace_starts_is_refused(
     tmp_path: Path, rows: list[str], header: str, refusal: str
 ) -> None:
     with pytest.raises(ValueError, match=refusal):
-        sample_cache.read_cuts(write_cuts(tmp_path, rows, header), [DOCUMENT])
+        cache.read_cuts(write_cuts(tmp_path, rows, header), [DOCUMENT])
 
 
 @pytest.mark.parametrize(

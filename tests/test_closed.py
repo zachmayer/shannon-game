@@ -21,8 +21,9 @@ NOVEMBER = [inputs.Document("a", "# A", published="2026-11-17T00:00:00+00:00")]
 
 
 def test_a_model_is_its_api_name_release_date_and_prices() -> None:
-    old, _new = closed.parse(TOML)
+    old, new = closed.parse(TOML)
     assert old == ClosedModel("old", "anthropic:old", date(2026, 10, 31), 4, 0.2, 5, 20)
+    assert (old.lab, new.lab) == ("anthropic", "openai")
 
 
 def test_cost_prices_cached_tokens_apart_from_the_rest_of_the_input() -> None:
@@ -53,4 +54,4 @@ def test_documents_must_share_a_month() -> None:
 def test_the_committed_models_parse() -> None:
     models = closed.parse(closed.MODELS.read_text())
     assert len({model.name for model in models}) == len(models)
-    assert all(model.api.split(":")[0] in {"anthropic", "openai", "google"} for model in models)
+    assert {model.lab for model in models} == {"anthropic", "openai", "google"}

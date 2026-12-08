@@ -1,10 +1,7 @@
-"""Guesses: what each open model would have written in place of each hard word. engine.py has a model
-continue the text before the word on one GPU, and cache.py keeps what it wrote in outputs/guesses/. This
-module holds what decides a guess besides the text and the model. It imports nothing that needs a GPU.
-
-Samples are continuations drawn at random, several at a cut, where a guess is the likeliest one:
-engine.py draws them, sample_cache.py keeps them in outputs/samples/, and Sampling holds what decides
-them."""
+"""Samples: continuations of the text before a word, drawn at random from an open model's own
+distribution, several at each cut. engine.py draws them on one GPU, and cache.py keeps them in
+outputs/samples/. This module holds what decides a sample besides the text and the model. It imports
+nothing that needs a GPU."""
 
 import hashlib
 from collections.abc import Callable, Iterator
@@ -13,21 +10,8 @@ from dataclasses import dataclass
 from everything_is_tokens.score import MAX_MODEL_LEN, SCORING, ModelSpec
 
 CONTEXT = 4000  # tokens of the text before a word that a model reads, after its start token
-NEW_TOKENS = 16  # tokens a model writes: enough to finish, and write past, all but the longest words
-GUESSER_VERSION = 1  # bump when a change alters what models write, so every cached guess is redone
-# Everything that decides what a model writes besides the text and the model's entry: part of every cache
-# key. A guess runs on the scoring stack, so SCORING is part of it.
-GUESSING = f"{SCORING}; guesser {GUESSER_VERSION}, {CONTEXT} tokens before, {NEW_TOKENS} new"
-
-if 1 + CONTEXT + NEW_TOKENS > MAX_MODEL_LEN:
-    msg = f"A start token, {CONTEXT} tokens and {NEW_TOKENS} new ones don't fit in {MAX_MODEL_LEN}"
-    raise ValueError(msg)
-
 # A document's text and the byte offsets to cut it at: a model continues the text before each cut.
 Cuts = tuple[str, list[int]]
-# Continues each document at each of its cuts, yielding a document's continuations in the documents' order:
-# the engine on this machine's GPU, or the same engine on Modal.
-Guesser = Callable[[ModelSpec, list[Cuts]], Iterator[list[str]]]
 
 SAMPLER_VERSION = 1  # bump when a change alters what models sample, so every cached sample is redone
 TEMPERATURES = (0.01, 2.0)  # vLLM's range for sampling: it raises a lower one to 0.01 and takes none above 2
@@ -71,6 +55,15 @@ class Sampling:
         digest = hashlib.sha256(f"{self.seed}\n".encode() + before).digest()
         return int.from_bytes(digest[:SEED_BYTES], "big")
 
+
+# The settings the questions' samples are drawn with: `make samples` draws under them unless told
+# otherwise, and `make questions` reads no others. They are part of every cache key, so changing one
+# draws every sample again, on Modal.
+# - 32 samples: enough for nine distinct first words at most picked words.
+# - 24 new tokens: a first word needs far fewer. The design pilot drew 24 to try candidates of up to ten
+#   words, and November's samples are the pilot's.
+# - Temperature 1.0: the model's own distribution, neither sharpened nor flattened.
+SAMPLING = Sampling(samples=32, new_tokens=24, temperature=1.0, seed=0)
 
 # Samples each document's continuations at each of its cuts, yielding a document's samples, a list for each
 # cut, in the documents' order: the engine on this machine's GPU, or the same engine on Modal.

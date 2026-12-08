@@ -11,16 +11,18 @@ from pathlib import Path
 from everything_is_tokens import inputs
 
 from shannon_game import words
-from shannon_game.guess import Sampler, Sampling
-from shannon_game.guess.cache import Asked
+from shannon_game.sample import Sampler, Sampling
 
 SAMPLES = Path("outputs/samples")
+
+# A document and the byte offsets to cut it at: where its words' whitespace starts.
+Asked = tuple[inputs.Document, list[int]]
 
 
 def read_cuts(file: Path, documents: list[inputs.Document]) -> list[Asked]:
     """Each document a CSV names, with the cuts it lists for it: in the documents' order, each cut once.
     The CSV's columns are doc_id and start, and any others are ignored. A start is the UTF-8 byte offset
-    where the shown text stops, which must be where a word's whitespace starts, as in hard_words.csv."""
+    where the shown text stops, which must be where a word's whitespace starts, as in picked_words.csv."""
     listed: dict[str, dict[int, None]] = {}
     with file.open(newline="") as handle:
         reader = csv.DictReader(handle)

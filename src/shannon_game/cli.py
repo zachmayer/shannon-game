@@ -7,7 +7,7 @@ import click
 from everything_is_tokens import inputs
 from pydantic_ai.exceptions import ModelAPIError, UserError
 
-from shannon_game import answers, closed, hard, panel, questions, report
+from shannon_game import answers, closed, panel, picks, questions, report
 
 
 @click.group()
@@ -40,28 +40,30 @@ def words_command(scores: Path, limit: int | None) -> None:
             click.echo(f"{document.doc_id}  {len(losses.words):,} words")
 
 
-@main.command("hard")
-def hard_command() -> None:
-    """List every document's ten hardest words in outputs/results/hard_words.csv, from outputs/words/."""
-    hard.write(inputs.read_documents(panel.DOCUMENTS), panel.panel())
-    click.echo(f"{len(hard.read()):,} hard words in {hard.HARD_WORDS}")
+@main.command("picks")
+def picks_command() -> None:
+    """Pick the ten words of every document that tell the open models apart, into
+    outputs/results/picked_words.csv, from outputs/words/."""
+    picks.write(inputs.read_documents(panel.DOCUMENTS), panel.panel(), panel.open_scores())
+    click.echo(f"{len(picks.read()):,} picked words in {picks.PICKED}")
 
 
 @main.command("questions")
 def questions_command() -> None:
-    """Build a question for every hard word that every open model has guessed at (make guesses), into
+    """Build a question for every picked word from the best open model's samples there (make samples), into
     outputs/results/candidates.csv."""
-    built = questions.build(
-        inputs.read_documents(panel.DOCUMENTS), inputs.parse_models(panel.MODELS.read_text())
-    )
-    if not built:
-        msg = "No hard word has every open model's guess yet: make guesses"
-        raise click.ClickException(msg)
+    model = panel.best(inputs.parse_models(panel.MODELS.read_text()), panel.open_scores())
+    try:
+        built, skipped = questions.build(inputs.read_documents(panel.DOCUMENTS), model)
+    except ValueError as error:  # a picked word the model hasn't sampled at
+        raise click.ClickException(str(error)) from error
     questions.write(built)
     sizes = sorted(len(question.candidates) for question in built)
+    without = "".join(f"; {count:,} with none: {reason}" for reason, count in skipped.most_common())
     click.echo(
-        f"{len(built):,} questions of {len(hard.read()):,} hard words in {questions.CANDIDATES}; "
-        f"candidates per question: median {sizes[len(sizes) // 2]}, most {sizes[-1]}"
+        f"{len(built):,} questions of {len(built) + skipped.total():,} picked words in "
+        f"{questions.CANDIDATES}, their candidates written by {model.name}{without}\n"
+        f"candidates per question: fewest {sizes[0]}, median {sizes[len(sizes) // 2]}, most {sizes[-1]}"
     )
 
 
@@ -73,27 +75,54 @@ def questions_command() -> None:
     required=True,
     help="A closed model in inputs/models.toml (repeatable).",
 )
+@click.option(
+    "--cap",
+    type=click.FloatRange(min=0, min_open=True),
+    required=True,
+    help="Dollars at list prices: no question is asked once the run has spent this.",
+)
 @click.option("--concurrency", default=4, show_default=True, help="Documents asked about at once, per model.")
 @click.option("--again", is_flag=True, help="Also ask the questions a model gave no ranking for.")
-def answers_command(names: tuple[str, ...], concurrency: int, *, again: bool) -> None:
+@click.option(
+    "--no-document",
+    "control",
+    is_flag=True,
+    help="Ask the control instead: every fifth question of a document, without its text.",
+)
+def answers_command(
+    names: tuple[str, ...], cap: float, concurrency: int, *, again: bool, control: bool
+) -> None:
     """Ask each MODEL every question it hasn't answered, through its API, into outputs/answers/. It needs
     the lab's key in the environment: ANTHROPIC_API_KEY, OPENAI_API_KEY or GOOGLE_API_KEY."""
     documents = {document.doc_id: document for document in inputs.read_documents(panel.DOCUMENTS)}
     asked = questions.read()
     try:
         chosen = closed.choose(closed.parse(closed.MODELS.read_text()), names, list(documents.values()))
-        askers = [answers.asker(model.api) for model in chosen]
+        if control:
+            chosen = [answers.control(model) for model in chosen]
+            asked = answers.control_questions(asked)
+        told = answers.NO_DOCUMENT if control else answers.INSTRUCTIONS
+        askers = [answers.asker(model.api, told) for model in chosen]
     except (ValueError, UserError) as error:  # a model that can't be asked, or a lab's key that isn't set
         raise click.ClickException(str(error)) from error
     for model in chosen:
         todo = list(answers.unanswered(model, documents, asked, again=again))
-        click.echo(
-            f"{model.name}: {len(todo):,} questions to ask, roughly ${answers.rough_usd(model, todo):,.2f}"
-        )
+        rough = answers.rough_usd(model, todo, shown=not control)
+        click.echo(f"{model.name}: {len(todo):,} questions to ask, roughly ${rough:,.2f}")
+    budget = answers.Budget(cap)
 
     async def everyone() -> list[ModelAPIError | None]:
         runs = (
-            answers.ask_all(made, model, documents, asked, concurrency=concurrency, again=again)
+            answers.ask_all(
+                made,
+                model,
+                documents,
+                asked,
+                budget=budget,
+                concurrency=concurrency,
+                again=again,
+                shown=not control,
+            )
             for made, model in zip(askers, chosen, strict=True)
         )
         return await asyncio.gather(*runs)
@@ -101,24 +130,32 @@ def answers_command(names: tuple[str, ...], concurrency: int, *, again: bool) ->
     stopped = asyncio.run(everyone())
     for model in chosen:
         click.echo(answers.summary(model, documents, asked))
-    if failed := [
+    click.echo(f"spent ${budget.spent:,.4f} of the ${cap:,.2f} cap, at list prices")
+    failed = [
         f"{model.name}: {type(failure).__name__}: {failure}"
         for model, failure in zip(chosen, stopped, strict=True)
         if failure is not None
-    ]:
+    ]
+    left = sum(len(list(answers.unanswered(model, documents, asked, again=again))) for model in chosen)
+    if budget.is_spent and left:
+        failed.append(f"the cap of ${cap:,.2f} is spent, with {left:,} questions left to ask")
+    if failed:
         raise click.ClickException("Stopped; run it again to ask the rest:\n" + "\n".join(failed))
 
 
 @main.command("report")
 def report_command() -> None:
-    """Score every closed model that has answered every question, into outputs/results/models.csv."""
+    """Report every closed model that has answered every question: outputs/results/ranks.csv and
+    models.csv, and the README's ranking and chart."""
     documents = {document.doc_id: document for document in inputs.read_documents(panel.DOCUMENTS)}
     asked = questions.read()
-    found = [report.result(model, documents, asked) for model in closed.parse(closed.MODELS.read_text())]
-    results = [one for one in found if one is not None]
-    if not results:
-        msg = f"No model has answered all {len(asked):,} questions: sg answers"
-        raise click.ClickException(msg)
-    ranges = report.rank_ranges(results, {doc_id: document.domain for doc_id, document in documents.items()})
-    report.write(results, ranges)
-    click.echo(report.table(results, ranges))
+    models = closed.parse(closed.MODELS.read_text())
+    table = report.report(models, documents, asked)
+    for model in models:
+        answered = len(report.ranks(model, documents, asked))
+        if 0 < answered < len(asked):
+            click.echo(f"not reported: {answers.summary(model, documents, asked)}")
+    if table is None:
+        click.echo(report.NOT_YET)
+    else:
+        click.echo(table.to_string(float_format=lambda value: f"{value:.3f}"))
