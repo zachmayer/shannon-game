@@ -130,7 +130,7 @@ def answers_command(
     stopped = asyncio.run(everyone())
     for model in chosen:
         click.echo(answers.summary(model, documents, asked))
-    click.echo(f"spent ${budget.spent:,.4f} of the ${cap:,.2f} cap, at list prices")
+    click.echo(f"spent ${budget.spent:,.4f} of the ${cap:,g} cap, at list prices")
     failed = [
         f"{model.name}: {type(failure).__name__}: {failure}"
         for model, failure in zip(chosen, stopped, strict=True)
@@ -138,7 +138,7 @@ def answers_command(
     ]
     left = sum(len(list(answers.unanswered(model, documents, asked, again=again))) for model in chosen)
     if budget.is_spent and left:
-        failed.append(f"the cap of ${cap:,.2f} is spent, with {left:,} questions left to ask")
+        failed.append(f"the cap of ${cap:,g} is spent, with {left:,} questions left to ask")
     if failed:
         raise click.ClickException("Stopped; run it again to ask the rest:\n" + "\n".join(failed))
 
