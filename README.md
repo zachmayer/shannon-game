@@ -73,7 +73,7 @@ So every wrong answer is a word a good model expected there.
 
 A model's score is the share of the wrong answers it ranks below the real word, averaged over the 205 questions: 1 is always first, 0.5 is a random ranking, and 0 is always last.
 
-Each model reads all of the post before the word and answers with as little reasoning as it allows. o3, Gemini 3.1 Pro and Gemini 3.8 Flash can't turn reasoning off, so theirs is not quite the same test. A model takes part if it was released before the month began. Cost is what its lab's API charges, at list prices, for the questions on 1,000 documents: about nine a document.
+Each model reads all of the post before the word and answers with as little reasoning as it allows. Six still reason first, so theirs is not quite the same test: o3 writes 620 tokens an answer, Gemini 3.1 Pro 357, Gemini 3.8 Flash 194, Claude Fable 5 91, GPT-6.1 Sol 84 and GPT-6 Astra 78, where the others write 31 to 65. A model takes part if it was released before the month began. Cost is what its lab's API charges, at list prices, for the questions on 1,000 documents: about nine a document.
 
 Other measures of the same answers are in [models.csv](outputs/results/models.csv), and every answer's rank is in [ranks.csv](outputs/results/ranks.csv).
 
