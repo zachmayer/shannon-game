@@ -83,11 +83,12 @@ def written(real: str, samples: list[Sample]) -> list[str]:
     return [phrase for _, phrase in sorted(list(different.values())[:WRITTEN], reverse=True)]
 
 
-def elsewhere(document: Document, place: Phrase, free: list[Phrase], others: list[str]) -> str:
-    """A random phrase from elsewhere in the document: one of free, the phrases that overlap none of its
-    places, that isn't in the passage shown before this place, or the same as another candidate."""
+def elsewhere(document: Document, place: Phrase, found: list[Phrase], others: list[str]) -> str:
+    """A random phrase from elsewhere in the document: one of those found in it, outside the passage shown
+    before this place, that isn't the same as another candidate. No other place plays a part, so asking at
+    more of them changes no question."""
     used = {same(candidate) for candidate in others}
-    far = [phrase for phrase in free if phrase.stop <= place.start - PASSAGE or phrase.start >= place.stop]
+    far = [phrase for phrase in found if phrase.stop <= place.start - PASSAGE or phrase.start >= place.stop]
     seed = f"{document.doc_id} {place.start} elsewhere"
     drawn = random.Random(seed).sample(far, len(far))  # noqa: S311 -- reproducible, not a secret
     texts = (normalized(document.text[phrase.start : phrase.stop]) for phrase in drawn)
@@ -100,7 +101,6 @@ def in_document(document: Document, model: Model, tokenizer: Tokenizer) -> list[
     samples = cache.cached(document, model)
     found = phrases.find(document.text, tokenizer)
     places = phrases.pick(document.doc_id, found)
-    free = [phrase for phrase in found if not any(phrase.overlaps(place) for place in places)]
     questions: list[Question] = []
     for place in places:
         if place.start not in samples:
@@ -109,7 +109,7 @@ def in_document(document: Document, model: Model, tokenizer: Tokenizer) -> list[
         real = normalized(document.text[place.start : place.stop])
         others = written(real, samples[place.start])
         if len(others) == WRITTEN:
-            other = elsewhere(document, place, free, [real, *others])
+            other = elsewhere(document, place, found, [real, *others])
             questions.append(Question(document.doc_id, place.start, (real, *others, other)))
     if len(questions) < COUNT:
         msg = (
