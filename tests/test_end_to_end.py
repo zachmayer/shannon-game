@@ -15,6 +15,7 @@ from everything_is_tokens.score import ModelSpec
 from stand_ins import OPEN_MODEL, candidates, labs_answer, whitespace_tokenizer
 
 from shannon_game import cli, closed, month, phrases, report
+from shannon_game.answers import EVERY
 from shannon_game.answers import cache as answers_cache
 from shannon_game.questions import COUNT
 from shannon_game.samples import SAMPLES_PER_CUT, Cuts, Sample, cache
@@ -24,7 +25,8 @@ TEXTS = {
     + " ".join(f"{animal}{number}" for number in range(500))
     for animal in ("cat", "dog")
 }
-QUESTIONS = 2 * COUNT
+QUESTIONS = len(TEXTS) * COUNT
+CONTROL = len(TEXTS) * len(range(0, COUNT, EVERY))
 FRONT_MATTER = "---\npublished: 2026-11-17T00:00:00+00:00\ndomain: commentary\n---\n\n"
 CLOSED_MODELS = """
 [reader]
@@ -105,7 +107,8 @@ def test_a_month_runs_from_its_scores_to_its_ranking(monkeypatch: pytest.MonkeyP
     assert "not reported: reader" in sg("report")
     assert f"reader: {QUESTIONS} of {QUESTIONS} questions answered" in sg("answers", *everyone, "--cap", "1")
     assert "reader: 0 questions to ask" in sg("answers", *everyone, "--cap", "1")
-    assert "reader.no-passage: 2 of 2" in sg("answers", *everyone, "--cap", "1", "--no-passage")
+    hidden = sg("answers", *everyone, "--cap", "1", "--no-passage")
+    assert f"reader.no-passage: {CONTROL} of {CONTROL}" in hidden
 
     sg("report")
     with report.RANKS.open(newline="") as file:
@@ -113,8 +116,8 @@ def test_a_month_runs_from_its_scores_to_its_ranking(monkeypatch: pytest.MonkeyP
     assert rows == {
         ("reader", "shown"): QUESTIONS,
         ("guesser", "shown"): QUESTIONS,
-        ("reader", "hidden"): 2,
-        ("guesser", "hidden"): 2,
+        ("reader", "hidden"): CONTROL,
+        ("guesser", "hidden"): CONTROL,
     }
     with report.CLOSED_SCORES.open(newline="") as file:
         scores = {row["model"]: float(row["score"]) for row in csv.DictReader(file)}
