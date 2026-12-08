@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from everything_is_tokens import inputs
 
-from shannon_game import panel, words
+from shannon_game import words
 from shannon_game.words import Word
 
 PICKED = Path("outputs/results/picked_words.csv")
@@ -45,7 +45,7 @@ def write(documents: list[inputs.Document], models: list[inputs.Model]) -> None:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(["doc_id", "rank", "start", "first", "end", "bits", "before", "word"])
         for document in documents:
-            losses = panel.load(document, models)
+            losses = words.cached(document, models)
             if losses is None:
                 msg = f"No current outputs/words/ file for {document.doc_id}: run make words"
                 raise ValueError(msg)

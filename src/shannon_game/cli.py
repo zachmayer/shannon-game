@@ -7,7 +7,7 @@ import click
 from everything_is_tokens import inputs
 from pydantic_ai.exceptions import ModelAPIError, UserError
 
-from shannon_game import answers, closed, panel, picks, questions, report
+from shannon_game import answers, closed, panel, picks, questions, report, words
 
 
 @click.group()
@@ -33,9 +33,9 @@ def words_command(scores: Path) -> None:
         f"{len(models)} of {len(everyone)} open models; no tokenizer.json: {', '.join(without) or 'none'}"
     )
     for document in inputs.read_documents(panel.DOCUMENTS):
-        if panel.load(document, models) is None:
-            losses = panel.word_losses(scores, document, models)
-            panel.save(document, models, losses)
+        if words.cached(document, models) is None:
+            losses = words.word_losses(scores, document, models)
+            words.save(document, models, losses)
             click.echo(f"{document.doc_id}  {len(losses.words):,} words")
 
 
@@ -44,7 +44,7 @@ def picks_command() -> None:
     """Pick every document's twenty hardest words, the ones the open models lose the most on, into
     outputs/results/picked_words.csv, from outputs/words/."""
     picks.write(inputs.read_documents(panel.DOCUMENTS), panel.panel())
-    count = sum(len(words) for words in picks.read().values())
+    count = sum(map(len, picks.read().values()))
     click.echo(f"{count:,} picked words in {picks.PICKED}")
 
 

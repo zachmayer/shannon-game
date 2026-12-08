@@ -1,13 +1,23 @@
-"""Words: the units every model is compared on, whatever its tokenizer. A document is split into words
-once, by the rule of NLTK's WordPunctTokenizer, and each model's loss on its own tokens is then shared out
-over the words' bytes."""
+"""Words: the units every open model is compared on, whatever its tokenizer. A document is split into words
+once, by the rule of NLTK's WordPunctTokenizer, and each panel model's loss on its own tokens, which
+everything-is-tokens saved, is shared out over the words' bytes. outputs/words/ keeps one file per
+document, until the document, the models or the scoring change."""
 
+import hashlib
+import json
 from dataclasses import dataclass
 from itertools import chain
+from pathlib import Path
 
 import numpy as np
 import regex
+from everything_is_tokens.inputs import Document, Model
+from everything_is_tokens.score import SCORING
 
+from shannon_game import panel
+
+WORDS = Path("outputs/words")
+WORDS_VERSION = 2  # bump when a change here or in panel.py alters a word's loss, so every file is redone
 # NLTK's WordPunctTokenizer: a piece is a run of letters, digits and underscores, or a run of other
 # characters that aren't whitespace. "don't" is three pieces (don, ', t) and so is "3.14"; "snake_case" is
 # one. NLTK runs this pattern on the regex package, as here: Python's re reads "²", emoji joiners and
@@ -30,6 +40,14 @@ class Word:
     start: int  # where the whitespace before the word begins: the word itself, if there is none
     first: int  # the word's first character
     end: int  # just past the word's last character
+
+
+@dataclass(frozen=True)
+class WordLosses:
+    """A document's words and each panel model's loss on each, in nats."""
+
+    words: list[Word]
+    loss: np.ndarray  # [model, word]: -ln p(the whitespace before the word, then the word | the text before)
 
 
 def split(text: str) -> list[Word]:
@@ -100,3 +118,75 @@ def loss_between(ends: np.ndarray, losses: np.ndarray, starts: np.ndarray, stops
     last = np.append(ends[1:] != ends[:-1], True) & (ends > 0)
     byte, loss_to = np.concatenate(([0], ends[last])), np.concatenate(([0.0], total[last]))
     return np.interp(stops, byte, loss_to) - np.interp(starts, byte, loss_to)
+
+
+def token_losses(scores: Path, document: Document, model: Model) -> np.ndarray:
+    """The model's loss on each of its tokens of the document, in nats, from everything-is-tokens' cache.
+    The score must be of this exact text, by this exact model, under the submodule's scoring."""
+    file = scores / document.doc_id / f"{model.name}.json"
+    if not file.exists():
+        msg = f"No score at {file}. Score the pair in everything-is-tokens, or pass the folder that has it."
+        raise FileNotFoundError(msg)
+    record = json.loads(file.read_text())
+    current = (document.sha256, model.spec, SCORING)
+    if (record["text_sha256"], record["model_config"], record["scoring"]) != current:
+        msg = f"{file} scores another text, model revision or scorer than the submodule's: rescore it there"
+        raise ValueError(msg)
+    return -np.array(record["logprob"], dtype=np.float64)
+
+
+def word_losses(scores: Path, document: Document, models: list[Model]) -> WordLosses:
+    """Each model's loss on each of the document's words."""
+    words = split(document.text)
+    starts = np.array([word.start for word in words])
+    stops = np.array([word.end for word in words])
+    loss = np.empty((len(models), len(words)), dtype=np.float32)
+    for row, model in enumerate(models):
+        losses = token_losses(scores, document, model)
+        encoding = panel.tokenizer(model.hf, model.revision).encode(document.text, add_special_tokens=False)
+        if len(encoding.ids) != len(losses):
+            msg = (
+                f"{model.name} splits {document.doc_id} into {len(encoding.ids)} tokens here, but was scored "
+                f"on {len(losses)}: its tokenizer.json isn't the tokenizer it was scored with"
+            )
+            raise ValueError(msg)
+        ends = token_ends(encoding.offsets, document.text)
+        loss[row] = loss_between(ends, losses, starts, stops)
+    return WordLosses(words, loss)
+
+
+def path(doc_id: str) -> Path:
+    return WORDS / f"{doc_id}.npz"
+
+
+def key(document: Document, models: list[Model]) -> str:
+    """Everything that decides a document's file in outputs/words/, hashed."""
+    parts = [WORDS_VERSION, SCORING, document.sha256, [[model.name, model.spec] for model in models]]
+    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
+
+
+def cached(document: Document, models: list[Model]) -> WordLosses | None:
+    """The document's saved word losses, or None if there are none for this text and these models."""
+    file = path(document.doc_id)
+    if not file.exists():
+        return None
+    with np.load(file) as saved:
+        if str(saved["key"]) != key(document, models):
+            return None
+        spans = zip(saved["start"].tolist(), saved["first"].tolist(), saved["end"].tolist(), strict=True)
+        return WordLosses([Word(*span) for span in spans], saved["loss"])
+
+
+def save(document: Document, models: list[Model], losses: WordLosses) -> None:
+    """One document's file, written whole or not at all."""
+    WORDS.mkdir(parents=True, exist_ok=True)
+    partial = WORDS / f"{document.doc_id}.partial.npz"
+    np.savez_compressed(
+        partial,
+        key=key(document, models),
+        start=np.array([word.start for word in losses.words]),
+        first=np.array([word.first for word in losses.words]),
+        end=np.array([word.end for word in losses.words]),
+        loss=losses.loss,
+    )
+    partial.replace(path(document.doc_id))

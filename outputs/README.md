@@ -2,7 +2,7 @@
 
 - `words/`: one `<doc_id>.npz` per document, from `make words`. Not in git: 41 MB for the 22 posts.
   - Each holds the document's words (the UTF-8 byte offsets where a word's whitespace starts, where the word starts and where it ends) and each panel model's loss on each word, in nats.
-  - A file is rebuilt when its document's text changes, when the panel's models change in the submodule's `inputs/models.toml`, when the submodule's `SCORING` changes, or when `WORDS_VERSION` changes in `src/shannon_game/panel.py`.
+  - A file is rebuilt when its document's text changes, when the panel's models change in the submodule's `inputs/models.toml`, when the submodule's `SCORING` changes, or when `WORDS_VERSION` changes in `src/shannon_game/words.py`.
 - `samples/`: one `<doc_id>/<model>.json` per document and open model, from `make samples`. Not in git, and paid for.
   - Each holds the continuations the model sampled where the text is cut, 32 at each cut, keyed by the cut's byte offset. There is a cut at each picked word: its `start` in `picked_words.csv`.
   - November's files also hold cuts that earlier designs asked about and this one doesn't.

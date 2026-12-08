@@ -9,14 +9,14 @@ from pathlib import Path
 import pytest
 from everything_is_tokens import inputs
 from everything_is_tokens.score import SCORING, ModelSpec
+from stand_ins import OPEN_MODEL
 from tokenizers import Tokenizer, decoders, models
 
 from shannon_game import samples
 from shannon_game.samples import SAMPLES_PER_CUT, SAMPLING, SEED_BYTES, Cuts, cache, continuation, cut_seed
 
-MODEL = inputs.Model("m", "org/m", "abc", "L4", "<s>", False, True, False, 1.0, "bfloat16", False)  # noqa: FBT003 -- its fields
 DOCUMENT = inputs.Document("web_a", "# T\nhi there", domain="web")  # its words' whitespace starts at 1, 3, 6
-FILE = Path("outputs/samples/web_a/m.json")
+FILE = Path("outputs/samples/web_a/tiny.json")
 
 
 def seeds(_spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[str]]]:
@@ -67,18 +67,18 @@ def test_samples_are_saved_per_pair_and_only_missing_cuts_are_sampled(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    assert cache.missing(MODEL, {DOCUMENT: [3, 6]}) == {DOCUMENT: [3, 6]}
-    lines = list(cache.run(MODEL, {DOCUMENT: [3]}, seeds))
-    assert lines == ["m  web_a  cuts=1 samples=32"]
-    assert cache.path("web_a", "m") == FILE
+    assert cache.missing(OPEN_MODEL, {DOCUMENT: [3, 6]}) == {DOCUMENT: [3, 6]}
+    lines = list(cache.run(OPEN_MODEL, {DOCUMENT: [3]}, seeds))
+    assert lines == ["tiny  web_a  cuts=1 samples=32"]
+    assert cache.path("web_a", "tiny") == FILE
     record = json.loads(FILE.read_text())
     seed = cut_seed(DOCUMENT.text, 3)
     assert record["samples"] == {"3": [f" {seed + n}" for n in range(32)]}  # every sample of the cut
     assert (record["text_sha256"], record["sampling"]) == (DOCUMENT.sha256, SAMPLING)
-    assert cache.missing(MODEL, {DOCUMENT: [3, 6]}) == {DOCUMENT: [6]}
-    list(cache.run(MODEL, {DOCUMENT: [6]}, seeds))
-    assert cache.missing(MODEL, {DOCUMENT: [3, 6]}) == {}
-    both = cache.cached(DOCUMENT, MODEL)
+    assert cache.missing(OPEN_MODEL, {DOCUMENT: [3, 6]}) == {DOCUMENT: [6]}
+    list(cache.run(OPEN_MODEL, {DOCUMENT: [6]}, seeds))
+    assert cache.missing(OPEN_MODEL, {DOCUMENT: [3, 6]}) == {}
+    both = cache.cached(DOCUMENT, OPEN_MODEL)
     assert sorted(both) == [3, 6]
     assert both[3] == record["samples"]["3"]  # adding a cut leaves the first one's samples as they were
 
@@ -87,12 +87,12 @@ def test_a_rerun_draws_the_same_samples_whichever_cuts_are_asked_together(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    list(cache.run(MODEL, {DOCUMENT: [3]}, seeds))
-    list(cache.run(MODEL, {DOCUMENT: [6]}, seeds))
-    one_at_a_time = cache.cached(DOCUMENT, MODEL)
+    list(cache.run(OPEN_MODEL, {DOCUMENT: [3]}, seeds))
+    list(cache.run(OPEN_MODEL, {DOCUMENT: [6]}, seeds))
+    one_at_a_time = cache.cached(DOCUMENT, OPEN_MODEL)
     monkeypatch.setattr(cache, "SAMPLES", tmp_path / "again")
-    list(cache.run(MODEL, {DOCUMENT: [6, 1, 3]}, seeds))
-    together = cache.cached(DOCUMENT, MODEL)
+    list(cache.run(OPEN_MODEL, {DOCUMENT: [6, 1, 3]}, seeds))
+    together = cache.cached(DOCUMENT, OPEN_MODEL)
     assert sorted(together) == [1, 3, 6]
     assert {cut: together[cut] for cut in (3, 6)} == one_at_a_time
 
@@ -101,26 +101,26 @@ def test_changed_settings_make_samples_stale_and_sampling_again_replaces_them(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    list(cache.run(MODEL, {DOCUMENT: [3, 6]}, seeds))
-    assert cache.stale(MODEL, [DOCUMENT]) == []
+    list(cache.run(OPEN_MODEL, {DOCUMENT: [3, 6]}, seeds))
+    assert cache.stale(OPEN_MODEL, [DOCUMENT]) == []
     monkeypatch.setattr(cache, "SAMPLING", "other settings")
-    assert cache.cached(DOCUMENT, MODEL) == {}
-    assert cache.missing(MODEL, {DOCUMENT: [3, 6]}) == {DOCUMENT: [3, 6]}
-    assert cache.stale(MODEL, [DOCUMENT]) == [FILE]  # what the entrypoint stops at
-    list(cache.run(MODEL, {DOCUMENT: [6]}, seeds))
-    assert sorted(cache.cached(DOCUMENT, MODEL)) == [6]  # the first settings' samples are gone
+    assert cache.cached(DOCUMENT, OPEN_MODEL) == {}
+    assert cache.missing(OPEN_MODEL, {DOCUMENT: [3, 6]}) == {DOCUMENT: [3, 6]}
+    assert cache.stale(OPEN_MODEL, [DOCUMENT]) == [FILE]  # what the entrypoint stops at
+    list(cache.run(OPEN_MODEL, {DOCUMENT: [6]}, seeds))
+    assert sorted(cache.cached(DOCUMENT, OPEN_MODEL)) == [6]  # the first settings' samples are gone
 
 
 def test_a_changed_text_or_model_makes_its_samples_stale(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    list(cache.run(MODEL, {DOCUMENT: [3]}, seeds))
+    list(cache.run(OPEN_MODEL, {DOCUMENT: [3]}, seeds))
     edited = inputs.Document("web_a", "# T\nhi there!", domain="web")
-    moved = replace(MODEL, revision="def")
-    assert cache.cached(edited, MODEL) == {}
+    moved = replace(OPEN_MODEL, revision="def")
+    assert cache.cached(edited, OPEN_MODEL) == {}
     assert cache.cached(DOCUMENT, moved) == {}
-    assert cache.stale(MODEL, [edited]) == [FILE]
+    assert cache.stale(OPEN_MODEL, [edited]) == [FILE]
     assert cache.stale(moved, [DOCUMENT]) == [FILE]
 
 
@@ -128,8 +128,8 @@ def test_a_cut_that_comes_back_a_sample_short_is_refused_and_not_saved(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(ValueError, match="m didn't write 32 samples at every cut of web_a"):
-        list(cache.run(MODEL, {DOCUMENT: [3]}, one_short))
+    with pytest.raises(ValueError, match="tiny didn't write 32 samples at every cut of web_a"):
+        list(cache.run(OPEN_MODEL, {DOCUMENT: [3]}, one_short))
     assert not FILE.exists()
 
 
@@ -137,10 +137,10 @@ def test_the_plan_says_the_model_its_gpu_and_what_is_left_to_sample(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    list(cache.run(MODEL, {DOCUMENT: [3]}, seeds))
+    list(cache.run(OPEN_MODEL, {DOCUMENT: [3]}, seeds))
     cuts = {DOCUMENT: [1, 3, 6]}
-    assert cache.plan(MODEL, cuts, cache.missing(MODEL, cuts)).splitlines() == [
-        "m on L4",
+    assert cache.plan(OPEN_MODEL, cuts, cache.missing(OPEN_MODEL, cuts)).splitlines() == [
+        "tiny on L4",
         "  documents: 1",
         "  cuts: 2 of 3 (1 already sampled)",
         "  samples at each cut: 32, of 24 tokens: 64 continuations",
