@@ -28,8 +28,9 @@ From [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens), 
 
 From this repo:
 
-- **Closed models:** [`inputs/models.toml`](inputs/models.toml), the general text models the OpenAI, Anthropic and Gemini APIs list as current, each with its release date and list prices, and its training cutoff where it needs one: 38 models. Three kinds are left out:
-  - OpenAI's Pro tier: its two models would cost more than all the others together.
+- **Closed models:** [`inputs/models.toml`](inputs/models.toml), the general text models the OpenAI, Anthropic and Gemini APIs list as current, each with its release date and list prices, and its training cutoff where it needs one: 38 models. Four kinds are left out:
+  - Specialised models (cyber, life sciences, law, healthcare), and Claude Mythos, whose access is limited.
+  - OpenAI's Pro tier (Zach, 2026-12-07): its two models would cost more than all the others together.
   - Gemini 2.5 Flash-Lite and Gemini 4 Argon: Google's API answers that each is no longer available to new users (2026-12-07 and 2026-12-08).
   - Deprecated models, but for GPT-5 and o3, which Zach wanted asked before OpenAI retires them on 2026-12-11.
 

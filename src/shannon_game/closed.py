@@ -33,8 +33,7 @@ class ClosedModel:
     cache_read_usd: float
     cache_write_usd: float
     output_usd: float
-    # the last day its lab says its training data reaches: None where inputs/models.toml records none
-    cutoff: date | None = None
+    cutoff: date | None = None  # the last day its lab says its training data reaches
 
     @property
     def lab(self) -> str:
@@ -88,9 +87,8 @@ def month_began(documents: Iterable[Document]) -> date:
 def choose(
     models: list[ClosedModel], names: tuple[str, ...], documents: Iterable[Document]
 ) -> list[ClosedModel]:
-    """The named models, each trained only on text from before the documents' month began: a model trained
-    later may have read them. A model released before the month was, and one released later needs its
-    lab's stated cutoff to be before the month."""
+    """The named models, each trained before the documents' month began: one trained later may have read
+    them."""
     by_name = {model.name: model for model in models}
     began = month_began(documents)
     if unknown := [name for name in names if name not in by_name]:
