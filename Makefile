@@ -30,7 +30,7 @@ picks: ## Each document's twenty hardest words, into outputs/results/picked_word
 
 ##@ Run on Modal, which costs money (set it up first: everything-is-tokens/modal/README.md)
 samples: ## The best open model's sampled continuations at every picked word, into outputs/samples/
-	uv run --locked modal run modal/app.py::sample $(ARGS)
+	uv run --locked modal run modal/app.py::sample
 
 prune: ## After a run, delete the models' weights on Modal: the Volume everything-is-tokens shares
 	uv run --locked modal volume delete everything-is-tokens-weights --yes --allow-missing

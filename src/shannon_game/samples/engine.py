@@ -11,16 +11,14 @@ from transformers import PreTrainedTokenizerBase
 from vllm import SamplingParams
 from vllm.inputs import TokensPrompt
 
-from shannon_game.samples import CONTEXT, Cuts, Sampling
+from shannon_game.samples import CONTEXT, NEW_TOKENS, SAMPLES_PER_CUT, TEMPERATURE, Cuts, cut_seed
 
 
-def sampled_continuations(
-    spec: ModelSpec, documents: list[Cuts], sampling: Sampling
-) -> Iterator[list[list[str]]]:
-    """What the model writes after the text before each cut, sampling.samples times over, for each
-    document in turn: every token drawn from its whole distribution at sampling.temperature. A cut's
-    samples are one request, seeded with sampling.cut_seed. vLLM seeds the nth of them n higher and draws
-    a token with noise hashed from its request's seed, its position and the token: a draw's noise is the
+def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[str]]]:
+    """What the model writes after the text before each cut, SAMPLES_PER_CUT times over, for each document
+    in turn: every token drawn from its whole distribution at TEMPERATURE, with no top-p or top-k cut. A
+    cut's samples are one request, seeded with cut_seed. vLLM seeds the nth of them n higher and draws a
+    token with noise hashed from its request's seed, its position and the token: a draw's noise is the
     same whatever else is in the batch. The model is loaded with prefix caching, so a cut's samples
     share one reading of the text before it: vLLM makes each sample a request of its own, and without
     the cache each would read all of that text again. The weights must already be downloaded."""
@@ -36,12 +34,12 @@ def sampled_continuations(
             prompts = [TokensPrompt(prompt_token_ids=[start, *ids]) for ids in before]
             draws = [
                 SamplingParams(
-                    n=sampling.samples,
-                    temperature=sampling.temperature,
+                    n=SAMPLES_PER_CUT,
+                    temperature=TEMPERATURE,
                     top_p=1.0,
                     top_k=0,  # vLLM's "no cut"
-                    seed=sampling.cut_seed(text, cut),
-                    max_tokens=sampling.new_tokens,
+                    seed=cut_seed(text, cut),
+                    max_tokens=NEW_TOKENS,
                 )
                 for cut in cuts
             ]

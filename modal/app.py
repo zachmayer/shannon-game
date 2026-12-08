@@ -4,14 +4,13 @@ everything-is-tokens' image, weights and GPU settings, so a sample is drawn by t
 scores."""
 
 from collections.abc import Iterator
-from pathlib import Path
 
 import modal
 from everything_is_tokens import inputs
 from everything_is_tokens.score import ModelSpec
 
 from shannon_game import panel, picks
-from shannon_game.samples import SAMPLING, Cuts, Sampling, cache
+from shannon_game.samples import Cuts, cache
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -50,47 +49,33 @@ def downloader(*, gated: bool) -> modal.Function:
 
 
 @app.function(timeout=4 * 3600, volumes={HF_HOME: weights.read_only()}, env=GPU_ENV, block_network=True)
-def sampled_continuations(
-    spec: ModelSpec, documents: list[Cuts], sampling: Sampling
-) -> Iterator[list[list[str]]]:
+def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[str]]]:
     """engine.sampled_continuations on a GPU (the model's own, set per call)."""
     weights.reload()  # a container kept from an earlier model mounted the Volume before this one's download
-    yield from engine.sampled_continuations(spec, documents, sampling)
+    yield from engine.sampled_continuations(spec, documents)
 
 
 @app.local_entrypoint()
-def sample(
-    model: str = "",
-    cuts: str = str(picks.PICKED),
-    samples: int = SAMPLING.samples,
-    temperature: float = SAMPLING.temperature,
-    new_tokens: int = SAMPLING.new_tokens,
-) -> None:
-    """One open model's sampled continuations at every cut of a CSV (its columns doc_id and start) not yet
-    in outputs/samples/: by default the month's best open model, at every picked word, under the settings
-    the questions are built from. It says what it will sample, then the model downloads and samples on its
-    own GPU, and each document is saved as it arrives. It stops rather than replace samples made with
-    other settings."""
-    sampling = Sampling(samples=samples, new_tokens=new_tokens, temperature=temperature)
-    entries = inputs.parse_models(panel.MODELS.read_text())
-    by_name = {entry.name: entry for entry in entries}
-    if model and model not in by_name:
-        msg = f"Not in {panel.MODELS}: {model}"
-        raise SystemExit(msg)
-    entry = by_name[model] if model else panel.best(entries, panel.open_scores())
-    wanted = cache.read_cuts(Path(cuts), inputs.read_documents(panel.DOCUMENTS))
-    if stale := cache.stale(entry, wanted, sampling):
+def sample() -> None:
+    """The month's best open model's continuations at every picked word not yet in outputs/samples/. It
+    says what it will sample, then the model downloads and samples on its own GPU, and each document is
+    saved as it arrives. It stops rather than replace samples made with other settings."""
+    model = panel.best(inputs.parse_models(panel.MODELS.read_text()), panel.open_scores())
+    picked = picks.read()
+    documents = inputs.read_documents(panel.DOCUMENTS)
+    cuts = {document: [word.start for word in picked[document.doc_id]] for document in documents}
+    if stale := cache.stale(model, documents):
         msg = (
-            f"{len(stale)} of these documents have samples by {entry.name} made with other settings, or from "
+            f"{len(stale)} of the documents have samples by {model.name} made with other settings, or from "
             f"another text or model entry, which sampling again would replace. Move them aside first: one "
             f"is {stale[0]}"
         )
         raise SystemExit(msg)
-    todo = cache.missing(entry, wanted, sampling)
-    print(cache.plan(entry, wanted, todo, sampling))
+    todo = cache.missing(model, cuts)
+    print(cache.plan(model, cuts, todo))
     if not todo:
         return
-    downloader(gated=entry.gated).remote(entry.spec)
-    sampler = sampled_continuations.with_options(gpu=entry.gpu).remote_gen
-    for line in cache.run(entry, todo, sampling, sampler):
+    downloader(gated=model.gated).remote(model.spec)
+    sampler = sampled_continuations.with_options(gpu=model.gpu).remote_gen
+    for line in cache.run(model, todo, sampler):
         print(line)

@@ -7,7 +7,7 @@ from everything_is_tokens.score import ModelSpec
 
 from shannon_game import picks, questions
 from shannon_game.questions import REAL, SAMPLED, Candidate, Question
-from shannon_game.samples import SAMPLING, Cuts, Sampling, cache
+from shannon_game.samples import SAMPLES_PER_CUT, Cuts, cache
 from shannon_game.words import Word
 
 MODEL = inputs.Model("m", "org/m", "abc", "L4", "<s>", False, True, False, 1.0, "bfloat16", False)  # noqa: FBT003 -- its fields
@@ -151,11 +151,6 @@ def test_a_normalized_word_is_its_own_normal_form(word: str) -> None:
     assert questions.normalized(once) == once  # so a model that copies a candidate exactly names it
 
 
-def test_questions_read_only_the_samples_drawn_under_the_settings_that_were_paid_for() -> None:
-    sampler = "sampler 1, 4000 tokens before, 24 new, 32 samples, temperature 1.0, seed 0"
-    assert SAMPLING.settings.endswith(f"; {sampler}")
-
-
 def write_picks(rows: list[str]) -> None:
     picks.PICKED.parent.mkdir(parents=True)
     picks.PICKED.write_text("doc_id,rank,start,first,end,bits,before,word\n" + "\n".join(rows) + "\n")
@@ -164,8 +159,8 @@ def write_picks(rows: list[str]) -> None:
 def says(*words: str) -> cache.Sampler:
     """A sampler whose samples at every cut begin with these words, one each, in turn."""
 
-    def sampler(_spec: ModelSpec, documents: list[Cuts], sampling: Sampling) -> Iterator[list[list[str]]]:
-        drawn = [f" {words[number % len(words)]} and" for number in range(sampling.samples)]
+    def sampler(_spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[str]]]:
+        drawn = [f" {words[number % len(words)]} and" for number in range(SAMPLES_PER_CUT)]
         return iter([[drawn for _ in cuts] for _, cuts in documents])
 
     return sampler
@@ -179,8 +174,8 @@ def test_questions_are_built_from_the_cached_samples_and_read_back(
     write_picks(["web_a,1,6,7,12,9.0,# T hi,there", "web_a,2,12,13,16,5.0,# T hi there,you"])
     with pytest.raises(ValueError, match="m has no current samples at byte 6 of web_a: run make samples"):
         questions.build([document], MODEL)
-    list(cache.run(MODEL, [(document, [6])], SAMPLING, says("folks", "all", "there", "everyone")))
-    list(cache.run(MODEL, [(document, [12])], SAMPLING, says("you", "folks")))  # one other word: too few
+    list(cache.run(MODEL, {document: [6]}, says("folks", "all", "there", "everyone")))
+    list(cache.run(MODEL, {document: [12]}, says("you", "folks")))  # one other word: too few
     built, skipped = questions.build([document], MODEL)
     assert dict(skipped) == {questions.TOO_FEW: 1}
     (made,) = built
@@ -195,8 +190,6 @@ def test_questions_are_built_from_the_cached_samples_and_read_back(
     assert questions.CANDIDATES.read_text().splitlines()[0] == "doc_id,start,number,word,kind"
     assert questions.read() == built
     # samples drawn under other settings are not the questions' samples
-    other = Sampling(samples=4, new_tokens=24, temperature=1.0)
-    monkeypatch.setattr(cache, "SAMPLES", tmp_path / "other")
-    list(cache.run(MODEL, [(document, [6, 12])], other, says("folks", "all", "there", "everyone")))
+    monkeypatch.setattr(cache, "SAMPLING", "other settings")
     with pytest.raises(ValueError, match="run make samples"):
         questions.build([document], MODEL)

@@ -13,7 +13,7 @@ from pathlib import Path
 from everything_is_tokens import inputs
 
 from shannon_game import picks, words
-from shannon_game.samples import SAMPLING, cache
+from shannon_game.samples import cache
 from shannon_game.words import Word
 
 CANDIDATES = Path("outputs/results/candidates.csv")
@@ -125,13 +125,13 @@ def question(doc_id: str, word: Word, data: bytes, samples: list[str]) -> Questi
 
 
 def build(documents: list[inputs.Document], model: inputs.Model) -> tuple[list[Question], Counter[str]]:
-    """A question for every picked word that has one, in the picks' order, from the samples the open
-    model drew under SAMPLING (make samples); and how many picked words have none, by reason."""
+    """A question for every picked word that has one, in the picks' order, from the open model's samples
+    (make samples); and how many picked words have none, by reason."""
     picked = picks.read()
     built: list[Question] = []
     skipped: Counter[str] = Counter()
     for document in documents:
-        samples = cache.cached(document, model, SAMPLING)
+        samples = cache.cached(document, model)
         data = document.text.encode("utf-8")
         for word in picked[document.doc_id]:
             if word.start not in samples:
