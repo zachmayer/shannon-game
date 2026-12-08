@@ -5,15 +5,15 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from everything_is_tokens import inputs
+from everything_is_tokens.inputs import Document
 
-from shannon_game import answers, report
+from shannon_game import report
+from shannon_game.answers import Answer, cache, control
 from shannon_game.closed import ClosedModel, Usage
-from shannon_game.questions import Candidate, Kind, Question
+from shannon_game.questions import Candidate, Kind, Question, by_document
 
-PUBLISHED = "2026-11-17T00:00:00+00:00"
 DOCUMENTS = {
-    doc_id: inputs.Document(doc_id, "# T\nhi there you", published=PUBLISHED, domain="web")
+    doc_id: Document(doc_id, "# T\nhi there you", published="2026-11-17T00:00:00+00:00", domain="web")
     for doc_id in ("web_a", "web_b")
 }
 FOUR = (
@@ -24,7 +24,8 @@ FOUR = (
 )
 THREE = (Candidate("you", Kind.REAL), Candidate("there", Kind.SAMPLED), Candidate("T", Kind.SAMPLED))
 # two questions of one document and one of another: the first and the third are the control's
-ASKED = [Question("web_a", 6, FOUR), Question("web_a", 12, THREE), Question("web_b", 6, FOUR)]
+FIRST, SECOND, THIRD = Question("web_a", 6, FOUR), Question("web_a", 12, THREE), Question("web_b", 6, FOUR)
+QUESTIONS = [FIRST, SECOND, THIRD]
 CLAUDE = ClosedModel("claude", "anthropic:claude", date(2026, 9, 1), 4.0, 0.2, 5.0, 20.0)
 GPT = ClosedModel("gpt", "openai:gpt", date(2026, 10, 1), 2.0, 0.1, 2.5, 10.0)
 GEMINI = ClosedModel("gemini", "google:gemini", date(2026, 8, 1), 1.0, 0.1, 1.0, 5.0)
@@ -32,25 +33,21 @@ USAGE = Usage(input_tokens=1000, cache_read_tokens=0, cache_write_tokens=0, outp
 README = "# Bench\n\nOne line.\n\n<!-- results:start -->\nold\n<!-- results:end -->\n\n## Details\n"
 
 
-def answer(question: Question, place: int | None) -> answers.Answer:
+def answer(question: Question, place: int | None) -> Answer:
     """An answer that ranks the question's real word at place: no ranking for None."""
-    words = question.words
     if place is None:
-        return answers.Answer(words, None, "refused", 3, USAGE)
+        return Answer(None, "refused", 3, USAGE)
     (real,) = [candidate.word for candidate in question.candidates if candidate.kind is Kind.REAL]
-    others = [word for word in words if word != real]
-    return answers.Answer(words, [*others[: place - 1], real, *others[place - 1 :]], "", 1, USAGE)
+    ranking = [word for word in question.words if word != real]
+    ranking.insert(place - 1, real)
+    return Answer(ranking, None, 1, USAGE)
 
 
-def save(model: ClosedModel, places: dict[tuple[str, int], int | None]) -> None:
-    """Save the model's answers: the real word's place in each, by the question's document and cut."""
-    by_question = {(question.doc_id, question.cut): question for question in ASKED}
-    for doc_id, document in DOCUMENTS.items():
-        found = {
-            cut: answer(by_question[doc, cut], place) for (doc, cut), place in places.items() if doc == doc_id
-        }
-        if found:
-            answers.save(model, document, found)
+def save(model: ClosedModel, places: dict[Question, int | None]) -> None:
+    """Save the model's answers: the real word's place in each."""
+    for doc_id, questions in by_document(list(places)).items():
+        answers = {question: answer(question, places[question]) for question in questions}
+        cache.save(model, DOCUMENTS[doc_id], answers)
 
 
 def read(path: Path) -> list[dict[str, str]]:
@@ -64,16 +61,16 @@ def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     Gemini's to one question."""
     monkeypatch.chdir(tmp_path)
     Path("README.md").write_text(README)
-    save(CLAUDE, {("web_a", 6): 1, ("web_a", 12): None, ("web_b", 6): 2})
-    save(GPT, {("web_a", 6): 3, ("web_a", 12): 1, ("web_b", 6): 4})
-    save(GEMINI, {("web_a", 6): 1})
-    save(answers.control(CLAUDE), {("web_a", 6): 2, ("web_b", 6): 4})
-    save(answers.control(GPT), {("web_a", 6): 1})  # one of the control's two questions
+    save(CLAUDE, {FIRST: 1, SECOND: None, THIRD: 2})
+    save(GPT, {FIRST: 3, SECOND: 1, THIRD: 4})
+    save(GEMINI, {FIRST: 1})
+    save(control(CLAUDE), {FIRST: 2, THIRD: 4})
+    save(control(GPT), {FIRST: 1})  # one of the control's two questions
 
 
 @pytest.mark.usefixtures("run")
 def test_ranks_has_a_row_for_each_answer_of_each_model_that_answered_every_question() -> None:
-    report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, ASKED)
+    report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
     rows = read(report.RANKS)
     assert list(rows[0]) == [
         "model",
@@ -89,8 +86,8 @@ def test_ranks_has_a_row_for_each_answer_of_each_model_that_answered_every_quest
         "output_tokens",
         "usd",
     ]
-    found = [(row["model"], row["doc_id"], row["cut"], row["document"], row["place"]) for row in rows]
-    assert found == [
+    places = [(row["model"], row["doc_id"], row["cut"], row["document"], row["place"]) for row in rows]
+    assert places == [
         ("gpt", "web_a", "6", "shown", "3"),
         ("gpt", "web_a", "12", "shown", "1"),
         ("gpt", "web_b", "6", "shown", "4"),  # its one control answer isn't the whole control: left out
@@ -108,7 +105,7 @@ def test_ranks_has_a_row_for_each_answer_of_each_model_that_answered_every_quest
 
 @pytest.mark.usefixtures("run")
 def test_models_has_every_measure_of_each_models_answers_best_headline_first() -> None:
-    table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, ASKED)
+    table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
     assert table is not None
     claude, gpt = read(report.CLOSED_SCORES)
     assert list(claude) == ["model", *report.MODEL_COLUMNS]
@@ -132,7 +129,7 @@ def test_models_has_every_measure_of_each_models_answers_best_headline_first() -
 
 @pytest.mark.usefixtures("run")
 def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
-    report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, ASKED)
+    report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
     readme = Path("README.md").read_text()
     before, rest = readme.split("<!-- results:start -->\n")
     block, after = rest.split("\n<!-- results:end -->")
@@ -168,8 +165,8 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
 def test_a_report_on_no_answers_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     Path("README.md").write_text(README)
-    save(GEMINI, {("web_a", 6): 1})
-    assert report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, ASKED) is None
+    save(GEMINI, {FIRST: 1})
+    assert report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS) is None
     assert report.RANKS.read_text() == ",".join(report.RANK_COLUMNS) + "\n"
     assert report.CLOSED_SCORES.read_text() == ",".join(["model", *report.MODEL_COLUMNS]) + "\n"
     assert Path("README.md").read_text() == README.replace("old", report.NOT_YET)
@@ -179,7 +176,7 @@ def test_a_report_on_no_answers_says_so(tmp_path: Path, monkeypatch: pytest.Monk
 @pytest.mark.usefixtures("run")
 def test_a_model_released_once_the_month_began_is_marked_and_its_cutoff_reported() -> None:
     late = replace(GPT, released=date(2026, 11, 1), cutoff=date(2026, 6, 30))
-    report.report([late, CLAUDE], DOCUMENTS, ASKED)
+    report.report([late, CLAUDE], DOCUMENTS, QUESTIONS)
     claude, gpt = read(report.CLOSED_SCORES)
     assert (claude["released"], claude["cutoff"]) == ("2026-09-01", "")
     assert (gpt["released"], gpt["cutoff"]) == ("2026-11-01", "2026-06-30")
@@ -191,16 +188,16 @@ def test_a_model_released_once_the_month_began_is_marked_and_its_cutoff_reported
 
 @pytest.mark.usefixtures("run")
 def test_a_ranking_of_models_released_before_the_month_has_no_mark() -> None:
-    report.report([GPT, CLAUDE], DOCUMENTS, ASKED)
+    report.report([GPT, CLAUDE], DOCUMENTS, QUESTIONS)
     assert report.LATE not in Path("README.md").read_text()
 
 
 @pytest.mark.usefixtures("run")
 def test_one_model_or_one_document_has_no_swap_note() -> None:
-    report.report([CLAUDE], DOCUMENTS, ASKED)
+    report.report([CLAUDE], DOCUMENTS, QUESTIONS)
     assert "Ranking the candidates at random scores 0.551.\n" in Path("README.md").read_text()
 
 
 def test_chance_is_each_questions_own_by_its_number_of_candidates(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(report.score, "HEADLINE", "first")
-    assert report.chance(ASKED) == pytest.approx((1 / 4 + 1 / 3 + 1 / 4) / 3)
+    assert report.chance(QUESTIONS) == pytest.approx((1 / 4 + 1 / 3 + 1 / 4) / 3)

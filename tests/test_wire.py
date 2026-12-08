@@ -18,7 +18,9 @@ from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.google import GoogleProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
-from shannon_game import answers, closed
+from shannon_game import closed
+from shannon_game.answers import MAX_TOKENS, Answer, engine
+from shannon_game.closed import Usage
 from shannon_game.questions import Candidate, Kind, Question
 
 RANKED = ["there", "you", "T"]
@@ -122,25 +124,29 @@ class ForgetfulLab(Lab):
         return httpx2.Response(200, json=json.loads(json.dumps(self.reply).replace(TOLD, SHORT)))
 
 
-def asked_again(model: Model, lab: Lab, api: str) -> tuple[dict[str, Any], dict[str, Any]]:
-    """The bodies of the two requests the model's lab received for QUESTION: the question, then the question
-    with the lab's first answer and what was wrong with it."""
-    content = answers.prompt(TEXT, QUESTION, [3, 6], cache_point=answers.caches_at_marks(api))
-    ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, QUESTION.words))
-    assert (ranking, error, usage.requests) == (RANKED, "", 2)
-    first, second = lab.bodies
-    return first, second
+def ask(model: Model, api: str) -> Answer:
+    """The model's answer to QUESTION, the third of its document. api is the model's name in
+    inputs/models.toml: it decides the cache marks."""
+    prompt = engine.prompt(TEXT, QUESTION, [3, 6], cache_point=engine.caches_at_marks(api))
+    answer = asyncio.run(engine.ask(engine.make_agent(model), prompt, QUESTION.words))
+    assert (answer.ranking, answer.error) == (RANKED, None)
+    return answer
 
 
-def asked(model: Model, lab: Lab, api: str) -> tuple[dict[str, Any], Any]:
-    """The body of the one request the model's lab received for QUESTION, the third of its document, and
-    the usage reported back. api is the model's name in inputs/models.toml: it decides the cache marks."""
-    content = answers.prompt(TEXT, QUESTION, [3, 6], cache_point=answers.caches_at_marks(api))
-    ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, QUESTION.words))
-    assert (ranking, error) == (RANKED, "")
+def one_request(model: Model, lab: Lab, api: str) -> tuple[dict[str, Any], Usage]:
+    """The body of the one request the model's lab received for QUESTION, and the usage reported back."""
+    answer = ask(model, api)
     (body,) = lab.bodies
     assert not body.get("tools")
-    return body, usage
+    return body, answer.usage
+
+
+def two_requests(model: Model, lab: ForgetfulLab, api: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The bodies of the two requests the model's lab received for QUESTION: the question, then the question
+    with the lab's first answer and what was wrong with it."""
+    assert ask(model, api).requests == 2  # noqa: PLR2004 -- two
+    first, second = lab.bodies
+    return first, second
 
 
 # Each Claude model's thinking setting and effort: METHOD_DETAILS step 5 has the same table.
@@ -169,12 +175,12 @@ def test_claude_reasons_as_little_as_it_allows_and_caches_the_text(
     provider = AnthropicProvider(
         api_key="none", base_url="http://anthropic.invalid", http_client=lab.client()
     )
-    body, usage = asked(AnthropicModel(name, provider=provider), lab, f"anthropic:{name}")
+    body, usage = one_request(AnthropicModel(name, provider=provider), lab, f"anthropic:{name}")
     assert body.get("thinking") == thinking
     assert body["output_config"].get("effort") == effort
     answer = body["output_config"]["format"]
     assert (answer["type"], answer["schema"]["properties"]["ranking"]["items"]) == ("json_schema", WORDS)
-    assert body["max_tokens"] == answers.MAX_TOKENS
+    assert body["max_tokens"] == MAX_TOKENS
     first, second, third, ask = body["messages"][0]["content"]
     assert (first["text"], second["text"], third["text"]) == ("<document>\n# T", "\nhi", " there")
     # marks on the text's last two pieces: where the question before stopped, and where this one does
@@ -183,20 +189,20 @@ def test_claude_reasons_as_little_as_it_allows_and_caches_the_text(
     assert ask["text"].startswith("\n</document>\n<candidates>")
     assert "cache_control" not in ask
     # every token read, the cache's included
-    assert (usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens) == (2000, 1500, 400)
+    assert usage == Usage(2000, 1500, 400, 300)
 
 
 RETIRING = ("gpt-5", "o3")  # OpenAI retires both on 2026-12-11: Pydantic AI warns on each request to one
 
 
-def gpt(name: str) -> tuple[dict[str, Any], Any]:
+def gpt(name: str) -> tuple[dict[str, Any], Usage]:
     lab = Lab(OPENAI)
     provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
     model = OpenAIResponsesModel(name, provider=provider)
     if name not in RETIRING:
-        return asked(model, lab, f"openai:{name}")
+        return one_request(model, lab, f"openai:{name}")
     with pytest.warns(DeprecatedModelWarning, match="retirement date of 2026-12-11"):
-        return asked(model, lab, f"openai:{name}")
+        return one_request(model, lab, f"openai:{name}")
 
 
 # Each GPT model's reasoning effort.
@@ -227,10 +233,9 @@ def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
     answer = body["text"]["format"]
     assert (answer["type"], answer["strict"]) == ("json_schema", True)
     assert answer["schema"]["properties"]["ranking"]["items"] == WORDS
-    assert body["max_output_tokens"] == answers.MAX_TOKENS
+    assert body["max_output_tokens"] == MAX_TOKENS
     # every token read, the cache's included: those read from it and those written to it
-    read = (usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens)
-    assert (*read, usage.output_tokens) == (2000, 1500, 400, 300)
+    assert usage == Usage(2000, 1500, 400, 300)
 
 
 @pytest.mark.parametrize(
@@ -286,18 +291,14 @@ GEMINI_REASONING = [
 def test_gemini_reasons_as_little_as_it_allows(name: str, level: str) -> None:
     lab = Lab(GOOGLE)
     provider = GoogleProvider(api_key="none", base_url="http://google.invalid", http_client=lab.client())
-    body, usage = asked(GoogleModel(name, provider=provider), lab, f"google:{name}")
+    body, usage = one_request(GoogleModel(name, provider=provider), lab, f"google:{name}")
     assert body["generationConfig"]["thinkingConfig"]["thinking_level"] == level
     assert body["generationConfig"]["responseMimeType"] == "application/json"
     assert body["generationConfig"]["responseJsonSchema"]["properties"]["ranking"]["items"] == WORDS
-    assert body["generationConfig"]["maxOutputTokens"] == answers.MAX_TOKENS
+    assert body["generationConfig"]["maxOutputTokens"] == MAX_TOKENS
     (part,) = body["contents"][0]["parts"]
     assert part["text"].startswith("<document>\n# T\nhi there\n</document>")
-    assert (usage.input_tokens, usage.cache_read_tokens, usage.output_tokens) == (
-        2000,
-        1500,
-        300,
-    )  # thoughts count
+    assert usage == Usage(2000, 1500, 0, 300)  # thoughts count as written
 
 
 @pytest.mark.parametrize("name", ["claude-haiku-5-5", "claude-sonnet-4-6", "claude-opus-5-5"])
@@ -306,10 +307,10 @@ def test_claude_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong(nam
     provider = AnthropicProvider(
         api_key="none", base_url="http://anthropic.invalid", http_client=lab.client()
     )
-    first, second = asked_again(AnthropicModel(name, provider=provider), lab, f"anthropic:{name}")
+    first, second = two_requests(AnthropicModel(name, provider=provider), lab, f"anthropic:{name}")
     # Pydantic AI adds no paragraph of its own to what Claude is told: the second request starts as the
     # first did, so it reads the first one's text from the cache
-    assert first["system"] == [{"type": "text", "text": answers.INSTRUCTIONS}]
+    assert first["system"] == [{"type": "text", "text": engine.INSTRUCTIONS}]
     assert {**second, "messages": []} == {**first, "messages": []}
     assert second["messages"][0] == first["messages"][0]
     assert [message["role"] for message in second["messages"]] == ["user", "assistant", "user"]
@@ -320,8 +321,8 @@ def test_gpt_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -> N
     lab = ForgetfulLab(OPENAI)
     provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
     model = OpenAIResponsesModel("gpt-6-luna", provider=provider)
-    first, second = asked_again(model, lab, "openai:gpt-6-luna")
-    assert second["instructions"] == first["instructions"] == answers.INSTRUCTIONS
+    first, second = two_requests(model, lab, "openai:gpt-6-luna")
+    assert second["instructions"] == first["instructions"] == engine.INSTRUCTIONS
     assert second["input"][0] == first["input"][0]
     assert [turn["role"] for turn in second["input"]] == ["user", "assistant", "user"]
     assert 'Missing: ["T"]' in second["input"][2]["content"]
@@ -331,9 +332,9 @@ def test_gemini_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -
     lab = ForgetfulLab(GOOGLE)
     provider = GoogleProvider(api_key="none", base_url="http://google.invalid", http_client=lab.client())
     model = GoogleModel("gemini-3.8-flash", provider=provider)
-    first, second = asked_again(model, lab, "google:gemini-3.8-flash")
+    first, second = two_requests(model, lab, "google:gemini-3.8-flash")
     assert second["systemInstruction"] == first["systemInstruction"]
-    assert [part["text"] for part in first["systemInstruction"]["parts"]] == [answers.INSTRUCTIONS]
+    assert [part["text"] for part in first["systemInstruction"]["parts"]] == [engine.INSTRUCTIONS]
     assert second["contents"][0] == first["contents"][0]
     assert [turn["role"] for turn in second["contents"]] == ["user", "model", "user"]
     assert 'Missing: ["T"]' in second["contents"][2]["parts"][0]["text"]

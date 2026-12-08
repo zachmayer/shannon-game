@@ -170,6 +170,14 @@ def write(questions: list[Question]) -> None:
                 writer.writerow([question.doc_id, question.cut, number, candidate.word, candidate.kind])
 
 
+def by_document(questions: list[Question]) -> dict[str, list[Question]]:
+    """Each document's questions, in the text's order, by doc_id."""
+    grouped: dict[str, list[Question]] = {question.doc_id: [] for question in questions}
+    for question in sorted(questions, key=lambda question: question.cut):
+        grouped[question.doc_id].append(question)
+    return grouped
+
+
 def read() -> list[Question]:
     """outputs/results/candidates.csv's questions, in its order."""
     shown: dict[tuple[str, int], list[Candidate]] = {}

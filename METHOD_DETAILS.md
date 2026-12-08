@@ -201,7 +201,7 @@ Answer with the candidates in that order: each one once, written exactly as give
 
 - **Kept apart:** its answers go in files of their own (`<model>.no-document.json`) and never into a model's score.
 
-Code: `src/shannon_game/answers.py` and `closed.py`. `make answers MODELS='...' CAP=...` writes one file per document and model to `outputs/answers/`.
+Code: `src/shannon_game/answers/` and `closed.py`. `make answers MODELS='...' CAP=...` writes one file per document and model to `outputs/answers/`.
 
 ## 6. Score
 

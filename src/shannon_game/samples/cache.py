@@ -3,12 +3,12 @@ at each cut it was asked about. A file's samples are current until the document'
 or SAMPLING changes; a cut it doesn't cover is added to it."""
 
 import json
-import tempfile
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from everything_is_tokens.inputs import Document, Model
 
+from shannon_game.files import write_json
 from shannon_game.samples import NEW_TOKENS, SAMPLES_PER_CUT, SAMPLING, Sampler
 
 SAMPLES = Path("outputs/samples")
@@ -66,8 +66,8 @@ def plan(model: Model, cuts: dict[Document, list[int]], todo: dict[Document, lis
 def run(model: Model, todo: dict[Document, list[int]], sampler: Sampler) -> Iterator[str]:
     """Have the model sample at each document's cuts, saving each document as it arrives; yields a line
     per document."""
-    drawn = sampler(model.spec, [(document.text, cuts) for document, cuts in todo.items()])
-    for (document, cuts), samples in zip(todo.items(), drawn, strict=True):
+    by_document = sampler(model.spec, [(document.text, cuts) for document, cuts in todo.items()])
+    for (document, cuts), samples in zip(todo.items(), by_document, strict=True):
         if any(len(texts) != SAMPLES_PER_CUT for texts in samples):
             msg = f"{model.name} didn't write {SAMPLES_PER_CUT} samples at every cut of {document.doc_id}"
             raise ValueError(msg)
@@ -76,9 +76,7 @@ def run(model: Model, todo: dict[Document, list[int]], sampler: Sampler) -> Iter
 
 
 def save(model: Model, document: Document, samples: dict[int, list[str]]) -> None:
-    """Add the model's samples to the pair's file, written whole or not at all."""
-    file = path(document.doc_id, model.name)
-    file.parent.mkdir(parents=True, exist_ok=True)
+    """Add the model's samples to the pair's file."""
     samples = cached(document, model) | samples
     record = {
         "doc_id": document.doc_id,
@@ -88,6 +86,4 @@ def save(model: Model, document: Document, samples: dict[int, list[str]]) -> Non
         "sampling": SAMPLING,
         "samples": {str(cut): samples[cut] for cut in sorted(samples)},
     }
-    with tempfile.NamedTemporaryFile("w", dir=file.parent, suffix=".partial", delete=False) as partial:
-        partial.write(json.dumps(record, ensure_ascii=False) + "\n")
-    Path(partial.name).replace(file)
+    write_json(path(document.doc_id, model.name), record)

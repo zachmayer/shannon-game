@@ -4,9 +4,11 @@ import asyncio
 from pathlib import Path
 
 import click
-from pydantic_ai.exceptions import ModelAPIError, UserError
+from pydantic_ai.exceptions import UserError
 
-from shannon_game import answers, closed, panel, picks, questions, report, words
+from shannon_game import closed, panel, picks, questions, report, words
+from shannon_game.answers import cache
+from shannon_game.answers.run import Run
 
 
 @click.group()
@@ -94,66 +96,34 @@ def answers_command(
     """Ask each MODEL every question it hasn't answered, through its API, into outputs/answers/. It needs
     the lab's key in the environment: ANTHROPIC_API_KEY, OPENAI_API_KEY or GOOGLE_API_KEY."""
     documents = panel.documents()
-    asked = questions.read()
     try:
-        chosen = closed.choose(closed.read(), names, documents.values())
-        if control:
-            chosen = [answers.control(model) for model in chosen]
-            asked = answers.control_questions(asked)
-        told = answers.NO_DOCUMENT if control else answers.INSTRUCTIONS
-        askers = [answers.asker(model.api, told) for model in chosen]
-    except (ValueError, UserError) as error:  # a model that can't be asked, or a lab's key that isn't set
+        models = closed.choose(closed.read(), names, documents.values())
+    except ValueError as error:  # a model that can't be asked
         raise click.ClickException(str(error)) from error
-    for model in chosen:
-        todo = list(answers.unanswered(model, documents, asked, again=again))
-        rough = answers.rough_usd(model, todo, shown=not control)
-        click.echo(f"{model.name}: {len(todo):,} questions to ask, roughly ${rough:,.2f}")
-    budget = answers.Budget(cap)
-
-    async def everyone() -> list[ModelAPIError | None]:
-        runs = (
-            answers.ask_all(
-                made,
-                model,
-                documents,
-                asked,
-                budget=budget,
-                concurrency=concurrency,
-                again=again,
-                shown=not control,
-            )
-            for made, model in zip(askers, chosen, strict=True)
-        )
-        return await asyncio.gather(*runs)
-
-    stopped = asyncio.run(everyone())
-    for model in chosen:
-        click.echo(answers.summary(model, documents, asked))
-    click.echo(f"spent ${budget.spent:,.4f} of the ${cap:,g} cap, at list prices")
-    failed = [
-        f"{model.name}: {type(failure).__name__}: {failure}"
-        for model, failure in zip(chosen, stopped, strict=True)
-        if failure is not None
-    ]
-    left = sum(len(list(answers.unanswered(model, documents, asked, again=again))) for model in chosen)
-    if budget.is_spent and left:
-        failed.append(f"the cap of ${cap:,g} is spent, with {left:,} questions left to ask")
-    if failed:
-        raise click.ClickException("Stopped; run it again to ask the rest:\n" + "\n".join(failed))
+    run = Run(models, documents, questions.read(), cap, concurrency, again=again)
+    if control:
+        run = run.control()
+    click.echo(run.plan())
+    try:
+        stopped = asyncio.run(run.ask())
+    except UserError as error:  # a lab's key that isn't set
+        raise click.ClickException(str(error)) from error
+    for model in run.models:
+        click.echo(cache.summary(model, run.documents, run.questions))
+    click.echo(f"spent ${run.spent:,.4f} of the ${cap:,g} cap, at list prices")
+    if stopped:
+        raise click.ClickException("Stopped; run it again to ask the rest:\n" + "\n".join(stopped))
 
 
 @main.command("report")
 def report_command() -> None:
     """Report every closed model that has answered every question: outputs/results/ranks.csv and
     models.csv, and the README's ranking and chart."""
-    documents = panel.documents()
-    asked = questions.read()
-    models = closed.read()
-    table = report.report(models, documents, asked)
+    models, documents, all_questions = closed.read(), panel.documents(), questions.read()
+    table = report.report(models, documents, all_questions)
     for model in models:
-        answered = len(report.ranks(model, documents, asked))
-        if 0 < answered < len(asked):
-            click.echo(f"not reported: {answers.summary(model, documents, asked)}")
+        if 0 < len(cache.cached(model, documents, all_questions)) < len(all_questions):
+            click.echo(f"not reported: {cache.summary(model, documents, all_questions)}")
     if table is None:
         click.echo(report.NOT_YET)
     else:
