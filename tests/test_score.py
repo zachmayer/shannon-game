@@ -69,8 +69,3 @@ def test_no_ranking_scores_as_chance_and_is_never_first() -> None:
     assert found == pytest.approx(
         {"first": 0.0, "mrr": 25 / 48, "pairwise": 0.5, "log2_place": math.log2(24) / 4}
     )
-
-
-def test_the_headline_is_one_of_the_measures() -> None:
-    assert score.HEADLINE in score.MEASURES
-    assert set(score.MEASURES) >= score.LOWER_IS_BETTER

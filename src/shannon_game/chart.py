@@ -20,7 +20,7 @@ LABS = {
 }
 
 
-def cost_chart(models: DataFrame, path: Path, *, chance: float, lower_is_better: bool = False) -> None:
+def cost_chart(models: DataFrame, path: Path, *, chance: float) -> None:
     """An SVG scatter of score against usd_per_1000, one point per row (index: the model; columns score,
     usd_per_1000, lab, one of LABS, and released), the frontier as a step line with its models named
     where a label fits; the table names them all. Each point's title says which model it is: a browser
@@ -30,8 +30,8 @@ def cost_chart(models: DataFrame, path: Path, *, chance: float, lower_is_better:
         name: (cost, score)
         for name, cost, score in zip(models.index, models["usd_per_1000"], models["score"], strict=True)
     }
-    better = 1 if lower_is_better else -1  # pareto takes points where lower is better on both
-    frontier = pareto({name: (cost, better * score) for name, (cost, score) in points.items()})
+    # pareto takes points where lower is better on both
+    frontier = pareto({name: (cost, -score) for name, (cost, score) in points.items()})
     figure = Figure(figsize=(9, 8), facecolor=SURFACE)
     FigureCanvasAgg(figure)  # adjust_text measures labels with this canvas's renderer
     axes = figure.add_subplot()
@@ -77,11 +77,12 @@ def cost_chart(models: DataFrame, path: Path, *, chance: float, lower_is_better:
         axes.spines[side].set_visible(False)
     for side in ("left", "bottom"):
         axes.spines[side].set_color(RULE)
-    axes.legend(frameon=False, labelcolor=INK, loc="upper left" if lower_is_better else "lower right")
+    axes.legend(frameon=False, labelcolor=INK, loc="lower right")
     figure.tight_layout()  # the axes take their final place before the labels are fitted into them
     # A frontier has nothing cheaper and better than it, so each label starts there, off its point's corner.
-    away = "top" if lower_is_better else "bottom"
-    texts = [axes.text(*points[name], name, fontsize=8, color=INK, ha="right", va=away) for name in frontier]
+    texts = [
+        axes.text(*points[name], name, fontsize=8, color=INK, ha="right", va="bottom") for name in frontier
+    ]
     placed = list(points.values())
     to_data = axes.transData.inverted()  # adjust_text takes the boxes to avoid in data coordinates
     labels, leaders = adjust_text(  # labels move off each other and off every marker and its ring

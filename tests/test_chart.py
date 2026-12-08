@@ -41,12 +41,3 @@ def test_every_point_has_one_title_saying_which_model_it_is(tmp_path: Path) -> N
         "cheap: score 0.600, $2.00 per 1,000 documents, Anthropic, released 2026-10-01",
         "middle: score 0.700, $40.00 per 1,000 documents, OpenAI, released 2026-08-01",
     ]
-
-
-def test_a_score_where_lower_is_better_has_its_frontier_below(tmp_path: Path) -> None:
-    turned = ROWS.assign(score=[2.0, 0.5, 1.2, 1.5])
-    cost_chart(turned, tmp_path / "a.svg", chance=2.2, lower_is_better=True)
-    svg = (tmp_path / "a.svg").read_text()
-    for name in ("cheap", "middle", "best"):
-        assert f">{name}</text>" in svg
-    assert ">beaten &amp; co</text>" not in svg

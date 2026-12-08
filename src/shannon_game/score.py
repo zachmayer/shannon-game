@@ -16,9 +16,8 @@ MEASURES: dict[str, Callable[[int, int], float]] = {
     "pairwise": lambda place, count: (count - place) / (count - 1),
     "log2_place": lambda place, _count: math.log2(place),  # the bits it takes to say where it is
 }
-LOWER_IS_BETTER = frozenset({"log2_place"})  # every other measure is better when higher
-# The score the README ranks models by and charts: one of MEASURES (Zach chose the mean reciprocal rank,
-# 2026-12-08). The others are in models.csv.
+# The score the README ranks models by and charts: one of MEASURES, better when higher (Zach chose the mean
+# reciprocal rank, 2026-12-08). The others are in models.csv.
 HEADLINE = "mrr"
 
 

@@ -153,8 +153,7 @@ def model_table(rows: list[Rank], control: list[Rank], models: list[ClosedModel]
     table["released"] = [by_name[name].released.isoformat() for name in table.index]
     cutoffs = [by_name[name].cutoff for name in table.index]
     table["cutoff"] = ["" if day is None else day.isoformat() for day in cutoffs]
-    lower = score.HEADLINE in score.LOWER_IS_BETTER
-    return table.sort_values(score.HEADLINE, ascending=lower, kind="stable")[MODEL_COLUMNS]
+    return table.sort_values(score.HEADLINE, ascending=False, kind="stable")[MODEL_COLUMNS]
 
 
 def ranking(table: pd.DataFrame, late: frozenset[str] = frozenset()) -> str:
@@ -239,10 +238,5 @@ def report(
     late = frozenset(model.name for model in models if model.released >= began)
     README.write_text(replace_table(readme, block(rows, table, asked, late)), encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)
-    cost_chart(
-        table.assign(score=table[score.HEADLINE]),
-        CHART,
-        chance=chance(asked),
-        lower_is_better=score.HEADLINE in score.LOWER_IS_BETTER,
-    )
+    cost_chart(table.assign(score=table[score.HEADLINE]), CHART, chance=chance(asked))
     return table
