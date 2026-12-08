@@ -6,45 +6,18 @@ scores."""
 from collections.abc import Iterator
 
 import modal
+from everything_is_tokens import on_modal
+from everything_is_tokens.on_modal import GPU_ENV, HF_HOME, downloader, weights
 from everything_is_tokens.score import ModelSpec
 
 from shannon_game import panel, picks
 from shannon_game.samples import Cuts, cache
 
-image = (
-    modal.Image.debian_slim(python_version="3.12")
-    .uv_sync("everything-is-tokens", extras=["gpu"], uv_version="0.13.9")  # the submodule's uv.lock
-    .add_local_python_source("everything_is_tokens", "shannon_game")
-)
-# The models' weights, shared with everything-is-tokens, whose `make prune` deletes the Volume.
-weights = modal.Volume.from_name("everything-is-tokens-weights", create_if_missing=True)
-app = modal.App("shannon-game", image=image)
-HF_HOME = "/root/.cache/huggingface"  # where the engine's Hugging Face downloads go
-# As in everything-is-tokens: GPU containers mount the weights read-only and have no network, to limit what
-# a model that runs its own code (trust_remote_code) can reach.
-GPU_ENV: dict[str, str | None] = {
-    "HF_HUB_OFFLINE": "1",
-    "HF_MODULES_CACHE": "/root/hf_modules",
-    "LD_LIBRARY_PATH": "/.uv/.venv/lib/python3.12/site-packages/nvidia/cu13/lib",
-}
+image = on_modal.image.add_local_python_source("shannon_game")
+app = modal.App("shannon-game", image=image).include(on_modal.app)
 
 with image.imports():
-    from everything_is_tokens.score import engine as scoring
-
     from shannon_game.samples import engine
-
-
-@app.function(timeout=4 * 3600, volumes={HF_HOME: weights}, cpu=2.0, memory=4096)
-def download(spec: ModelSpec) -> None:
-    """The scoring engine's download, on a CPU-only container, so no GPU waits for it."""
-    scoring.download(spec)
-    weights.commit()
-
-
-def downloader(*, gated: bool) -> modal.Function:
-    """download, carrying the Hugging Face token (the Modal secret "huggingface", key HF_TOKEN) for a gated
-    repo such as Gemma 3."""
-    return download.with_options(secrets=[modal.Secret.from_name("huggingface")]) if gated else download
 
 
 @app.function(timeout=4 * 3600, volumes={HF_HOME: weights.read_only()}, env=GPU_ENV, block_network=True)
