@@ -63,7 +63,7 @@ def split(text: str) -> list[Word]:
     return words
 
 
-def in_link(text: str, found: list[Word]) -> np.ndarray:
+def in_link(text: str, words: list[Word]) -> np.ndarray:
     """Whether each word is inside a Markdown link: in its address, or in the text in its square brackets.
     Models are scored on those words, but the game never plays them.
 
@@ -76,15 +76,14 @@ def in_link(text: str, found: list[Word]) -> np.ndarray:
     ):
         inside[match.start(1) : match.end(1)] = True
     at_byte = np.repeat(inside, np.diff(byte_offsets(text)))
-    return at_byte[np.array([word.first for word in found], dtype=np.intp)]
+    return at_byte[np.array([word.first for word in words], dtype=np.intp)]
 
 
-def left_out(text: str, found: list[Word]) -> np.ndarray:
-    """Which words are never asked, nor drawn as a random word: those inside a link, and handles, the
-    words right after an @."""
+def left_out(text: str, words: list[Word]) -> np.ndarray:
+    """Which words are never asked: those inside a link, and handles, the words right after an @."""
     data = text.encode("utf-8")
-    handle = np.array([data[word.first - 1 : word.first] == b"@" for word in found], dtype=bool)
-    return in_link(text, found) | handle
+    handle = np.array([data[word.first - 1 : word.first] == b"@" for word in words], dtype=bool)
+    return in_link(text, words) | handle
 
 
 def byte_offsets(text: str) -> np.ndarray:

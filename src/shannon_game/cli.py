@@ -29,9 +29,9 @@ def words_command(scores: Path) -> None:
     already there are skipped."""
     open_models = panel.open_models()
     models = panel.panel()
-    without = sorted({model.name for model in open_models} - {model.name for model in models})
+    others = sorted({model.name for model in open_models} - {model.name for model in models})
     click.echo(
-        f"{len(models)} of {len(open_models)} open models; no tokenizer.json: {', '.join(without) or 'none'}"
+        f"{len(models)} of {len(open_models)} open models; no tokenizer.json: {', '.join(others) or 'none'}"
     )
     for document in panel.documents().values():
         if words.cached(document, models) is None:
@@ -55,15 +55,15 @@ def questions_command() -> None:
     outputs/results/candidates.csv."""
     model = panel.best_open_model()
     try:
-        built, skipped = questions.build(panel.documents().values(), model)
+        all_questions, skipped = questions.build(panel.documents().values(), model)
     except ValueError as error:  # a picked word the model hasn't sampled at
         raise click.ClickException(str(error)) from error
-    questions.write(built)
-    sizes = sorted(len(question.candidates) for question in built)
-    without = "".join(f"; {count:,} with none: {reason}" for reason, count in skipped.most_common())
+    questions.write(all_questions)
+    sizes = sorted(len(question.candidates) for question in all_questions)
+    reasons = "".join(f"; {count:,} with none: {reason}" for reason, count in skipped.most_common())
     click.echo(
-        f"{len(built):,} questions of {len(built) + skipped.total():,} picked words in "
-        f"{questions.CANDIDATES}, their candidates written by {model.name}{without}\n"
+        f"{len(all_questions):,} questions of {len(all_questions) + skipped.total():,} picked words in "
+        f"{questions.CANDIDATES}, their candidates written by {model.name}{reasons}\n"
         f"candidates per question: fewest {sizes[0]}, median {sizes[len(sizes) // 2]}, most {sizes[-1]}"
     )
 
