@@ -6,7 +6,7 @@ import math
 from collections.abc import Callable
 from statistics import fmean
 
-from shannon_game.questions import REAL, Candidate
+from shannon_game.questions import Kind, Question
 
 # Each measure of one answer, from the real word's place and the number of candidates.
 MEASURES: dict[str, Callable[[int, int], float]] = {
@@ -21,19 +21,18 @@ MEASURES: dict[str, Callable[[int, int], float]] = {
 HEADLINE = "mrr"
 
 
-def place(candidates: list[Candidate], ranking: list[str] | None) -> int | None:
-    """The real word's place in a ranking, the candidates' words most likely first: 1 is first. None for
+def place(question: Question, ranking: list[str] | None) -> int | None:
+    """The real word's place in a ranking of the question's words, most likely first: 1 is first. None for
     no ranking."""
-    words = [candidate.word for candidate in candidates]
-    if len(words) < 2:  # noqa: PLR2004 -- a ranking needs two candidates
-        msg = f"A question needs at least two candidates, not {len(words)}"
+    if len(question.words) < 2:  # noqa: PLR2004 -- a ranking needs two candidates
+        msg = f"A question needs at least two candidates, not {len(question.words)}"
         raise ValueError(msg)
     if ranking is None:
         return None
-    if sorted(ranking) != sorted(words):
-        msg = f"{ranking} doesn't rank each of {words} once"
+    if sorted(ranking) != sorted(question.words):
+        msg = f"{ranking} doesn't rank each of {question.words} once"
         raise ValueError(msg)
-    (real,) = [candidate.word for candidate in candidates if candidate.kind == REAL]
+    (real,) = [candidate.word for candidate in question.candidates if candidate.kind is Kind.REAL]
     return ranking.index(real) + 1
 
 

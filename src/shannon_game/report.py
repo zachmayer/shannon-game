@@ -82,7 +82,7 @@ def ranks(
                     question.cut,
                     shown,
                     len(question.candidates),
-                    score.place(question.candidates, answer.ranking),
+                    score.place(question, answer.ranking),
                     answer.requests,
                     answer.usage,
                     model.usd(answer.usage),

@@ -12,10 +12,10 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from shannon_game import answers
 from shannon_game.closed import ClosedModel, Usage
-from shannon_game.questions import REAL, SAMPLED, Candidate, Question
+from shannon_game.questions import Candidate, Kind, Question
 
 DOCUMENT = inputs.Document("web_a", "# T\nhi there you", published="2026-11-17T00:00:00+00:00", domain="web")
-CANDIDATES = [Candidate("you", SAMPLED), Candidate("there", REAL), Candidate("T", SAMPLED)]
+CANDIDATES = (Candidate("you", Kind.SAMPLED), Candidate("there", Kind.REAL), Candidate("T", Kind.SAMPLED))
 SHOWN = ["you", "there", "T"]
 FIRST, SECOND = Question("web_a", 6, CANDIDATES), Question("web_a", 12, CANDIDATES[:2])
 MODEL = ClosedModel("claude", "anthropic:claude", date(2026, 9, 1), 4.0, 0.2, 5.0, 20.0)

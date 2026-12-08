@@ -19,7 +19,7 @@ from pydantic_ai.providers.google import GoogleProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from shannon_game import answers, closed
-from shannon_game.questions import REAL, SAMPLED, Candidate, Question
+from shannon_game.questions import Candidate, Kind, Question
 
 RANKED = ["there", "you", "T"]
 REPLY = json.dumps({"ranking": RANKED})  # each lab's answer is this text: none is offered a tool
@@ -87,7 +87,7 @@ GOOGLE = {
 }
 TEXT = "# T\nhi there you"
 QUESTION = Question(
-    "web_a", 12, [Candidate("you", SAMPLED), Candidate("there", REAL), Candidate("T", SAMPLED)]
+    "web_a", 12, (Candidate("you", Kind.SAMPLED), Candidate("there", Kind.REAL), Candidate("T", Kind.SAMPLED))
 )
 
 
@@ -126,8 +126,7 @@ def asked_again(model: Model, lab: Lab, api: str) -> tuple[dict[str, Any], dict[
     """The bodies of the two requests the model's lab received for QUESTION: the question, then the question
     with the lab's first answer and what was wrong with it."""
     content = answers.prompt(TEXT, QUESTION, [3, 6], cache_point=answers.caches_at_marks(api))
-    shown = [candidate.word for candidate in QUESTION.candidates]
-    ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, shown))
+    ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, QUESTION.words))
     assert (ranking, error, usage.requests) == (RANKED, "", 2)
     first, second = lab.bodies
     return first, second
@@ -137,8 +136,7 @@ def asked(model: Model, lab: Lab, api: str) -> tuple[dict[str, Any], Any]:
     """The body of the one request the model's lab received for QUESTION, the third of its document, and
     the usage reported back. api is the model's name in inputs/models.toml: it decides the cache marks."""
     content = answers.prompt(TEXT, QUESTION, [3, 6], cache_point=answers.caches_at_marks(api))
-    shown = [candidate.word for candidate in QUESTION.candidates]
-    ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, shown))
+    ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, QUESTION.words))
     assert (ranking, error) == (RANKED, "")
     (body,) = lab.bodies
     assert not body.get("tools")

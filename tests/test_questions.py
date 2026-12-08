@@ -7,7 +7,7 @@ from everything_is_tokens.score import ModelSpec
 from stand_ins import OPEN_MODEL
 
 from shannon_game import picks, questions
-from shannon_game.questions import REAL, SAMPLED, Candidate, Question
+from shannon_game.questions import Candidate, Kind, Question
 from shannon_game.samples import SAMPLES_PER_CUT, Cuts, cache
 from shannon_game.words import Word
 
@@ -60,23 +60,19 @@ def test_candidates_that_differ_only_in_case_or_punctuation_are_one() -> None:
 
 def test_candidates_are_the_real_word_and_the_first_nine_distinct_sampled_words() -> None:
     sampled = ["lung", "Lung.", "scissure,", "the", *(f"word{number}" for number in range(12)), "heart"]
-    found = questions.candidates("scissure", sampled, seed="a")
-    assert found is not None
-    assert sorted(found, key=lambda candidate: candidate.word) == sorted(
+    shown = questions.candidates("scissure", sampled, seed="a")
+    assert shown is not None
+    assert sorted(shown, key=lambda candidate: candidate.word) == sorted(
         [
-            Candidate("scissure", REAL),  # once: the sample that wrote it adds nothing
-            Candidate("lung", SAMPLED),  # the first spelling met is the one kept
-            Candidate("the", SAMPLED),
-            *(Candidate(f"word{number}", SAMPLED) for number in range(7)),  # nine others in all
+            Candidate("scissure", Kind.REAL),  # once: the sample that wrote it adds nothing
+            Candidate("lung", Kind.SAMPLED),  # the first spelling met is the one kept
+            Candidate("the", Kind.SAMPLED),
+            *(Candidate(f"word{number}", Kind.SAMPLED) for number in range(7)),  # nine others in all
         ],
         key=lambda candidate: candidate.word,
     )
-    assert found == questions.candidates("scissure", sampled, seed="a")
-    orders = {
-        tuple(candidate.word for candidate in questions.candidates("scissure", sampled, seed=seed) or [])
-        for seed in "abcdefgh"
-    }
-    assert len(orders) > 1  # the seed sets the order
+    assert shown == questions.candidates("scissure", sampled, seed="a")
+    assert len({questions.candidates("scissure", sampled, seed=seed) for seed in "abcdefgh"}) > 1  # its order
 
 
 def test_the_order_shown_doesnt_depend_on_the_order_the_samples_were_drawn_in() -> None:
@@ -105,18 +101,18 @@ def test_a_question_is_made_from_the_samples_that_begin_a_word_where_the_real_on
         " Folks. And",  # folks again
         " everyone here",
     ]
-    made = questions.question("doc", there, data, samples)
-    assert isinstance(made, Question)
-    assert (made.doc_id, made.cut) == ("doc", 6)
-    assert sorted((candidate.word, candidate.kind) for candidate in made.candidates) == [
-        ("all", SAMPLED),
-        ("everyone", SAMPLED),
-        ("folks,", SAMPLED),
-        ("there,", REAL),  # the real word, with the comma written against it
-    ]
-    assert questions.question("doc", there, data, samples[:4]) == questions.TOO_FEW
+    question = questions.question_at("doc", there, data, samples)
+    assert isinstance(question, Question)
+    assert (question.doc_id, question.cut) == ("doc", 6)
+    assert set(question.candidates) == {
+        Candidate("all", Kind.SAMPLED),
+        Candidate("everyone", Kind.SAMPLED),
+        Candidate("folks,", Kind.SAMPLED),
+        Candidate("there,", Kind.REAL),  # the real word, with the comma written against it
+    }
+    assert questions.question_at("doc", there, data, samples[:4]) == questions.TOO_FEW
     # the text's last word: nothing shows where it ends
-    assert questions.question("doc", Word(13, 14, 17), data, samples) == questions.NO_REAL_WORD
+    assert questions.question_at("doc", Word(13, 14, 17), data, samples) == questions.NO_REAL_WORD
 
 
 @pytest.mark.parametrize(
@@ -175,19 +171,18 @@ def test_questions_are_built_from_the_cached_samples_and_read_back(
         questions.build([document], OPEN_MODEL)
     list(cache.run(OPEN_MODEL, {document: [6]}, says("folks", "all", "there", "everyone")))
     list(cache.run(OPEN_MODEL, {document: [12]}, says("you", "folks")))  # one other word: too few
-    built, skipped = questions.build([document], OPEN_MODEL)
+    (question,), skipped = questions.build([document], OPEN_MODEL)
     assert dict(skipped) == {questions.TOO_FEW: 1}
-    (made,) = built
-    assert (made.doc_id, made.cut) == ("web_a", 6)
-    assert {(candidate.word, candidate.kind) for candidate in made.candidates} == {
-        ("there", REAL),
-        ("folks", SAMPLED),
-        ("all", SAMPLED),
-        ("everyone", SAMPLED),
+    assert (question.doc_id, question.cut) == ("web_a", 6)
+    assert set(question.candidates) == {
+        Candidate("there", Kind.REAL),
+        Candidate("folks", Kind.SAMPLED),
+        Candidate("all", Kind.SAMPLED),
+        Candidate("everyone", Kind.SAMPLED),
     }
-    questions.write(built)
+    questions.write([question])
     assert questions.CANDIDATES.read_text().splitlines()[0] == "doc_id,cut,number,word,kind"
-    assert questions.read() == built
+    assert questions.read() == [question]
     # samples drawn under other settings are not the questions' samples
     monkeypatch.setattr(cache, "SAMPLING", "other settings")
     with pytest.raises(ValueError, match="run make samples"):

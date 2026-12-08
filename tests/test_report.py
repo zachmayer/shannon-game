@@ -9,20 +9,20 @@ from everything_is_tokens import inputs
 
 from shannon_game import answers, report
 from shannon_game.closed import ClosedModel, Usage
-from shannon_game.questions import REAL, SAMPLED, Candidate, Question
+from shannon_game.questions import Candidate, Kind, Question
 
 PUBLISHED = "2026-11-17T00:00:00+00:00"
 DOCUMENTS = {
     doc_id: inputs.Document(doc_id, "# T\nhi there you", published=PUBLISHED, domain="web")
     for doc_id in ("web_a", "web_b")
 }
-FOUR = [
-    Candidate("you", SAMPLED),
-    Candidate("there", REAL),
-    Candidate("T", SAMPLED),
-    Candidate("the", SAMPLED),
-]
-THREE = [Candidate("you", REAL), Candidate("there", SAMPLED), Candidate("T", SAMPLED)]
+FOUR = (
+    Candidate("you", Kind.SAMPLED),
+    Candidate("there", Kind.REAL),
+    Candidate("T", Kind.SAMPLED),
+    Candidate("the", Kind.SAMPLED),
+)
+THREE = (Candidate("you", Kind.REAL), Candidate("there", Kind.SAMPLED), Candidate("T", Kind.SAMPLED))
 # two questions of one document and one of another: the first and the third are the control's
 ASKED = [Question("web_a", 6, FOUR), Question("web_a", 12, THREE), Question("web_b", 6, FOUR)]
 CLAUDE = ClosedModel("claude", "anthropic:claude", date(2026, 9, 1), 4.0, 0.2, 5.0, 20.0)
@@ -34,12 +34,12 @@ README = "# Bench\n\nOne line.\n\n<!-- results:start -->\nold\n<!-- results:end 
 
 def answer(question: Question, place: int | None) -> answers.Answer:
     """An answer that ranks the question's real word at place: no ranking for None."""
-    shown = [candidate.word for candidate in question.candidates]
+    words = question.words
     if place is None:
-        return answers.Answer(shown, None, "refused", 3, USAGE)
-    (real,) = [candidate.word for candidate in question.candidates if candidate.kind == REAL]
-    others = [word for word in shown if word != real]
-    return answers.Answer(shown, [*others[: place - 1], real, *others[place - 1 :]], "", 1, USAGE)
+        return answers.Answer(words, None, "refused", 3, USAGE)
+    (real,) = [candidate.word for candidate in question.candidates if candidate.kind is Kind.REAL]
+    others = [word for word in words if word != real]
+    return answers.Answer(words, [*others[: place - 1], real, *others[place - 1 :]], "", 1, USAGE)
 
 
 def save(model: ClosedModel, places: dict[tuple[str, int], int | None]) -> None:

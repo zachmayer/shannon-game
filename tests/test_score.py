@@ -3,22 +3,25 @@ import math
 import pytest
 
 from shannon_game import score
-from shannon_game.questions import REAL, SAMPLED, Candidate
+from shannon_game.questions import Candidate, Kind, Question
 
-# shown in this order
-CANDIDATES = [
-    Candidate("lung", SAMPLED),
-    Candidate("scissure,", REAL),
-    Candidate("side", SAMPLED),
-    Candidate("the", SAMPLED),
-    Candidate("hilum", SAMPLED),
-]
+QUESTION = Question(
+    "doc",
+    6,
+    (
+        Candidate("lung", Kind.SAMPLED),
+        Candidate("scissure,", Kind.REAL),
+        Candidate("side", Kind.SAMPLED),
+        Candidate("the", Kind.SAMPLED),
+        Candidate("hilum", Kind.SAMPLED),
+    ),
+)
 
 
 def test_an_answer_comes_down_to_the_real_words_place() -> None:
-    assert score.place(CANDIDATES, ["scissure,", "lung", "side", "the", "hilum"]) == 1
-    assert score.place(CANDIDATES, ["lung", "side", "scissure,", "the", "hilum"]) == 3  # noqa: PLR2004 -- third
-    assert score.place(CANDIDATES, None) is None
+    assert score.place(QUESTION, ["scissure,", "lung", "side", "the", "hilum"]) == 1
+    assert score.place(QUESTION, ["lung", "side", "scissure,", "the", "hilum"]) == 3  # noqa: PLR2004 -- third
+    assert score.place(QUESTION, None) is None
 
 
 @pytest.mark.parametrize(
@@ -31,12 +34,12 @@ def test_an_answer_comes_down_to_the_real_words_place() -> None:
 )
 def test_a_ranking_must_hold_each_candidate_once(ranking: list[str]) -> None:
     with pytest.raises(ValueError, match="doesn't rank each"):
-        score.place(CANDIDATES, ranking)
+        score.place(QUESTION, ranking)
 
 
 def test_a_question_needs_two_candidates() -> None:
     with pytest.raises(ValueError, match="at least two candidates"):
-        score.place(CANDIDATES[1:2], ["scissure,"])
+        score.place(Question("doc", 6, QUESTION.candidates[1:2]), ["scissure,"])
 
 
 @pytest.mark.parametrize(

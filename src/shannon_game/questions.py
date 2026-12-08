@@ -9,6 +9,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
 from everything_is_tokens.inputs import Document, Model
@@ -18,7 +19,6 @@ from shannon_game.samples import cache
 from shannon_game.words import Word
 
 CANDIDATES = Path("outputs/results/candidates.csv")
-REAL, SAMPLED = "real", "sampled"
 OTHERS = 9  # sampled candidates shown beside the real word, at most
 FEWEST = 3  # a word with fewer distinct sampled candidates has no question
 REACH = 1000  # bytes after a word's first that its end is looked for in
@@ -31,17 +31,26 @@ NO_REAL_WORD = "the real word holds link syntax, or the text ends"
 TOO_FEW = f"fewer than {FEWEST} sampled candidates"
 
 
+class Kind(StrEnum):
+    REAL = "real"
+    SAMPLED = "sampled"
+
+
 @dataclass(frozen=True)
 class Candidate:
     word: str  # normalized: how it is shown, and how an answer is matched to it
-    kind: str  # REAL or SAMPLED
+    kind: Kind
 
 
 @dataclass(frozen=True)
 class Question:
     doc_id: str
     cut: int  # the byte offset where the text a model reads ends: its word's cut
-    candidates: list[Candidate]  # in the order shown
+    candidates: tuple[Candidate, ...]  # in the order shown
+
+    @property
+    def words(self) -> list[str]:
+        return [candidate.word for candidate in self.candidates]
 
 
 def normalized(word: str) -> str:
@@ -65,13 +74,13 @@ def first_word(text: str) -> str | None:
     """The text's first word as a candidate shows it: everything up to the next whitespace, so the
     punctuation written against a word comes with it (`setup,`), normalized. None if the text stops
     before whitespace ends the word, which may then be unfinished, or if the word holds link syntax."""
-    found = text.split()
+    finished = text.split()
     if not text[-1:].isspace():
-        found = found[:-1]
-    if not found:
+        finished = finished[:-1]
+    if not finished:
         return None
-    candidate = normalized(found[0])
-    return None if any(mark in candidate for mark in LINK) else candidate
+    word = normalized(finished[0])
+    return None if any(mark in word for mark in LINK) else word
 
 
 def same(candidate: str) -> str:
@@ -89,12 +98,14 @@ def begins_a_word(written: str, *, spaced: bool) -> bool:
     space before it, where the real word has one, is the end of the word before, and one that starts
     with punctuation is writing a later word."""
     written = written.rstrip("\ufffd")  # the last token stopped inside a character
-    found = words.split(written)
-    data = written.encode("utf-8")
-    return bool(found) and found[0].cut == 0 and (found[0].first > 0) == spaced and found[0].end < len(data)
+    written_words = words.split(written)
+    if not written_words:
+        return False
+    word = written_words[0]
+    return word.cut == 0 and (word.first > 0) == spaced and word.end < len(written.encode("utf-8"))
 
 
-def candidates(real: str, sampled: list[str], *, seed: str) -> list[Candidate] | None:
+def candidates(real: str, sampled: list[str], *, seed: str) -> tuple[Candidate, ...] | None:
     """One question's candidates: the real word and the first OTHERS distinct words among sampled, the
     first words of a cut's samples in the order they were drawn. A sampled word that is the real one,
     case and punctuation aside, isn't a candidate twice. None if fewer than FEWEST others are left. The
@@ -105,30 +116,31 @@ def candidates(real: str, sampled: list[str], *, seed: str) -> list[Candidate] |
             others.setdefault(same(word), word)
     if len(others) < FEWEST:
         return None
-    found = [Candidate(real, REAL), *(Candidate(word, SAMPLED) for word in list(others.values())[:OTHERS])]
-    found.sort(key=lambda candidate: candidate.word)  # so the order shown depends on the seed alone
-    random.Random(seed).shuffle(found)  # noqa: S311 -- a reproducible shuffle, not a secret
-    return found
+    wrong = [Candidate(word, Kind.SAMPLED) for word in list(others.values())[:OTHERS]]
+    shown = [Candidate(real, Kind.REAL), *wrong]
+    shown.sort(key=lambda candidate: candidate.word)  # so the order shown depends on the seed alone
+    random.Random(seed).shuffle(shown)  # noqa: S311 -- a reproducible shuffle, not a secret
+    return tuple(shown)
 
 
-def question(doc_id: str, word: Word, data: bytes, samples: list[str]) -> Question | str:
+def question_at(doc_id: str, word: Word, data: bytes, samples: list[str]) -> Question | str:
     """A picked word's question, from the document's bytes and the continuations sampled where the word
     starts: or why it has none."""
     real = first_word(data[word.first : word.first + REACH].decode("utf-8", errors="ignore"))
     if real is None:
         return NO_REAL_WORD
     begun = [text for text in samples if begins_a_word(text, spaced=word.first > word.cut)]
-    sampled = [found for text in begun if (found := first_word(text)) is not None]
+    sampled = [first for text in begun if (first := first_word(text)) is not None]
     # k1: candidates of one word. The seed is the one the design pilot's questions were shuffled with.
-    found = candidates(real, sampled, seed=f"{doc_id}:{word.cut}:k1")
-    return TOO_FEW if found is None else Question(doc_id, word.cut, found)
+    shown = candidates(real, sampled, seed=f"{doc_id}:{word.cut}:k1")
+    return TOO_FEW if shown is None else Question(doc_id, word.cut, shown)
 
 
 def build(documents: Iterable[Document], model: Model) -> tuple[list[Question], Counter[str]]:
     """A question for every picked word that has one, in the picks' order, from the open model's samples
     (make samples); and how many picked words have none, by reason."""
     picked = picks.read()
-    built: list[Question] = []
+    questions: list[Question] = []
     skipped: Counter[str] = Counter()
     for document in documents:
         samples = cache.cached(document, model)
@@ -140,12 +152,12 @@ def build(documents: Iterable[Document], model: Model) -> tuple[list[Question], 
                     "run make samples"
                 )
                 raise ValueError(msg)
-            made = question(document.doc_id, word, data, samples[word.cut])
-            if isinstance(made, Question):
-                built.append(made)
+            question = question_at(document.doc_id, word, data, samples[word.cut])
+            if isinstance(question, Question):
+                questions.append(question)
             else:
-                skipped[made] += 1
-    return built, skipped
+                skipped[question] += 1
+    return questions, skipped
 
 
 def write(questions: list[Question]) -> None:
@@ -153,15 +165,16 @@ def write(questions: list[Question]) -> None:
     with CANDIDATES.open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(["doc_id", "cut", "number", "word", "kind"])
-        for found in questions:
-            for number, candidate in enumerate(found.candidates, start=1):
-                writer.writerow([found.doc_id, found.cut, number, candidate.word, candidate.kind])
+        for question in questions:
+            for number, candidate in enumerate(question.candidates, start=1):
+                writer.writerow([question.doc_id, question.cut, number, candidate.word, candidate.kind])
 
 
 def read() -> list[Question]:
     """outputs/results/candidates.csv's questions, in its order."""
-    found: dict[tuple[str, int], list[Candidate]] = {}
+    shown: dict[tuple[str, int], list[Candidate]] = {}
     with CANDIDATES.open(newline="") as handle:
         for row in csv.DictReader(handle):
-            found.setdefault((row["doc_id"], int(row["cut"])), []).append(Candidate(row["word"], row["kind"]))
-    return [Question(doc_id, cut, listed) for (doc_id, cut), listed in found.items()]
+            candidate = Candidate(row["word"], Kind(row["kind"]))
+            shown.setdefault((row["doc_id"], int(row["cut"])), []).append(candidate)
+    return [Question(doc_id, cut, tuple(listed)) for (doc_id, cut), listed in shown.items()]

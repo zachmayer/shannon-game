@@ -189,7 +189,7 @@ def prompt(
 
 def candidates_block(question: Question) -> str:
     """A question's candidates as a model reads them: all the no-document control is shown."""
-    listed = "\n".join(f"<candidate>{candidate.word}</candidate>" for candidate in question.candidates)
+    listed = "\n".join(f"<candidate>{word}</candidate>" for word in question.words)
     return f"<candidates>\n{listed}\n</candidates>"
 
 
@@ -222,7 +222,7 @@ def answered(found: dict[int, Answer], question: Question, *, ranked: bool = Fal
     """The cached answer to this question, if it was asked with these candidates in this order. With
     ranked, only an answer that holds a ranking."""
     answer = found.get(question.cut)
-    if answer is None or answer.candidates != [candidate.word for candidate in question.candidates]:
+    if answer is None or answer.candidates != question.words:
         return None
     return None if ranked and answer.ranking is None else answer
 
@@ -291,13 +291,12 @@ async def ask_document(  # noqa: PLR0913 -- the agent, what to ask it, the run's
             if shown
             else [candidates_block(question)]
         )
-        words = [candidate.word for candidate in question.candidates]
-        ranking, error, usage = await ask(made, content, words)
+        ranking, error, usage = await ask(made, content, question.words)
         used = Usage(
             usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens, usage.output_tokens
         )
         budget.spent += model.usd(used)
-        answers[question.cut] = Answer(words, ranking, error, usage.requests, used)
+        answers[question.cut] = Answer(question.words, ranking, error, usage.requests, used)
         save(model, document, answers)
 
 
