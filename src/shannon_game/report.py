@@ -40,15 +40,11 @@ MODEL_COLUMNS = [
     "cutoff",
 ]
 NOT_YET = "No closed model has answered every question yet."
-THOUGHT_NOTE = (
-    "Thought: the share of a model's answers that it thought before. Each is asked not to, and set to the "
-    "least thinking its lab allows. The chart's hollow points are models that thought before most of theirs."
-)
+THOUGHT_NOTE = "Thought is how often the model thought before answering, even though I told it not to."
 # The README's mark on a model released once the documents' month had begun, and what it means.
 LATE = "\\*"
 LATE_NOTE = (
-    f"{LATE} Released after the month's first post was published. It takes part because its lab says "
-    "its training data ends before the month began."
+    f"{LATE} Came out after some of these posts, but its lab says its training data ends before any of them."
 )
 
 

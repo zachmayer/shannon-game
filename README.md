@@ -1,10 +1,12 @@
 # Shannon Game Bench
 
-*Written by Claude Fable 5.2 and Claude Opus 5.5.*
+Simple, effective benchmark for closed LLMs: GPT, Claude and Gemini.
 
-How well closed LLMs rank what comes next in text published after they were trained.
+I show a model part of a blog post published after it was trained, and have it rank 10 phrases that might come next. The score is the weighted rank correlation between its ranking and the right ranking (I use Spearman's rho, and weight by 1/rank).
 
-Scores range -1 to 1. Higher = more intelligent. A random ranking scores 0.
+Scores range from -1 to 1, and random guessing scores 0. Higher = more intelligent.
+
+*Drafted by Claude, reviewed by me.*
 
 <!-- results:start -->
 |   Rank | Model                  |   Score |   Thought |   Cost per 1,000 documents | Lab       | Released     |
@@ -48,11 +50,11 @@ Scores range -1 to 1. Higher = more intelligent. A random ranking scores 0.
 |     37 | gpt-5.6-luna           |   0.312 |        0% |                      $2.04 | OpenAI    | 2026-07-09   |
 |     38 | gemini-3.5-flash-lite  |   0.280 |        0% |                      $4.14 | Google    | 2026-07-21   |
 
-Thought: the share of a model's answers that it thought before. Each is asked not to, and set to the least thinking its lab allows. The chart's hollow points are models that thought before most of theirs.
+Thought is how often the model thought before answering, even though I told it not to.
 
 Models within about 0.04 of each other could swap on another month's posts: the ranking is noisy.
 
-\* Released after the month's first post was published. It takes part because its lab says its training data ends before the month began.
+\* Came out after some of these posts, but its lab says its training data ends before any of them.
 
 [![Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked](docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg)
 
@@ -61,78 +63,69 @@ Open the chart and hover over a point to see which model it is.
 
 ## Details
 
-[Everything is Tokens](https://github.com/zachmayer/everything-is-tokens) scores open-weight models by cross-entropy, the loss that labs minimize in pretraining: it reads the probability a model gives every token of a document published after the model was trained. Closed models don't show those probabilities.
+My [Everything is Tokens Benchmark](https://github.com/zachmayer/everything-is-tokens) measures how well open-weight LLMs predict the next token, which is an LLM's core skill. To do that, I need the probabilities the model gives to each token, but closed LLMs don't let you see those.
 
-In 1951 Claude Shannon measured the entropy of English with people, who can't state probabilities either: he hid the next letter of a text and counted their guesses. This benchmark plays that game with closed models, a phrase at a time, on the same documents: the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026.
+Claude Shannon had the same problem in 1951. He wanted to measure the entropy of English, but people can't tell you their probabilities either. So he made it a game: hide the next letter of a text, and count how many guesses it takes a person to get it.
 
-A model reads a passage from a post, then ranks ten continuations of it. One is what Zvi wrote, eight are a good open model's guesses, and one is from elsewhere in the post. The closer the model's ranking is to that order, the higher its score.
+That suggests a simple, effective benchmark for closed LLMs: play Shannon's game, but make it multiple choice. The model ranks 10 phrases that might come next.
 
-## Questions
+I use the same texts as Everything is Tokens: the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026, after these models were trained. Zvi quotes a lot of people, which adds an interesting bit of difficulty: sometimes the model has to continue Zvi, and sometimes it has to continue the quote.
 
-Each post is asked about at ten random places. At each, a model reads the 900 characters before it and ranks ten phrases of about five words. The official order is:
+## Game
 
-1. **The real phrase:** what Zvi wrote.
-2. **Eight guesses,** likeliest first, by the month's best open model on Everything is Tokens: Google's Gemma 4 31B for November 2026.
-3. **A random phrase** from elsewhere in the post.
+I pick 10 random places in each post. At each place, the model reads the last 900 characters, and then ranks 10 phrases of about 5 words each. The right ranking is:
+- **1st:** the real phrase.
+- **2nd to 9th:** 8 decoys from Gemma 4 31B, sorted by how likely Gemma thinks they are. Gemma's the best open model on Everything is Tokens, and it isn't one of the models I'm testing.
+- **10th:** a random phrase from somewhere else in the post.
 
 ## Score
 
-A model's score on a question is the rank correlation between its ranking and the official order, weighted so that the top counts most: a phrase's weight is 1 over its official place. Its score is the average over the questions.
+The score is Spearman's rho, which is the correlation between the model's ranks and the right ranks. I used it all the time in undergraduate ecology, and it's always made more sense to me than Kendall's tau.
 
-| Ranking | Score |
+Getting the first phrase right matters the most, so I use hyperbolic weights, which is a fancy way of saying 1/rank: the real phrase gets a weight of 1, the top decoy gets a weight of 1/2, and so on, down to 1/10 for the random phrase. I still like ranking the full list, because it gives partial credit. For example, a model that puts the real phrase 2nd does a lot better than a model that puts it last:
+
+| Model's ranking | Score |
 |:---|---:|
-| The official order | 1 |
-| The real phrase second, the rest in order | 0.97 |
-| The real phrase last, the rest in order | -0.12 |
-| Random, on average | 0 |
-| The official order reversed | -1 |
+| Right order | 1 |
+| Real phrase 2nd, the rest in order | 0.97 |
+| Real phrase 5th, the rest in order | 0.61 |
+| Real phrase last, the rest in order | -0.12 |
+| Random (on average) | 0 |
+| Backwards | -1 |
 
-- **Thinking:** each model thinks as little as its lab allows, and is asked not to think at all. Some think anyway, and the ranking shows how often: a model shouldn't win because its lab won't let thinking be turned off.
-- **Models:** one takes part if its training data ends before the month began. It was released before November, or its lab states an earlier training cutoff, as for the six marked `*`.
-- **Cost:** what a model's lab charges, at list prices, for the questions on 1,000 posts.
+A model's score is its average over all 220 questions (22 posts x 10 places).
 
-Every answer's full ranking and thinking tokens are in [ranks.csv](outputs/results/ranks.csv), and each model's results in [models.csv](outputs/results/models.csv).
+## Thinking
 
-## Checks
+Some models don't let you turn thinking off, and I don't want a model to look better just because it got to think. So I set each model to the least thinking it allows, and tell it not to think. A few think anyway (o3 almost always does), so the table shows how often. I'm suspicious of any model that thinks a lot.
 
-- **Reading the passage raises the score.** On a fifth of the questions, the 38 models average 0.41 with the passage and 0.24 without it. All but one score higher with it. The 0.24 is what the ten phrases give away by themselves.
-- **November's releases show no sign of having read the posts.** Six models were released during November. Each does a little better on the posts published before its release than on the later ones, but so do the 32 older models, by about as much.
-- **It agrees with other measures.** Its rank correlation is 0.93 with [Anpaure's index](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md), where the same 38 models rank real continuations of other documents against a model's samples. With the pretraining losses Anthropic and OpenAI have each published for eight of the models, it is 0.93 and 0.90.
-- **Gemma's guesses don't seem to favor Google.** Anpaure's index uses samples from Mistral instead, and Google's models score a little lower here than it predicts.
-- **It repeats.** Split the posts into two halves at random, and the models' order on one half correlates 0.92 with their order on the other.
+## Compute
 
-[Method details](METHOD_DETAILS.md#results) has these checks in full.
-
-## Next
-
-- [ ] December's posts, in early January. OpenAI retires GPT-5 and o3 on 2026-12-11, so November is their only month
-- [ ] Guesses from more than one model family: every one here is Gemma's, a Google model
-- [ ] A bridge to cross-entropy: open chat models take the same test, to place closed models on Everything is Tokens' scale
+I run the closed models through their labs' APIs, and Gemma on [Modal](https://modal.com). Cost is what the lab charges for 1,000 documents (10 questions each), at list prices.
 
 ## Run it yourself
 
 Requirements:
 
 - [uv](https://docs.astral.sh/uv/)
-- [API keys](#api-keys) for the closed models
+- [API keys](#api-keys) for the models you want to test
 
 ```sh
 make help       # every target
 make install    # the everything-is-tokens submodule and the Python packages
-make answers MODELS='gpt-6-luna claude-haiku-5-5' CAP=5   # ask closed models, which costs money: it stops asking at $5
-make answers MODELS='gpt-6-luna claude-haiku-5-5' CAP=1 NO_PASSAGE=1   # the control: the phrases alone
-make report     # every answer, each model's score, and this README's ranking and chart
+make answers MODELS='gpt-6-luna claude-haiku-5-5' CAP=5   # test 2 models, and stop after spending $5
+make report     # the table and chart, for the models you tested
 make check      # lint, types and tests
 ```
 
-November's questions are in git, in `outputs/results/candidates.csv`. [Building another month's](METHOD_DETAILS.md#building-a-months-questions) takes a GPU pass on Modal.
+November's questions are already in this repo. To [build another month's](METHOD_DETAILS.md#building-a-months-questions), you need a Modal account.
 
 - [Method details](METHOD_DETAILS.md)
 - [Outputs](outputs/README.md)
 
 ### API keys
 
-`make answers` reads `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `GOOGLE_API_KEY` from the environment, and needs only the key of each lab whose models it is asked for. Give each key its own project with a spend limit, and an expiry where the lab offers one:
+Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `GOOGLE_API_KEY` in your environment (you only need keys for the labs you want to test). Give each key its own project with a spend limit, and make it expire if you can:
 
 - **Anthropic:** a [workspace](https://platform.claude.com/settings/workspaces) with a monthly [spend limit](https://platform.claude.com/spending/spend-limits), then a [key](https://platform.claude.com/keys/api-keys) scoped to it, with an expiry.
 - **OpenAI:** a project with a monthly spend limit and "Enforce a hard limit" on, then a [key](https://platform.openai.com/api-keys) in it, with an expiration.
