@@ -45,11 +45,13 @@ def sampled_continuations(
     document in turn: every token drawn from its whole distribution at sampling.temperature. A cut's
     samples are one request, seeded with sampling.cut_seed. vLLM seeds the nth of them n higher and draws
     a token with noise hashed from its request's seed, its position and the token: a draw's noise is the
-    same whatever else is in the batch. The weights must already be downloaded."""
+    same whatever else is in the batch. The model is loaded with prefix caching, so a cut's samples
+    share one reading of the text before it: vLLM makes each sample a request of its own, and without
+    the cache each would read all of that text again. The weights must already be downloaded."""
     if spec["start_token"] is None:
         msg = f"{spec['hf']} has no start_token; calibrate it in everything-is-tokens first"
         raise ValueError(msg)
-    tokenizer, llm = scoring.load(spec)
+    tokenizer, llm = scoring.load(spec, prefix_caching=True)
     start = scoring.token_id(tokenizer, spec["start_token"])
     try:
         for text, cuts in documents:
