@@ -75,10 +75,12 @@ A model's score is the share of the wrong answers it ranks below the real word, 
 
 Each model reads all of the post before the word and answers with as little reasoning as it allows. A model takes part if it was released before the month began. Cost is what its lab's API charges, at list prices, to ask about 1,000 documents.
 
+Every answer is kept as the real word's place among the candidates, a row per model and question in [ranks.csv](outputs/results/ranks.csv), so any other measure of a ranking can be made from it. [models.csv](outputs/results/models.csv) has four: this one, the share ranked first, the mean reciprocal rank and the mean log of the place.
+
 ## Checks
 
 - **The score comes from reading the post.** Asked 44 of the questions without the post, the 32 models average 0.39: below a random ranking, because the real word is the least ordinary candidate. With the post they average 0.77 on the same 44, and every model scores higher.
-- **It agrees with what the labs publish.** OpenAI and Anthropic each publish the pretraining loss of seven of these models, on their own code. This ranking's rank correlation with OpenAI's numbers is 0.75, or 0.94 without o3, which reasons before every answer. With Anthropic's it is 0.68.
+- **It agrees with what the labs publish.** OpenAI and Anthropic have each published the pretraining loss of seven of these models, measured on the lab's internal code. This ranking's rank correlation with OpenAI's order is 0.75, or 0.94 without o3, which reasons before every answer. With Anthropic's it is 0.68.
 - **It agrees with another black-box test.** Its rank correlation with [Anpaure's index](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md), where the same 32 models rank real continuations of other documents against a model's samples, is 0.94.
 - **It repeats.** Split the posts into two halves at random, and the models' order on one half correlates 0.94 with their order on the other.
 
@@ -87,7 +89,7 @@ Each model reads all of the post before the word and answers with as little reas
 ## Next
 
 - [ ] December's posts, in early January: Claude Fable 5.2, Gemini 4 and GPT-6.2 can take them. OpenAI retires GPT-5 and o3 on 2026-12-11, so November is their only month
-- [ ] Twenty words a post, not ten: the could-swap margin narrows by about 30%, for about half as much again in API cost. Zach's call
+- [ ] Twenty words a post, not ten: models within about 0.03 of each other could swap, not 0.04, for about half as much again in API cost. Zach's call
 - [ ] A bridge to cross-entropy: open chat models take the same test, to place closed models on Everything is Tokens' scale
 
 ## Run it yourself

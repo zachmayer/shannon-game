@@ -255,7 +255,7 @@ Each measure of [step 6](#6-score), on the 32 models and 205 questions, with doc
 | `pairwise` | 0.042 | 8.4 | 76% | 0.94 | 0.94 |
 | `log2_place` | 0.157 | 7.9 | 75% | 0.94 | 0.95 |
 
-- **Could-swap gap:** as in step 6, in the measure's own units. **Best to worst** is the distance from the top model to the bottom one, in those gaps.
+- **Could-swap gap:** as in step 6, in the measure's own units. **Best to worst** is the distance from the top model to the bottom one, in those gaps. `log2_place` is better when lower, so its correlation with Anpaure's AUC has its sign turned.
 - **Pairs told apart:** of the 496 pairs of models, the share whose difference is at least twice its standard error.
 - **Half against half:** the posts split in two at random, 2,000 times: the rank correlation between the models' scores on one half and on the other.
 - **Pairwise is the headline.** It spans the most gaps, tells the most pairs apart and repeats best. The outside measures don't choose between them: all four give 0.75 on OpenAI's losses, 0.61 to 0.68 on Anthropic's and 0.94 to 0.95 on Anpaure's.
@@ -330,6 +330,6 @@ The first row is the design. It tells the three models apart best, and its answe
 ## Open
 
 1. **More documents.** The 22 posts are all of November's. December's will about double the questions, and Claude Fable 5.2, Gemini 4 and GPT-6.2 can take them. GPT-5 and o3 can't: OpenAI retires both on 2026-12-11.
-2. **Twenty words a post.** A post's 20th widest gap is nearly as wide as its tenth (6.1 bits against 6.9). Twice the questions would narrow the could-swap gap by about 30%, for about half as much again in API cost. Zach's call.
+2. **Twenty words a post.** A post's 20th widest gap is nearly as wide as its tenth (6.1 bits against 6.9). Twice the questions would narrow the could-swap gap by about a quarter, from 0.042 to about 0.031: halving each post's questions widens it 1.37 times, where independent questions would give 1.41. A month asked at twenty in one pass costs about half as much again in API fees. Asked afterwards, as November's second ten would be, they cost about what the first ten did. Zach's call.
 3. **Reasoning that can't be turned off.** o3, Gemini 3.1 Pro and Gemini 3.8 Flash reason before they answer, so their scores aren't quite the same test as the others'.
 4. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.
