@@ -7,4 +7,4 @@
 - **Bump `WORDS_VERSION`** when a change to `words.py` or `panel.py` could change a word's loss: the cache key is the version, not the code.
 - **Modal runs and API calls cost money.** `make samples` and `make answers` need Zach's OK for the amount, each time. `make answers` takes no run without `CAP`, the most it may spend.
 - **`outputs/samples/`, `outputs/answers/`, `outputs/guesses/` and `outputs/pilot/` are paid for:** never delete a file to redo it without Zach's OK. None is in git. Bump `SAMPLER_VERSION` (`sample/__init__.py`) or `ASKER_VERSION` (`answers.py`) only when a change alters what models write or are asked: it redoes every one. So does a change to `SAMPLING`, the settings the questions' samples are drawn with.
-- **`inputs/models.toml` is the closed models' list.** Prices and release dates come from each lab's own pages; say when you last read them.
+- **`inputs/models.toml` is the closed models' list.** Prices, release dates and training cutoffs come from each lab's own pages; say when you last read them.

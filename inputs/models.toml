@@ -2,13 +2,18 @@
 # specialised ones (cyber, life sciences, law, healthcare) and Claude Mythos (limited access) are left out,
 # and so is OpenAI's Pro tier (Zach, 2026-12-07): gpt-5.5-pro and gpt-5.4-pro cost $30 in and $180 out
 # per million tokens with no cached price, so the two would cost more than every other model here
-# together. Two deprecated models are in, at the end of OpenAI's list: gpt-5 and o3, which Zach wants
-# asked before OpenAI retires them on 2026-12-11.
+# together. Three deprecated models are in, each of which Zach wants asked before its lab stops serving
+# it: gpt-5 and o3, at the end of OpenAI's list, which OpenAI retires on 2026-12-11, and gemini-4-argon,
+# which Google answers with gemini-4-carbon from 2026-12-15.
 #
-# api is Pydantic AI's name for the model. released decides whether a model may take a month's documents: it
-# must be earlier than the month. usd is the list price per million tokens, read from each lab's pricing
-# page on 2026-12-04 and checked against it again on 2026-12-08 (nothing had changed), at the standard tier
-# and the shortest cache lifetime: check it again before a run.
+# api is Pydantic AI's name for the model. A model may take a month's documents if its training data ends
+# before the month begins (Zach, 2026-12-08): it was released before the month, or its lab states a cutoff
+# before it. released is its release date. cutoff is the last day its lab says its knowledge or training
+# data reaches, and only a model released in or after a month it is asked about needs one. A cutoff stated
+# as a month is stored as that month's last day. Each was read on 2026-12-08 from the page above it. usd is
+# the list price per million tokens, read from each lab's pricing page on 2026-12-04 and checked against it
+# again on 2026-12-08 (nothing had changed), at the standard tier and the shortest cache lifetime: check it
+# again before a run.
 # - cache_write equals input where a lab charges nothing extra to write its cache.
 # - Tiers this file leaves out, none of which November's prompts reach (the longest is about 37,000 tokens):
 #   Claude Haiku 5.5 costs five times as much on prompts over 100,000 tokens; Gemini 3.1 Pro twice as much
@@ -20,11 +25,15 @@
 ["gpt-6.2-astra"]
 api = "openai:gpt-6.2-astra"
 released = 2026-11-17
+# "May 18, 2026 knowledge cutoff": https://developers.openai.com/api/docs/models/gpt-6.2-astra
+cutoff = 2026-05-18
 usd = { input = 8, cache_read = 0.4, cache_write = 10, output = 40 }
 
 ["gpt-6.2-sol"]
 api = "openai:gpt-6.2-sol"
 released = 2026-11-17
+# "Jun 01, 2026 knowledge cutoff": https://developers.openai.com/api/docs/models/gpt-6.2-sol
+cutoff = 2026-06-01
 usd = { input = 2, cache_read = 0.1, cache_write = 2.5, output = 10 }
 
 ["gpt-6.1-terra"]
@@ -106,6 +115,8 @@ usd = { input = 2, cache_read = 0.5, cache_write = 2, output = 8 }
 ["claude-fable-5-2"]
 api = "anthropic:claude-fable-5-2"
 released = 2026-11-09
+# "Training data cutoff Jun 2026": https://platform.claude.com/docs/en/models/fable-5-2/overview
+cutoff = 2026-06-30
 usd = { input = 8, cache_read = 0.2, cache_write = 10, output = 40 }
 
 ["claude-haiku-5-5"]
@@ -173,16 +184,32 @@ usd = { input = 1, cache_read = 0.1, cache_write = 1.25, output = 5 }
 ["gemini-4-neon"]
 api = "google:gemini-4-neon"
 released = 2026-11-18
+# "The knowledge cutoff for Gemini 4 Neon is March 2026":
+# https://deepmind.google/models/model-cards/gemini-4-neon/
+cutoff = 2026-03-31
 usd = { input = 3, cache_read = 0.15, cache_write = 3, output = 15 }
 
 ["gemini-4-hydrogen"]
 api = "google:gemini-4-hydrogen"
 released = 2026-11-12
+# "The knowledge cutoff for Gemini 4 Hydrogen is March 2026":
+# https://deepmind.google/models/model-cards/gemini-4-hydrogen/
+cutoff = 2026-03-31
 usd = { input = 1.5, cache_read = 0.075, cache_write = 1.5, output = 7.5 }
 
 ["gemini-4-carbon"]
 api = "google:gemini-4-carbon"
 released = 2026-11-10
+# "The knowledge cutoff for Gemini 4 Carbon is March 2026":
+# https://deepmind.google/models/model-cards/gemini-4-carbon/
+cutoff = 2026-03-31
+usd = { input = 4, cache_read = 0.2, cache_write = 4, output = 20 }
+
+# Deprecated: from 2026-12-15 Google answers requests for it with gemini-4-carbon, at that model's rates.
+# Its release date and its price, the same as gemini-4-carbon's, were read on 2026-12-08.
+["gemini-4-argon"]
+api = "google:gemini-4-argon"
+released = 2026-10-13
 usd = { input = 4, cache_read = 0.2, cache_write = 4, output = 20 }
 
 ["gemini-3.8-flash"]
