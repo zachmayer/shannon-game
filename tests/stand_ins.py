@@ -48,7 +48,7 @@ def labs_answer(monkeypatch: pytest.MonkeyPatch, rank: Callable[[str, str], list
     """Has rank answer every question in place of the labs' APIs: from a model's API name and the prompt it is
     sent, its ranking."""
 
-    def make_stand_in(api: str) -> Agent[list[str], engine.Ranking]:
+    def make_stand_in(api: str) -> Agent[None, str]:
         def reply(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
             (part,) = messages[0].parts
             assert isinstance(part, UserPromptPart)

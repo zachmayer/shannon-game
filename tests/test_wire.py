@@ -27,7 +27,6 @@ RANKED = ["there", "you", "T"]
 REPLY = json.dumps({"ranking": RANKED})  # each lab's answer is this text: none is offered a tool
 TOLD = json.dumps(REPLY)[1:-1]  # the answer as it sits inside a lab's reply
 SHORT = json.dumps(json.dumps({"ranking": RANKED[:-1]}))[1:-1]  # the same answer without its last candidate
-PHRASE = {"type": "string"}  # what the schema each lab is sent holds the ranking's items to
 ANTHROPIC = {
     "id": "msg_1",
     "type": "message",
@@ -176,7 +175,8 @@ def test_claude_reasons_as_little_as_it_allows(
     assert body.get("thinking") == thinking
     assert body["output_config"].get("effort") == effort
     answer = body["output_config"]["format"]
-    assert (answer["type"], answer["schema"]["properties"]["ranking"]["items"]) == ("json_schema", PHRASE)
+    items = answer["schema"]["properties"]["ranking"]["items"]
+    assert (answer["type"], items["enum"]) == ("json_schema", QUESTION.shown)
     assert body["max_tokens"] == MAX_TOKENS
     (part,) = body["messages"][0]["content"]
     assert part["text"] == PROMPT
@@ -224,7 +224,7 @@ def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
     assert body["reasoning"]["effort"] == effort
     answer = body["text"]["format"]
     assert (answer["type"], answer["strict"]) == ("json_schema", True)
-    assert answer["schema"]["properties"]["ranking"]["items"] == PHRASE
+    assert answer["schema"]["properties"]["ranking"]["items"]["enum"] == QUESTION.shown
     assert body["max_output_tokens"] == MAX_TOKENS
     (message,) = body["input"]
     assert message["content"] == PROMPT
@@ -253,7 +253,8 @@ def test_gemini_reasons_as_little_as_it_allows(name: str, level: str) -> None:
     body, usage = one_request(GoogleModel(name, provider=provider), lab)
     assert body["generationConfig"]["thinkingConfig"]["thinking_level"] == level
     assert body["generationConfig"]["responseMimeType"] == "application/json"
-    assert body["generationConfig"]["responseJsonSchema"]["properties"]["ranking"]["items"] == PHRASE
+    schema = body["generationConfig"]["responseJsonSchema"]
+    assert schema["properties"]["ranking"]["items"]["enum"] == QUESTION.shown
     assert body["generationConfig"]["maxOutputTokens"] == MAX_TOKENS
     (part,) = body["contents"][0]["parts"]
     assert part["text"] == PROMPT
@@ -270,7 +271,7 @@ def test_claude_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong(nam
     assert "system" not in {**first, **second}  # Pydantic AI adds no paragraph of its own
     assert second["messages"][0] == first["messages"][0]
     assert [message["role"] for message in second["messages"]] == ["user", "assistant", "user"]
-    assert 'Missing: ["T"]' in second["messages"][2]["content"][0]["text"]
+    assert "each of the 3 continuations once" in second["messages"][2]["content"][0]["text"]
 
 
 def test_gpt_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -> None:
@@ -280,7 +281,7 @@ def test_gpt_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -> N
     assert "instructions" not in {**first, **second}
     assert second["input"][0] == first["input"][0]
     assert [turn["role"] for turn in second["input"]] == ["user", "assistant", "user"]
-    assert 'Missing: ["T"]' in second["input"][2]["content"]
+    assert "each of the 3 continuations once" in second["input"][2]["content"]
 
 
 def test_gemini_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -> None:
@@ -290,7 +291,7 @@ def test_gemini_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -
     assert "systemInstruction" not in {**first, **second}
     assert second["contents"][0] == first["contents"][0]
     assert [turn["role"] for turn in second["contents"]] == ["user", "model", "user"]
-    assert 'Missing: ["T"]' in second["contents"][2]["parts"][0]["text"]
+    assert "each of the 3 continuations once" in second["contents"][2]["parts"][0]["text"]
 
 
 def test_every_closed_model_is_checked_for_the_reasoning_it_is_sent() -> None:

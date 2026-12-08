@@ -45,7 +45,7 @@ Where in a post the closed models are asked what comes next.
 
 - **A phrase** is six tokens in a row, as the month's best open model splits the text, that make whole words on one line: it starts with a space, and a space or the line's end comes after it.
 - **Left out:** a phrase with no letter or digit, one that holds a handle (`@name`), and one with fewer than 900 characters of the post before it.
-- **A post's places** are fifteen phrases at random, none overlapping another: five to ask about, and ten spares for [step 3](#3-questions).
+- **A post's places** are fifteen phrases at random, none overlapping another: ten to ask about, and five spares for [step 3](#3-questions).
 - **In the 22 posts** there are 111,676 phrases. The median one is five words.
 
 Code: `src/shannon_game/phrases.py`.
@@ -73,10 +73,10 @@ Each question has ten candidates. Their official order is:
 3. **One from elsewhere:** a phrase at random from the same post, outside the passage shown.
 
 - **Too few:** a place whose samples hold fewer than eight such phrases gives way to the post's next spare.
-- **Spelling:** every candidate is normalized, so a model that retypes one still names it:
+- **Spelling:** every candidate is normalized, so two that differ only in typography are one:
   - Invisible formatting characters, such as soft hyphens, are dropped.
   - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width digit a digit, a superscript `¹` a `1`.
-  - Typographic apostrophes and quotation marks are straight ones. Claude's 4.x models write `”` back as `"`, so a candidate that kept it could never be matched.
+  - Typographic apostrophes and quotation marks are straight ones.
   - Whitespace is single spaces, with none at either end.
   - Case is kept.
 - **Order shown:** shuffled once per question, so every closed model sees the same order.
@@ -127,11 +127,13 @@ Its answer:
   | Google | `thinking_level: LOW`, their least | Gemini 4 Neon, Hydrogen and Carbon, Gemini 3.8 Flash, Gemini 3.1 Pro |
 
   Each lab's pages say these 14 models can't reason less, but for o3, whose page doesn't say.
-- **Answer:** the candidates in order, written out, as a JSON list in at most 4,096 tokens. Every lab holds the answer to the same schema (Pydantic AI's `NativeOutput`), so every model answers in one form and none through a tool.
-- **Check:** each phrase of the answer is normalized as the candidates are, and the answer must then be every candidate once. One that drops, repeats or changes a candidate is sent back, naming each, twice at most.
+- **Answer:** the candidates in order, written out, as a JSON list in at most 4,096 tokens. Every lab holds the answer to the question's schema (Pydantic AI's `NativeOutput`), which lists the ten candidates, so every model answers in one form, and with nothing but the candidates.
+- **Check:** the answer must be every candidate once, which a schema can't say. One that drops or repeats a candidate is sent back, twice at most.
 - **No ranking:** a model has no ranking for a question when it still gives none, refuses, runs out of output, or its lab rejects the request. That is saved with the reason; `make answers ... ARGS=--again` asks those questions again.
 - **Other failures** (a key, a spend or rate limit, the lab's servers, the network) save nothing and stop that model's run: the next run asks the rest.
 - **Cap:** `make answers` needs `CAP`, in dollars at list prices. Every model asked in the run shares it, and no question is asked once the run has spent it: the next run asks the rest. Questions already sent are answered and paid for, so a run can pass its cap by the few answers on their way.
+
+- **Saved:** each ranking, and each reply in full, as the API sent it: its text, the model version that wrote it, how long it took, and its tokens.
 
 Code: `src/shannon_game/answers/` and `closed.py`. `make answers MODELS='...' CAP=...` writes one file per post and model to `outputs/answers/`.
 
@@ -188,7 +190,7 @@ November's run will fill these in:
 
 Zach chose these on 2026-12-08, with Claude's tests to go by: twelve closed models asked 107 such questions about November's posts, at a `low` thinking setting.
 
-- **Random places, five a post.** The last run asked each post's twenty hardest words. 36 of 38 models ranked the real word below most of the others there, so one that guessed more at random scored higher.
+- **Random places, ten a post.** The last run asked each post's twenty hardest words. 36 of 38 models ranked the real word below most of the others there, so one that guessed more at random scored higher.
 - **Phrases of six tokens,** whole words, with links stripped.
 - **Guesses at temperature 1,** the open model's own distribution. Hotter ones give the real phrase away: with the passage hidden, eight models ranked it above 72% of the other candidates at temperature 1.25 and 57% at 1, where chance is 50%.
 - **The last 900 characters.** Models rank nearly the same shown the whole post: the two orders' correlation was 0.98, on one-word questions.

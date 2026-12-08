@@ -1,11 +1,10 @@
 """One question to a closed model, through its lab's API with Pydantic AI: what it is sent, and its answer."""
 
-import json
 import re
-from collections import Counter
+from typing import Annotated
 
-from pydantic import BaseModel
-from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
+from pydantic import AfterValidator, BaseModel, Field, create_model
+from pydantic_ai import Agent, NativeOutput, capture_run_messages
 from pydantic_ai.capabilities import RetryOnModelErrors
 from pydantic_ai.exceptions import (
     ModelAuthenticationError,
@@ -15,13 +14,14 @@ from pydantic_ai.exceptions import (
     ModelSchemaTooComplexError,
     UnexpectedModelBehavior,
 )
+from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter, ModelResponse
 from pydantic_ai.models import Model
 from pydantic_ai.usage import RunUsage
 
 from shannon_game.answers import AGAIN, MAX_TOKENS, Answer
 from shannon_game.closed import Usage
 from shannon_game.phrases import PASSAGE
-from shannon_game.questions import Question, normalized
+from shannon_game.questions import Question
 
 TRIES = 5  # attempts at a request that fails for a passing reason, such as a rate limit
 WAIT = 60.0  # the longest wait between them, in seconds
@@ -48,14 +48,27 @@ class Ranking(BaseModel):
     ranking: list[str]
 
 
-def make_agent(model: Model | str) -> Agent[list[str], Ranking]:
-    """An agent that asks the model for a ranking, as JSON its lab holds to Ranking's schema: every model
-    answers in the same form. Its dependency is the candidates as shown: an answer that isn't each of them
-    once is sent back, saying what is wrong with it."""
-    agent = Agent(
+def ranking_of(shown: list[str]) -> type[Ranking]:
+    """The type of an answer: each of the candidates once, in any order. Its schema lists them, and a lab
+    holds its model to the schema, so the model can write nothing else. A schema can't say that none repeats,
+    so each_once checks."""
+
+    def each_once(ranking: list[str]) -> list[str]:
+        if sorted(ranking) != sorted(shown):
+            msg = f"The ranking must list each of the {len(shown)} continuations once."
+            raise ValueError(msg)
+        return ranking
+
+    candidate = Annotated[str, Field(json_schema_extra={"enum": [*shown]})]
+    return create_model(
+        "Ranking", __base__=Ranking, ranking=(Annotated[list[candidate], AfterValidator(each_once)], ...)
+    )
+
+
+def make_agent(model: Model | str) -> Agent[None, str]:
+    """An agent that asks the model one question, once or until it gives a ranking."""
+    return Agent(
         model,
-        output_type=NativeOutput(Ranking),
-        deps_type=list[str],
         retries={"output": AGAIN},
         # thinking False: no reasoning, or the least the model allows where it can't be turned off.
         # framing_announcement never: a model is told the prompt and nothing else. Pydantic AI otherwise adds
@@ -65,31 +78,6 @@ def make_agent(model: Model | str) -> Agent[list[str], Ranking]:
         # a rate limit, an overloaded or failing server, a dropped connection: wait and try again
         capabilities=[RetryOnModelErrors(max_attempts=TRIES, max_delay=WAIT)],
     )
-
-    @agent.output_validator
-    def full(context: RunContext[list[str]], answer: Ranking) -> Ranking:
-        """The ranking in the candidates' own spelling: each one is normalized as they are, so a curly
-        apostrophe or an odd space still matches, and a changed letter or case doesn't."""
-        ranking = [normalized(phrase) for phrase in answer.ranking]
-        if sorted(ranking) != sorted(context.deps):
-            raise ModelRetry(wrong(context.deps, ranking))
-        return Ranking(ranking=ranking)
-
-    return agent
-
-
-def wrong(shown: list[str], ranking: list[str]) -> str:
-    """What a model is told when its answer isn't each candidate once."""
-    counts = Counter(ranking)
-    faults = {
-        "Missing": [phrase for phrase in shown if phrase not in counts],
-        "Repeated": [phrase for phrase in shown if counts[phrase] > 1],
-        "Not a continuation": [phrase for phrase in counts if phrase not in shown],
-    }
-    named = " ".join(
-        f"{fault}: {json.dumps(listed, ensure_ascii=False)}." for fault, listed in faults.items() if listed
-    )
-    return f"Answer with each of the {len(shown)} continuations once, written exactly as given. {named}"
 
 
 def passage(text: str, cut: int) -> str:
@@ -107,7 +95,7 @@ def prompt(question: Question, text: str | None) -> str:
     return f"{SHOWN} {ASK}\n\n<passage>\n{passage(text, question.cut)}\n</passage>\n\n{continuations}"
 
 
-async def ask(agent: Agent[list[str], Ranking], content: str, shown: list[str]) -> Answer:
+async def ask(agent: Agent[None, str], content: str, shown: list[str]) -> Answer:
     """The model's answer: its ranking of the candidates, or why it gave none.
 
     It gave none if it can't give a full ranking, refuses, runs out of output, or its lab rejects this
@@ -115,12 +103,15 @@ async def ask(agent: Agent[list[str], Ranking], content: str, shown: list[str]) 
     answer, and is raised."""
     usage = RunUsage()
     ranking, error = None, None
-    try:
-        ranking = (await agent.run(content, deps=shown, usage=usage)).output.ranking
-    except ABOUT_THE_RUN:
-        raise
-    except (UnexpectedModelBehavior, ModelRequestRejectedError) as failure:
-        error = f"{type(failure).__name__}: {failure}"
+    with capture_run_messages() as messages:
+        try:
+            run = await agent.run(content, output_type=NativeOutput(ranking_of(shown)), usage=usage)
+            ranking = run.output.ranking
+        except ABOUT_THE_RUN:
+            raise
+        except (UnexpectedModelBehavior, ModelRequestRejectedError) as failure:
+            error = f"{type(failure).__name__}: {failure}"
+    replies: list[ModelMessage] = [message for message in messages if isinstance(message, ModelResponse)]
     tokens = Usage(
         usage.input_tokens,
         usage.cache_read_tokens,
@@ -128,4 +119,5 @@ async def ask(agent: Agent[list[str], Ranking], content: str, shown: list[str]) 
         usage.output_tokens,
         usage.output_reasoning_tokens,
     )
-    return Answer(ranking, error, usage.requests, tokens)
+    saved = ModelMessagesTypeAdapter.dump_python(replies, mode="json", exclude_none=True)
+    return Answer(ranking, error, usage.requests, tokens, saved)

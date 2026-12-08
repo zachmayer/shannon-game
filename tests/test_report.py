@@ -28,9 +28,9 @@ def answer(question: Question, ranks: Ranks, thought: int) -> Answer:
     """An answer that gives the question's candidates those ranks, after thinking for as many tokens."""
     usage = Usage(1000, 0, 0, 100, thought)
     if ranks is None:
-        return Answer(None, "refused", 3, usage)
+        return Answer(None, "refused", 3, usage, [])
     ranking = [candidate for _, candidate in sorted(zip(ranks, question.official, strict=True))]
-    return Answer(ranking, None, 1, usage)
+    return Answer(ranking, None, 1, usage, [])
 
 
 def save(model: ClosedModel, given: dict[Question, Ranks], thought_on: Question | None = None) -> None:

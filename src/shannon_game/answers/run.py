@@ -65,9 +65,7 @@ class Run:
             reasons.append(f"the cap of ${self.cap:,g} is spent, with {left:,} questions left to ask")
         return reasons
 
-    async def ask_model(
-        self, model: ClosedModel, agent: Agent[list[str], engine.Ranking]
-    ) -> ModelAPIError | None:
+    async def ask_model(self, model: ClosedModel, agent: Agent[None, str]) -> ModelAPIError | None:
         """Ask the model about a few documents at a time. A failure that isn't its answer (engine.ask)
         stops it: no further document is started, and the failure is returned."""
         gate = asyncio.Semaphore(self.concurrency)
@@ -86,7 +84,7 @@ class Run:
         return failures[0] if failures else None
 
     async def ask_document(
-        self, model: ClosedModel, agent: Agent[list[str], engine.Ranking], questions: list[Question]
+        self, model: ClosedModel, agent: Agent[None, str], questions: list[Question]
     ) -> None:
         """Ask the model one document's questions in the text's order, saving each answer as it arrives."""
         answers = cache.cached(model, self.documents, questions)

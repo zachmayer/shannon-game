@@ -18,11 +18,11 @@ from shannon_game.phrases import PASSAGE, Phrase
 from shannon_game.samples import Sample, cache
 
 CANDIDATES = Path("outputs/results/candidates.csv")
-COUNT = 5  # questions a document: any number the PLACES sampled can fill
+COUNT = 10  # questions a document: any number the PLACES sampled can fill
 WRITTEN = 8  # candidates the open model wrote
 # What a phrase the open model wrote may not hold: part of a character, a link, or what could pass for a tag.
 MARKS = ("\ufffd", "](", "://", "<", ">")
-# Typographic apostrophes and quotation marks, made straight: some models retype them that way.
+# Typographic apostrophes and quotation marks, made straight.
 STRAIGHT = str.maketrans(
     {"\u2018": "'", "\u2019": "'", "\u02bc": "'", "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u201f": '"'}
 )
@@ -33,7 +33,7 @@ class Question:
     doc_id: str
     cut: int  # the character offset where the text before the phrase ends
     # The candidates in the official order: the real phrase, the open model's, likeliest first, and the one
-    # from elsewhere. Each is normalized: that is how it is shown, and how an answer is matched to it.
+    # from elsewhere. Each is normalized: that is how it is shown, and how an answer spells it.
     official: tuple[str, ...]
 
     @property
@@ -47,7 +47,7 @@ class Question:
 
 def normalized(phrase: str) -> str:
     """The phrase in the one form candidates are shown and compared in, so spellings that differ only in
-    typography are one candidate, and a model that retypes a candidate still names it:
+    typography are one candidate:
 
     - Invisible formatting characters, such as soft hyphens, are dropped.
     - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width

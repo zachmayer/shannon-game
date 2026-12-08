@@ -20,7 +20,7 @@ A model reads a passage from a post, then ranks ten continuations of it. One is 
 
 ## Questions
 
-Each post is asked about at five random places. At each, a model reads the 900 characters before it and ranks ten phrases of about five words. The official order is:
+Each post is asked about at ten random places. At each, a model reads the 900 characters before it and ranks ten phrases of about five words. The official order is:
 
 1. **The real phrase:** what Zvi wrote.
 2. **Eight guesses,** likeliest first, by the month's best open model on Everything is Tokens: Google's Gemma 4 31B for November 2026.

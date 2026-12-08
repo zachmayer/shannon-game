@@ -85,20 +85,20 @@ def ask(model: FunctionModel, shown: list[str]) -> Answer:
 
 def test_an_answer_that_isnt_each_candidate_once_is_sent_back_with_what_is_wrong() -> None:
     sent_back: list[str] = []
-    rankings = (["you", "you", "They"], ["there", "you", "T"])
+    rankings = (["you", "you", "T"], ["there", "you", "T"])
     answer = ask(replies(*rankings, sent_back=sent_back), ["you", "there", "T"])
     assert (answer.ranking, answer.error, answer.requests) == (["there", "you", "T"], None, 2)
     (told,) = sent_back
-    assert (
-        "Answer with each of the 3 continuations once, written exactly as given. "
-        'Missing: ["there", "T"]. Repeated: ["you"]. Not a continuation: ["They"].'
-    ) in told
+    assert "The ranking must list each of the 3 continuations once." in told
 
 
-def test_an_answer_is_matched_to_the_candidates_as_they_are_normalized() -> None:
-    # a curly apostrophe, a narrow no-break space and a space at an end are still the candidates
-    answer = ask(replies(["I\u2019m", " T", "200\u202fg"]), ["I'm", "200 g", "T"])
-    assert (answer.ranking, answer.requests) == (["I'm", "T", "200 g"], 1)  # saved as the candidates
+def test_every_reply_is_saved_with_what_its_lab_said_of_it() -> None:
+    answer = ask(replies(["you", "you", "T"], ["there", "you", "T"]), list(OFFICIAL))
+    assert [reply["parts"][0]["content"] for reply in answer.replies] == [
+        '{"ranking": ["you", "you", "T"]}',
+        '{"ranking": ["there", "you", "T"]}',
+    ]
+    assert all({"model_name", "timestamp", "duration", "usage"} <= set(reply) for reply in answer.replies)
 
 
 def test_a_model_that_never_gives_each_candidate_once_has_no_ranking() -> None:
@@ -117,8 +117,9 @@ def test_a_file_of_answers_that_were_paid_for_reads_and_saves_as_it_is() -> None
         "output_tokens": 30,
         "reasoning_tokens": 10,
     }
-    ranked = {"ranking": ["there", "you", "T"], "error": "", "requests": 1, "usage": usage}
-    unranked = {"ranking": None, "error": "ModelRequestRejectedError: “T”", "requests": 3, "usage": usage}
+    said = {"usage": usage, "replies": [{"model_name": "claude", "parts": []}]}
+    ranked = {"ranking": ["there", "you", "T"], "error": "", "requests": 1, **said}
+    unranked = {"ranking": None, "error": "ModelRequestRejectedError: “T”", "requests": 3, **said}
     record = {
         "doc_id": "web_a",
         "text_sha256": DOCUMENTS["web_a"].sha256,
@@ -136,8 +137,8 @@ def test_a_file_of_answers_that_were_paid_for_reads_and_saves_as_it_is() -> None
     file.write_text(paid_for)
     answers = cache.cached(CLAUDE, DOCUMENTS, [SECOND, FIRST])
     assert answers == {
-        FIRST: Answer(["there", "you", "T"], None, 1, Usage(1000, 900, 50, 30, 10)),
-        SECOND: Answer(None, "ModelRequestRejectedError: “T”", 3, Usage(1000, 900, 50, 30, 10)),
+        FIRST: Answer(["there", "you", "T"], None, 1, Usage(**usage), said["replies"]),
+        SECOND: Answer(None, "ModelRequestRejectedError: “T”", 3, Usage(**usage), said["replies"]),
     }
     cache.save(CLAUDE, DOCUMENTS["web_a"], answers)
     assert file.read_text() == paid_for
@@ -145,7 +146,8 @@ def test_a_file_of_answers_that_were_paid_for_reads_and_saves_as_it_is() -> None
 
 @pytest.mark.parametrize("key", ["text_sha256", "api", "asking"])
 def test_answers_about_another_text_or_asked_another_way_arent_current(key: str) -> None:
-    cache.save(CLAUDE, DOCUMENTS["web_a"], {FIRST: Answer(list(OFFICIAL), None, 1, Usage(1000, 0, 0, 30, 0))})
+    answer = Answer(list(OFFICIAL), None, 1, Usage(1000, 0, 0, 30, 0), [])
+    cache.save(CLAUDE, DOCUMENTS["web_a"], {FIRST: answer})
     assert list(cache.cached(CLAUDE, DOCUMENTS, [FIRST])) == [FIRST]
     assert cache.stale(CLAUDE, DOCUMENTS.values()) == []
     file = cache.path("web_a", "claude")

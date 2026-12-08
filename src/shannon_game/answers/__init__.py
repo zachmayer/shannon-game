@@ -3,6 +3,7 @@ lab's API, cache.py keeps the answers in outputs/answers/, and run.py asks every
 spending cap. This module holds what decides an answer besides the text, the candidates and the model."""
 
 from dataclasses import dataclass, replace
+from typing import Any
 
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.questions import Question, by_document
@@ -21,6 +22,7 @@ class Answer:
     error: str | None  # why there is no ranking
     requests: int  # API calls: more than one when the model was asked again
     usage: Usage
+    replies: list[dict[str, Any]]  # everything each call's reply told Pydantic AI: what to look into later
 
 
 def control(model: ClosedModel) -> ClosedModel:
