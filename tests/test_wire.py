@@ -23,6 +23,8 @@ from shannon_game.questions import GUESS, RANDOM, REAL, Candidate, Question
 
 RANKED = ["there", "you", "T"]
 REPLY = json.dumps({"ranking": RANKED})  # each lab's answer is this text: none is offered a tool
+TOLD = json.dumps(REPLY)[1:-1]  # the answer as it sits inside a lab's reply
+SHORT = json.dumps(json.dumps({"ranking": RANKED[:-1]}))[1:-1]  # the same answer without its last candidate
 WORDS = {"type": "string"}  # what the schema each lab is sent holds the ranking's items to
 ANTHROPIC = {
     "id": "msg_1",
@@ -114,6 +116,27 @@ class Lab:
 
     def client(self) -> httpx2.AsyncClient:
         return create_async_httpx2_client(transport=httpx2.MockTransport(self))
+
+
+class ForgetfulLab(Lab):
+    """A lab whose first answer leaves a candidate out, so the question is asked again."""
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        self.bodies.append(json.loads(request.content))
+        if len(self.bodies) > 1:
+            return httpx2.Response(200, json=self.reply)
+        return httpx2.Response(200, json=json.loads(json.dumps(self.reply).replace(TOLD, SHORT)))
+
+
+def asked_again(model: Model, lab: Lab, api: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The bodies of the two requests the model's lab received for QUESTION: the question, then the question
+    with the lab's first answer and what was wrong with it."""
+    content = answers.prompt(TEXT, QUESTION, [3, 6], cache_point=answers.caches_at_marks(api))
+    shown = [candidate.word for candidate in QUESTION.candidates]
+    ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, shown))
+    assert (ranking, error, usage.requests) == (RANKED, "", 2)
+    first, second = lab.bodies
+    return first, second
 
 
 def asked(model: Model, lab: Lab, api: str) -> tuple[dict[str, Any], Any]:
@@ -247,3 +270,42 @@ def test_gemini_reasons_as_little_as_it_allows(name: str, level: str) -> None:
         1500,
         300,
     )  # thoughts count
+
+
+@pytest.mark.parametrize("name", ["claude-haiku-5-5", "claude-sonnet-4-6", "claude-opus-5-5"])
+def test_claude_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong(name: str) -> None:
+    lab = ForgetfulLab(ANTHROPIC)
+    provider = AnthropicProvider(
+        api_key="none", base_url="http://anthropic.invalid", http_client=lab.client()
+    )
+    first, second = asked_again(AnthropicModel(name, provider=provider), lab, f"anthropic:{name}")
+    # Pydantic AI adds no paragraph of its own to what Claude is told: the second request starts as the
+    # first did, so it reads the first one's text from the cache
+    assert first["system"] == [{"type": "text", "text": answers.INSTRUCTIONS}]
+    assert {**second, "messages": []} == {**first, "messages": []}
+    assert second["messages"][0] == first["messages"][0]
+    assert [message["role"] for message in second["messages"]] == ["user", "assistant", "user"]
+    assert 'Missing: ["T"]' in second["messages"][2]["content"][0]["text"]
+
+
+def test_gpt_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -> None:
+    lab = ForgetfulLab(OPENAI)
+    provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
+    model = OpenAIResponsesModel("gpt-6-luna", provider=provider)
+    first, second = asked_again(model, lab, "openai:gpt-6-luna")
+    assert second["instructions"] == first["instructions"] == answers.INSTRUCTIONS
+    assert second["input"][0] == first["input"][0]
+    assert [turn["role"] for turn in second["input"]] == ["user", "assistant", "user"]
+    assert 'Missing: ["T"]' in second["input"][2]["content"]
+
+
+def test_gemini_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -> None:
+    lab = ForgetfulLab(GOOGLE)
+    provider = GoogleProvider(api_key="none", base_url="http://google.invalid", http_client=lab.client())
+    model = GoogleModel("gemini-3.8-flash", provider=provider)
+    first, second = asked_again(model, lab, "google:gemini-3.8-flash")
+    assert second["systemInstruction"] == first["systemInstruction"]
+    assert [part["text"] for part in first["systemInstruction"]["parts"]] == [answers.INSTRUCTIONS]
+    assert second["contents"][0] == first["contents"][0]
+    assert [turn["role"] for turn in second["contents"]] == ["user", "model", "user"]
+    assert 'Missing: ["T"]' in second["contents"][2]["parts"][0]["text"]

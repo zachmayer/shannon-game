@@ -33,7 +33,7 @@ from shannon_game.closed import MILLION, ClosedModel, Usage
 from shannon_game.questions import Question, normalized
 
 ANSWERS = Path("outputs/answers")
-ASKER_VERSION = 1  # bump when a change alters what models are asked, so every cached answer is redone
+ASKER_VERSION = 2  # bump when a change alters what models are asked, so every cached answer is redone
 MAX_TOKENS = 4096  # the most a model may write for one answer, reasoning included
 ROUGH_OUTPUT = 1000  # tokens an answer is taken to write, reasoning included, when a run's cost is guessed
 TRIES = 5  # attempts at a request that fails for a passing reason, such as a rate limit
@@ -81,8 +81,12 @@ def asker(model: Model | str) -> Agent[list[str], Ranking]:
         deps_type=list[str],
         instructions=INSTRUCTIONS,
         retries={"output": AGAIN},
-        # thinking False: no reasoning, or the least the model allows where it can't be turned off
-        model_settings={"thinking": False, "max_tokens": MAX_TOKENS},
+        # thinking False: no reasoning, or the least the model allows where it can't be turned off.
+        # framing_announcement never: a model is told INSTRUCTIONS and nothing else. Pydantic AI otherwise
+        # puts a paragraph of its own ahead of them, for Claude Sonnet 4.6 always and for most of Claude
+        # and Gemini once an answer is sent back: the prompt then starts differently, so the request that
+        # asks again reads none of the first one's text from the cache.
+        model_settings={"thinking": False, "max_tokens": MAX_TOKENS, "framing_announcement": "never"},
         # a rate limit, an overloaded or failing server, a dropped connection: wait and try again
         capabilities=[RetryOnModelErrors(max_attempts=TRIES, max_delay=WAIT)],
     )
