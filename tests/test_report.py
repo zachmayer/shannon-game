@@ -120,11 +120,13 @@ def test_models_has_every_measure_of_each_models_answers_best_headline_first() -
     assert float(claude["mrr"]) == pytest.approx((1 + 11 / 18 + 1 / 2) / 3)
     assert float(claude["pairwise"]) == pytest.approx((1 + 1 / 2 + 2 / 3) / 3)
     assert float(claude["log2_place"]) == pytest.approx((0 + math.log2(6) / 3 + 1) / 3)
-    assert float(claude["no_document"]) == pytest.approx((2 / 3 + 0) / 2)  # the control's two answers
+    # the control's two answers, second and fourth: the headline score, the mean reciprocal rank
+    assert float(claude["no_document"]) == pytest.approx((1 / 2 + 1 / 4) / 2)
     # the answers with the text alone, over the two documents asked about
     assert float(claude["usd"]) == pytest.approx(3 * 0.006)
     assert float(claude["usd_per_1000"]) == pytest.approx(1000 * 3 * 0.006 / 2)
     assert (gpt["model"], gpt["unranked"], gpt["lab"], gpt["no_document"]) == ("gpt", "0", "OpenAI", "")
+    assert float(gpt["mrr"]) == pytest.approx((1 / 3 + 1 + 1 / 4) / 3)
     assert float(gpt["pairwise"]) == pytest.approx((1 / 3 + 1 + 0) / 3)
     assert list(table.index) == ["claude", "gpt"]
 
@@ -146,11 +148,11 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
         "Released",
     ]
     assert [[cell.strip() for cell in line.strip("|").split("|")] for line in lines[2:4]] == [
-        ["1", "claude", "0.722", "$9.00", "Anthropic", "2026-09-01"],
-        ["2", "gpt", "0.444", "$4.50", "OpenAI", "2026-10-01"],
+        ["1", "claude", "0.704", "$9.00", "Anthropic", "2026-09-01"],
+        ["2", "gpt", "0.528", "$4.50", "OpenAI", "2026-10-01"],
     ]
     assert lines[5] == (
-        "Ranking the candidates at random scores 0.500. Models within about 0.5 of each other could swap on "
+        "Ranking the candidates at random scores 0.551. Models within about 0.1 of each other could swap on "
         "another month's posts: the ranking is noisy."
     )
     assert lines[7].endswith(
@@ -159,7 +161,7 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
     assert lines[9] == "Open the chart and hover over a point to see which model it is."
     svg = report.CHART.read_text()
     assert (
-        "<title>claude: score 0.722, $9.00 per 1,000 documents, Anthropic, released 2026-09-01</title>" in svg
+        "<title>claude: score 0.704, $9.00 per 1,000 documents, Anthropic, released 2026-09-01</title>" in svg
     )
     assert "<title>gemini" not in svg  # it hasn't answered every question
 
@@ -178,7 +180,7 @@ def test_a_report_on_no_answers_says_so(tmp_path: Path, monkeypatch: pytest.Monk
 @pytest.mark.usefixtures("run")
 def test_one_model_or_one_document_has_no_swap_note() -> None:
     report.report([CLAUDE], DOCUMENTS, ASKED)
-    assert "Ranking the candidates at random scores 0.500.\n" in Path("README.md").read_text()
+    assert "Ranking the candidates at random scores 0.551.\n" in Path("README.md").read_text()
 
 
 def test_chance_is_each_questions_own_by_its_number_of_candidates(monkeypatch: pytest.MonkeyPatch) -> None:
