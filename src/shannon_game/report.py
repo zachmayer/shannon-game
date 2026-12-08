@@ -185,7 +185,7 @@ def swap(rows: list[Rank], order: list[str]) -> float:
 def block(rows: list[Rank], table: pd.DataFrame, asked: list[Question]) -> str:
     """What goes between the README's results markers: the ranking, what a random ranking scores, the
     swap note where there are models and documents to make one from, and the chart."""
-    note = f"A random ranking scores {chance(asked):.3f}."
+    note = f"Ranking the candidates at random scores {chance(asked):.3f}."
     if len(table) > 1 and len({row.doc_id for row in rows}) > 1:
         note += f" {swap_note(swap(rows, list(table.index)))}"
     alt = "Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked"

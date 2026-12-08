@@ -7,6 +7,7 @@ Every step has run on the documents, Zvi Mowshowitz's 22 posts of November 2026:
 ## Contents
 
 - [Inputs](#inputs)
+- [Building a month's questions](#building-a-months-questions)
 - [1. Words](#1-words)
 - [2. Picked words](#2-picked-words)
 - [3. Samples](#3-samples)
@@ -30,6 +31,23 @@ From this repo:
 - **Closed models:** [`inputs/models.toml`](inputs/models.toml), the general text models the OpenAI, Anthropic and Gemini APIs list as current, each with its release date and list prices: 38 models, 32 of them released before November 2026. Two kinds are left out:
   - OpenAI's Pro tier: its two models would cost more than all the others together.
   - Gemini 2.5 Flash-Lite: Google's API answers that it is no longer available to new users (2026-12-07).
+
+## Building a month's questions
+
+November's questions are in git. Another month's need, besides `make install`:
+
+- Everything is Tokens' scores, which aren't in git: run its `make all` in `everything-is-tokens/`, or pass a folder that has them
+- A Hugging Face token in `HF_TOKEN` the first time, for Gemma 3's gated tokenizers
+- A [Modal](https://modal.com) account for the samples, set up as [Everything is Tokens' Modal page](https://github.com/zachmayer/everything-is-tokens/blob/main/modal/README.md) says
+
+```sh
+make words      # each open model's loss on every word (make words SCORES=<folder> for scores kept elsewhere)
+make picks      # each document's ten words that tell the open models apart
+make samples    # the best open model's continuations at every picked word, on Modal, which costs money
+make questions  # the candidates for each picked word
+```
+
+Steps 1 to 4 say what each one does.
 
 ## 1. Words
 
@@ -217,7 +235,7 @@ November 2026: 32 closed models answered the 205 questions on 2026-12-08. The ra
 **The run**
 
 - **Answers:** 6,560. Four have no ranking, and 277 took a second or third request.
-- **Cost:** $65.43 at list prices: Anthropic $36.53, OpenAI $21.33 and Google $7.58. With no prompt cache the same tokens would cost $176.65.
+- **Cost:** $65.43 at list prices, as each lab's pricing page had them on 2026-12-08: Anthropic $36.53, OpenAI $21.33 and Google $7.58. With no prompt cache the same tokens would cost $176.65.
 - **Read from the cache:** 80% of Claude's input tokens, 74% of OpenAI's and 21% of Gemini's.
 - **The control** cost $2.78 more.
 

@@ -150,8 +150,8 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
         ["2", "gpt", "0.444", "$4.50", "OpenAI", "2026-10-01"],
     ]
     assert lines[5] == (
-        "A random ranking scores 0.500. Models within about 0.5 of each other could swap on another "
-        "month's posts: the ranking is noisy."
+        "Ranking the candidates at random scores 0.500. Models within about 0.5 of each other could swap on "
+        "another month's posts: the ranking is noisy."
     )
     assert lines[7].endswith(
         "(docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg)"
@@ -178,7 +178,7 @@ def test_a_report_on_no_answers_says_so(tmp_path: Path, monkeypatch: pytest.Monk
 @pytest.mark.usefixtures("run")
 def test_one_model_or_one_document_has_no_swap_note() -> None:
     report.report([CLAUDE], DOCUMENTS, ASKED)
-    assert "A random ranking scores 0.500.\n" in Path("README.md").read_text()
+    assert "Ranking the candidates at random scores 0.500.\n" in Path("README.md").read_text()
 
 
 def test_chance_is_each_questions_own_by_its_number_of_candidates(monkeypatch: pytest.MonkeyPatch) -> None:
