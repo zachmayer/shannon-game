@@ -176,14 +176,61 @@ Code: `src/shannon_game/score.py`, `report.py` and `chart.py`.
 
 ## Results
 
-November's run will fill these in:
+November 2026: 38 closed models answered the 220 questions, and the control's 44, on 2026-12-08. The ranking is in the [README](README.md), and every figure here is made from `outputs/results/ranks.csv` and `models.csv`.
 
-- **The run:** answers, those with no ranking, and cost
-- **Thinking:** which models thought, and how much
-- **The control:** scores without the passage, against scores with it on the same questions
-- **November's releases:** their scores on the posts published before their release, against the later ones
-- **Other measures:** rank correlations with Anpaure's index and the labs' published pretraining losses
-- **Repeatability:** one half of the posts against the other
+**The run**
+
+- **Answers:** 8,360. Twelve have no ranking:
+  - Eleven are refusals: three by Claude Opus 4.8, and two each by Fable 5, Opus 4.7, Sonnet 5 and Sonnet 4.6.
+  - GPT-5.6 Terra listed one question's candidate twice on all three tries.
+- **Cost:** $39.41 at list prices, $5.28 of it the control: Anthropic $22.48, OpenAI $12.59 and Google $4.34. Gemma's guesses cost $0.85 on Modal.
+- **Thinking:** o3 thought before 218 of its 220 answers, Gemini 3.1 Pro before 80, Gemini 3.8 Flash before 15, and Gemini 4 Carbon and Hydrogen before one each. No other model did.
+
+**The control: the questions without the passage**
+
+- **Without the passage** the 38 models average 0.236 on the control's 44 questions, from -0.029 (Gemini 4 Carbon) to 0.390 (Claude Fable 5.1). **With it** they average 0.407 on the same questions. 37 of the 38 score higher with it: Claude Sonnet 5.5 scores 0.029 lower.
+- **So the ten phrases alone give more than half of a score.** Models can tell which of Gemma's guesses are likelier without the passage: they rank the likeliest 4.2 on average, the eighth 6.5, the random phrase 7.3 and the real one 4.8. With it, those are 3.4, 6.6, 9.4 and 4.2.
+- **Playing the odd one out loses,** since that is the random phrase. Without the passage, Gemini 4 Carbon ranks it first on 18 of the 44.
+- **Precision:** a model's score on 44 questions has a standard error of about 0.06.
+
+**November's releases**
+
+Six models were released in November and take part on their labs' training cutoffs. A model whose cutoff was wrong could have read only the posts published before its release, and would score higher on those than on the later ones. The 32 models released before November give the same split with no leak possible: their mean difference, and its standard deviation.
+
+| Model | Released | Posts before | Score on them | On the later posts | Difference | The 32 earlier models' difference |
+|---|---|---:|---:|---:|---:|---:|
+| Claude Fable 5.2 | 2026-11-09 | 4 | 0.631 | 0.556 | +0.075 | +0.049 ± 0.039 |
+| Gemini 4 Carbon | 2026-11-10 | 5 | 0.575 | 0.531 | +0.044 | +0.030 ± 0.044 |
+| Gemini 4 Hydrogen | 2026-11-12 | 7 | 0.481 | 0.453 | +0.028 | +0.030 ± 0.046 |
+| GPT-6.2 Astra | 2026-11-17 | 10 | 0.598 | 0.525 | +0.073 | +0.051 ± 0.038 |
+| GPT-6.2 Sol | 2026-11-17 | 10 | 0.509 | 0.470 | +0.038 | +0.051 ± 0.038 |
+| Gemini 4 Neon | 2026-11-18 | 11 | 0.571 | 0.491 | +0.080 | +0.046 ± 0.037 |
+
+- **Each of the six differences is within one standard deviation** of the earlier models'.
+- **What the check can't see:** a leak too small to move a score on 4 to 11 posts.
+
+**Other measures**
+
+| Measure | Models | Rank correlation with the score |
+|---|---:|---:|
+| Anpaure's index | 38 | 0.93 |
+| Anthropic's published pretraining losses | 8 | 0.93 |
+| OpenAI's published pretraining losses | 8 | 0.90 |
+
+- **Anpaure's index** has the same 38 models rank a real continuation, six words of prose or a line of code, against seven that Mistral Small 24B sampled, at 954 places in other documents of November 2026. Its measure is the share of the seven a model ranks below the real one.
+- **Anthropic's losses** are on its own code, read from the labels of a chart in [Measuring Model Capabilities for Pacing the Frontier](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier): Fable 5.2, Opus 5.5, Fable 5.1, Fable 5, Opus 5, 4.8, 4.7 and 4.6, best first. This ranking has the same order, but puts Opus 4.6 sixth.
+- **OpenAI's losses** are per token on its own code, from [Perplexity and Intelligence](https://openai.com/index/perplexity-and-intelligence/): GPT-6.2 Astra, GPT-6 Astra, GPT-5.6 Sol, GPT-5.5, 5.4, 5.2, GPT-5 and o3, best first. This ranking reverses the last three. o3's loss is read from the copy of OpenAI's chart in Anthropic's post, where it shares a point with GPT-4.1.
+- **Google and Gemma:** against the line through all 38 models' scores here and on Anpaure's index, Google's nine models average 0.029 below it, Anthropic's thirteen 0.013 above and OpenAI's sixteen 0.006 above. Gemini 4 Neon and Carbon are within 0.01 of it.
+
+**Repeatability**
+
+- **Half against half:** the posts split in two at random, 2,000 times: the models' order on one half correlates 0.92 with their order on the other.
+- **Pairs of models told apart,** as [below](#why-these-choices): 498 of 703.
+
+**Other ways to score it**
+
+- **The real phrase alone:** by the share of Gemma's eight guesses a model ranks below the real phrase, the models' order correlates 0.96 with the ranking. It agrees about as well with the other measures: 0.93 with Anpaure's index, 1.00 with Anthropic's losses and 0.83 with OpenAI's. A model ranks the real phrase first on 22% of the questions on average, from 10% (GPT-5.2) to 39% (Claude Fable 5.2).
+- **Quotes:** 120 of the 220 phrases are in text that Zvi quotes. The models' order on those correlates 0.95 with their order on the other 100.
 
 ## Why these choices
 
@@ -215,5 +262,5 @@ Zach chose these on 2026-12-08, with Claude's tests to go by: twelve closed mode
 ## Open
 
 1. **More posts.** The 22 are all of November's. GPT-5 and o3 can't take December's: OpenAI retires both on 2026-12-11.
-2. **One family of guesses.** Every one is Gemma 4 31B's, a Google model, so the score could mix prediction with how a model takes Gemma's phrases. Guesses from two or three families would test it.
+2. **One family of guesses.** Every one is Gemma 4 31B's, a Google model, so the score could mix prediction with how a model takes Gemma's phrases. November shows no sign that it favors Google ([Results](#results)). Guesses from two or three families would test it better.
 3. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.
