@@ -32,7 +32,7 @@ From this repo:
 
 ## Building a month's questions
 
-November's questions are in git. Another month's need a [Modal](https://modal.com) account, set up as [Everything is Tokens' Modal page](https://github.com/zachmayer/everything-is-tokens/blob/main/modal/README.md) says:
+November's questions are in git. Another month's need a [Modal](https://modal.com) account, set up as [Everything is Tokens' Modal page](https://github.com/zachmayer/everything-is-tokens/blob/main/modal/README.md) says. First move the submodule to the commit with that month's posts and scores, and bring [`inputs/models.toml`](inputs/models.toml) up to date. Then:
 
 ```sh
 make samples    # the best open model's phrases at random places in every post, on Modal, which costs money
