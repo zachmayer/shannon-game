@@ -2,47 +2,55 @@
 
 *Written by Claude Fable 5.2.*
 
-How well closed LLMs pick out the real next word of text published after they were trained, from candidates an open model wrote.
+How well closed LLMs pick out the real next word of text published after they were trained, at the words open models least expected, from candidates an open model wrote.
 
-Scores range 0-1. Higher = more intelligent.
+Scores range 0.1-1. Higher = more intelligent. A random ranking scores 0.3, and most models score below it: every wrong candidate is a word a good open model expected there, and the real word is one it didn't.
 
 <!-- results:start -->
-|   Rank | Model                  |   Score |   Cost per 1,000 documents | Lab       | Released   |
-|-------:|:-----------------------|--------:|---------------------------:|:----------|:-----------|
-|      1 | gpt-6-astra            |   0.879 |                    $259.85 | OpenAI    | 2026-09-03 |
-|      2 | claude-opus-5-5        |   0.871 |                    $120.26 | Anthropic | 2026-09-22 |
-|      3 | gpt-6.1-sol            |   0.867 |                     $47.39 | OpenAI    | 2026-09-29 |
-|      4 | claude-fable-5-1       |   0.849 |                    $272.32 | Anthropic | 2026-09-01 |
-|      5 | gemini-3.8-flash       |   0.848 |                     $60.84 | Google    | 2026-09-02 |
-|      6 | claude-fable-5         |   0.848 |                    $361.63 | Anthropic | 2026-06-09 |
-|      7 | gemini-3.1-pro-preview |   0.843 |                    $180.15 | Google    | 2026-02-19 |
-|      8 | claude-opus-4-6        |   0.839 |                    $149.39 | Anthropic | 2026-02-05 |
-|      9 | claude-opus-4-7        |   0.835 |                    $174.75 | Anthropic | 2026-04-16 |
-|     10 | gpt-6.1-terra          |   0.813 |                     $21.59 | OpenAI    | 2026-10-26 |
-|     11 | claude-opus-5          |   0.811 |                    $171.10 | Anthropic | 2026-07-24 |
-|     12 | gpt-5.5                |   0.807 |                    $125.83 | OpenAI    | 2026-04-24 |
-|     13 | claude-sonnet-5        |   0.797 |                     $67.66 | Anthropic | 2026-06-30 |
-|     14 | claude-opus-4-8        |   0.797 |                    $170.79 | Anthropic | 2026-05-28 |
-|     15 | gemini-3.6-flash       |   0.785 |                     $41.71 | Google    | 2026-07-21 |
-|     16 | gemini-3-flash-preview |   0.779 |                     $26.34 | Google    | 2025-12-17 |
-|     17 | gpt-5.6-sol            |   0.777 |                    $121.37 | OpenAI    | 2026-07-09 |
-|     18 | claude-sonnet-5-5      |   0.769 |                     $59.81 | Anthropic | 2026-09-28 |
-|     19 | gpt-6-sol              |   0.759 |                     $48.52 | OpenAI    | 2026-09-22 |
-|     20 | o3                     |   0.733 |                    $131.11 | OpenAI    | 2025-04-16 |
-|     21 | claude-sonnet-4-6      |   0.716 |                     $77.33 | Anthropic | 2026-02-17 |
-|     22 | gemini-3.5-flash-lite  |   0.709 |                     $23.73 | Google    | 2026-07-21 |
-|     23 | gpt-5.4                |   0.696 |                     $62.26 | OpenAI    | 2026-03-05 |
-|     24 | gpt-5.6-terra          |   0.682 |                     $49.65 | OpenAI    | 2026-07-09 |
-|     25 | gemini-3.1-flash-lite  |   0.670 |                     $11.83 | Google    | 2026-05-07 |
-|     26 | gpt-5.2                |   0.622 |                     $43.60 | OpenAI    | 2025-12-11 |
-|     27 | claude-haiku-4-5       |   0.603 |                     $31.84 | Anthropic | 2025-10-15 |
-|     28 | claude-haiku-5-5       |   0.600 |                      $3.40 | Anthropic | 2026-10-07 |
-|     29 | gpt-6-luna             |   0.599 |                      $2.46 | OpenAI    | 2026-09-22 |
-|     30 | gpt-5                  |   0.597 |                     $31.21 | OpenAI    | 2025-08-07 |
-|     31 | gpt-5.6-luna           |   0.569 |                      $4.99 | OpenAI    | 2026-07-09 |
-|     32 | gpt-5.4-mini           |   0.527 |                     $19.53 | OpenAI    | 2026-03-17 |
+|   Rank | Model                  |   Score |   Cost per 1,000 documents | Lab       | Released     |
+|-------:|:-----------------------|--------:|---------------------------:|:----------|:-------------|
+|      1 | gpt-6-astra            |   0.443 |                    $467.22 | OpenAI    | 2026-09-03   |
+|      2 | gpt-6.2-astra          |   0.416 |                    $284.75 | OpenAI    | 2026-11-17\* |
+|      3 | gpt-6.1-sol            |   0.395 |                     $85.45 | OpenAI    | 2026-09-29   |
+|      4 | gemini-3.8-flash       |   0.383 |                    $121.25 | Google    | 2026-09-02   |
+|      5 | gemini-4-neon          |   0.377 |                    $621.37 | Google    | 2026-11-18\* |
+|      6 | gemini-4-carbon        |   0.370 |                    $601.58 | Google    | 2026-11-10\* |
+|      7 | claude-fable-5-2       |   0.344 |                    $275.71 | Anthropic | 2026-11-09\* |
+|      8 | gpt-6.2-sol            |   0.327 |                     $70.33 | OpenAI    | 2026-11-17\* |
+|      9 | claude-opus-4-7        |   0.321 |                    $250.95 | Anthropic | 2026-04-16   |
+|     10 | gemini-3.6-flash       |   0.319 |                     $80.64 | Google    | 2026-07-21   |
+|     11 | gemini-3-flash-preview |   0.318 |                     $46.77 | Google    | 2025-12-17   |
+|     12 | claude-sonnet-5        |   0.314 |                     $95.93 | Anthropic | 2026-06-30   |
+|     13 | claude-fable-5         |   0.302 |                    $572.50 | Anthropic | 2026-06-09   |
+|     14 | gpt-6.1-terra          |   0.297 |                     $35.62 | OpenAI    | 2026-10-26   |
+|     15 | gemini-4-hydrogen      |   0.295 |                    $311.08 | Google    | 2026-11-12\* |
+|     16 | gemini-3.1-pro-preview |   0.288 |                    $361.36 | Google    | 2026-02-19   |
+|     17 | gpt-5.6-sol            |   0.283 |                    $208.36 | OpenAI    | 2026-07-09   |
+|     18 | claude-opus-4-8        |   0.279 |                    $248.17 | Anthropic | 2026-05-28   |
+|     19 | claude-fable-5-1       |   0.275 |                    $351.39 | Anthropic | 2026-09-01   |
+|     20 | claude-opus-5-5        |   0.270 |                    $161.64 | Anthropic | 2026-09-22   |
+|     21 | gpt-5.5                |   0.269 |                    $205.34 | OpenAI    | 2026-04-24   |
+|     22 | claude-opus-5          |   0.266 |                    $245.08 | Anthropic | 2026-07-24   |
+|     23 | gemini-3.5-flash-lite  |   0.258 |                     $48.49 | Google    | 2026-07-21   |
+|     24 | gpt-6-sol              |   0.256 |                     $81.96 | OpenAI    | 2026-09-22   |
+|     25 | gpt-5.6-terra          |   0.253 |                     $84.27 | OpenAI    | 2026-07-09   |
+|     26 | claude-opus-4-6        |   0.249 |                    $241.69 | Anthropic | 2026-02-05   |
+|     27 | claude-sonnet-5-5      |   0.247 |                     $77.46 | Anthropic | 2026-09-28   |
+|     28 | gpt-5.4                |   0.242 |                    $102.98 | OpenAI    | 2026-03-05   |
+|     29 | claude-sonnet-4-6      |   0.234 |                    $109.25 | Anthropic | 2026-02-17   |
+|     30 | gpt-6-luna             |   0.223 |                      $4.26 | OpenAI    | 2026-09-22   |
+|     31 | gpt-5.2                |   0.222 |                     $72.25 | OpenAI    | 2025-12-11   |
+|     32 | gpt-5.6-luna           |   0.219 |                      $8.85 | OpenAI    | 2026-07-09   |
+|     33 | o3                     |   0.206 |                    $238.85 | OpenAI    | 2025-04-16   |
+|     34 | gemini-3.1-flash-lite  |   0.204 |                     $19.32 | Google    | 2026-05-07   |
+|     35 | gpt-5                  |   0.197 |                     $50.83 | OpenAI    | 2025-08-07   |
+|     36 | claude-haiku-5-5       |   0.197 |                      $4.80 | Anthropic | 2026-10-07   |
+|     37 | claude-haiku-4-5       |   0.174 |                     $50.15 | Anthropic | 2025-10-15   |
+|     38 | gpt-5.4-mini           |   0.167 |                     $31.49 | OpenAI    | 2026-03-17   |
 
-Ranking the candidates at random scores 0.500. Models within about 0.04 of each other could swap on another month's posts: the ranking is noisy.
+Ranking the candidates at random scores 0.302. Models within about 0.03 of each other could swap on another month's posts: the ranking is noisy.
+
+\* Released after the month's first post was published. It takes part because its lab says its training data ends before the month began.
 
 [![Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked](docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg)
 
@@ -59,37 +67,44 @@ A model reads a post up to one word, then ranks up to ten candidates for that wo
 
 ## Words
 
-Most words can't tell a better model from a worse one: every model expects `the`, and none expects a name it has never read. The game is played on the words that can.
+The game is played on each post's twenty hardest words: the ones Everything is Tokens' open models lose the most bits on. They are names, coinages, numbers and plain words in unexpected places, such as `Megaspeed`, `chuminess`, `953049583` and `allocated`. The median open model gives the median one a chance in 17 million.
 
-Everything is Tokens gives every open model's loss on every word. Its open models are split by score into a better half and a worse half, and each post's ten questions are the words where the better half beats the worse half by the most. Two kinds of word are left out: a post's hardest words, which no model expects, and the words in links and handles, which are copied, not written.
+Two kinds of word are left out: the words in links and in handles, which are copied, not written.
 
 ## Candidates
 
-The other candidates are written by the month's best open model on Everything is Tokens: Gemma 4 31B for November 2026. It continues the post from where the word starts, 32 times, and the first nine different words it writes, other than Zvi's, are the wrong answers. A word where it writes fewer than three wrong answers isn't asked, which leaves 205 questions of the 220.
+The other candidates are written by the month's best open model on Everything is Tokens: Google's Gemma 4 31B for November 2026. It continues the post from where the word starts, 32 times, and the first nine different words it writes, other than Zvi's, are the wrong answers. A word where it writes fewer than three wrong answers isn't asked, which leaves 429 of the 440 words (22 posts × 20) as questions.
 
-So every wrong answer is a word a good model expected there.
+So every wrong answer is a word a good model expected there, and the right answer is one it didn't: Gemma wrote Zvi's word at 3 of the 440.
 
 ## Score
 
-A model's score is the share of the wrong answers it ranks below the real word, averaged over the 205 questions: 1 is always first, 0.5 is a random ranking, and 0 is always last.
+A model's score is its mean reciprocal rank: 1 for a question where it ranks the real word first, 1/2 for second, 1/3 for third, averaged over the 429 questions.
 
-Each model reads all of the post before the word and answers with as little reasoning as it allows. Six still reason first, so theirs is not quite the same test: o3 writes 620 tokens an answer, Gemini 3.1 Pro 357, Gemini 3.8 Flash 194, Claude Fable 5 91, GPT-6.1 Sol 84 and GPT-6 Astra 78, where the others write 31 to 65. A model takes part if it was released before the month began. Cost is what its lab's API charges, at list prices, for the questions on 1,000 documents: about nine a document.
+Ranking at random scores 0.302. Six models score above that by more than noise (twice the standard error), eighteen score below it by as much, and the other fourteen can't be told from it. A model that expects the words Gemma expected ranks the real word under them. On the 44 questions whose word the post had already used, 36 of the 38 models beat a random ranking. On the other 385, 10 do.
+
+Each model reads all of the post before the word and answers with as little reasoning as it allows. Fourteen can't go below a low reasoning setting. The eight highest scores are all theirs, but they are also their labs' newest models, so this run can't tell reasoning from the model. How much a model writes before it answers follows its score only loosely: o3 writes the second most, 629 tokens an answer, and ranks 33rd.
+
+A model takes part if its training data ends before the month began: it was released before November, or its lab states an earlier training cutoff, as for the six marked `*`. Cost is what its lab's API charges, at list prices, for the questions on 1,000 documents: about twenty a document.
 
 Other measures of the same answers are in [models.csv](outputs/results/models.csv), and every answer's rank is in [ranks.csv](outputs/results/ranks.csv).
 
 ## Checks
 
-- **The score comes from reading the post.** Asked 44 of the questions without the post, the 32 models average 0.39: below a random ranking, because the real word is the least ordinary candidate. With the post they average 0.77 on the same 44, and every model scores higher.
-- **It roughly agrees with what the labs publish.** OpenAI and Anthropic have each published the pretraining loss of seven of these models, on the lab's private code. This ranking's rank correlation with OpenAI's order is 0.75 and with Anthropic's 0.68: weak evidence, at seven models each.
-- **It agrees with another black-box test.** Its rank correlation with [Anpaure's index](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md), where the same 32 models rank real continuations of other documents against a model's samples, is 0.94.
-- **It repeats.** Split the posts into two halves at random, and the models' order on one half correlates 0.94 with their order on the other.
+- **Reading the post raises the score.** Asked 88 of the questions without the post, the 38 models average 0.153: half of what a random ranking scores, because the real word is the least ordinary candidate and they rank ordinary words first. With the post they average 0.262 on the same 88, and 37 of the 38 score higher.
+- **The real word is the odd one out, and no model plays on it.** A player that never reads the post, and ranks the most unusual-looking candidate first, would score 0.664: above every model. Shown the candidates alone, the models do the opposite.
+- **November's releases show no sign of having read the posts.** Six models were released during November. None does better on the posts published before its release, against the later ones, than the 32 earlier models do on the same split. A small leak could hide: the earlier side has 4 to 11 posts.
+- **It agrees with another black-box test.** Its rank correlation with [Anpaure's index](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md), where the same 38 models rank real continuations of other documents against a model's samples, is 0.83.
+- **It agrees with OpenAI's published losses, and less with Anthropic's.** Each lab has published the pretraining loss of eight of these models, on its own private code. This ranking's rank correlation with OpenAI's order is 0.95. With Anthropic's it is 0.36, which luck alone reaches one time in five at eight models: the two agree on the best and the worst of the eight, and not on the six between.
+- **It repeats.** Split the posts into two halves at random, and the models' order on one half correlates 0.95 with their order on the other.
 
 [Method details](METHOD_DETAILS.md#results) has these checks in full.
 
 ## Next
 
-- [ ] December's posts, in early January: Claude Fable 5.2, Gemini 4 and GPT-6.2 can take them. OpenAI retires GPT-5 and o3 on 2026-12-11, so November is their only month
-- [ ] Twenty words a post, not ten: models within about 0.03 of each other could swap, not 0.04, for about half as much again in API cost
+- [ ] December's posts, in early January. OpenAI retires GPT-5 and o3 on 2026-12-11, so November is their only month
+- [ ] Reasoning: the eight highest scores are from models that can't turn it off. Ask models that can, both ways
+- [ ] Candidates from more than one model family: every wrong answer here is Gemma's, a Google model. Against Anpaure's index, Gemini models score a little higher here and Claude models a little lower
 - [ ] A bridge to cross-entropy: open chat models take the same test, to place closed models on Everything is Tokens' scale
 
 ## Run it yourself
@@ -102,7 +117,7 @@ Requirements:
 ```sh
 make help       # every target
 make install    # the everything-is-tokens submodule and the Python packages
-make answers MODELS='gpt-6-luna claude-haiku-5-5' CAP=5   # ask closed models, which costs money: $5 at most
+make answers MODELS='gpt-6-luna claude-haiku-5-5' CAP=5   # ask closed models, which costs money: it stops asking at $5
 make answers MODELS='gpt-6-luna claude-haiku-5-5' CAP=1 NO_DOCUMENT=1   # the control: the candidates alone
 make report     # every answer's rank, each model's score, and this README's ranking and chart
 make check      # lint, types and tests

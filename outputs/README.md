@@ -18,4 +18,4 @@
   - `picked_words.csv`: each document's twenty picked words in the text's order, from `make picks`: its rank among the twenty (1 is the hardest), where the whitespace before the word starts, where the word starts and ends (UTF-8 byte offsets), the panel's median loss on it in bits, the 60 characters before it and the word.
   - `candidates.csv`: each question's candidates in the order shown, from `make questions`: the word as normalized and its kind (`real` or `sampled`).
   - `ranks.csv`: a row per closed model and question, from `make report`: whether the text was shown, how many candidates, the real word's place, and the requests, tokens and dollars the answer took.
-  - `models.csv`: a row per closed model, from `make report`: its score on every measure, its score on the control, its cost at list prices, its lab and its release date.
+  - `models.csv`: a row per closed model, from `make report`: its score on every measure, its score on the control, its cost at list prices, its lab, its release date, and its training cutoff where `inputs/models.toml` records one.
