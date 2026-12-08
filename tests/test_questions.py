@@ -124,6 +124,7 @@ def test_a_question_is_made_from_the_samples_that_begin_a_word_where_the_real_on
     ("word", "shown"),
     [
         ("patient\u2019s", "patient's"),  # a typographic apostrophe
+        ("loaded\u201d.", 'loaded".'),  # a typographic quotation mark
         ("200\u202fg", "200 g"),  # a narrow no-break space
         ("\u202f2,549.06", "2,549.06"),  # a space at an end
         ("per\xadson", "person"),  # a soft hyphen

@@ -22,7 +22,10 @@ OTHERS = 9  # sampled candidates shown beside the real word, at most
 FEWEST = 3  # a word with fewer distinct sampled candidates has no question
 REACH = 1000  # bytes after a word's first that its end is looked for in
 LINK = ("[", "](", "://")  # Markdown link syntax: a candidate that holds any is left out
-APOSTROPHES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u02bc": "'"})  # typographic ones, made straight
+# Typographic apostrophes and quotation marks, made straight: some models retype them that way.
+STRAIGHT = str.maketrans(
+    {"\u2018": "'", "\u2019": "'", "\u02bc": "'", "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u201f": '"'}
+)
 NO_REAL_WORD = "the real word holds link syntax, or the text ends"
 TOO_FEW = f"fewer than {FEWEST} sampled candidates"
 
@@ -48,13 +51,13 @@ def normalized(word: str) -> str:
     - Invisible formatting characters, such as soft hyphens, are dropped.
     - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width
       digit a digit, a superscript 1 a 1.
-    - Typographic apostrophes are straight ones.
+    - Typographic apostrophes and quotation marks are straight ones.
     - Whitespace is single spaces, with none at either end.
 
     Case is kept: `The` and `the` are different text. Normalizing a normalized word changes nothing: the
     formatting characters go first, so none is left to keep a letter and its accent apart."""
     word = "".join(character for character in word if unicodedata.category(character) != "Cf")
-    word = unicodedata.normalize("NFKC", word).translate(APOSTROPHES)
+    word = unicodedata.normalize("NFKC", word).translate(STRAIGHT)
     return " ".join(word.split())
 
 

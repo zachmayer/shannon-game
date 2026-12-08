@@ -98,7 +98,7 @@ One question per picked word: the real word and up to nine others.
 - **Spelling:** every candidate is normalized, so a model that retypes one still names it:
   - Invisible formatting characters, such as soft hyphens, are dropped.
   - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width digit a digit, a superscript `¹` a `1`.
-  - Typographic apostrophes are straight ones.
+  - Typographic apostrophes and quotation marks are straight ones. Claude's 4.x models write `”` back as `"`, so a candidate that kept it could never be matched.
   - Whitespace is single spaces, with none at either end.
   - Case is kept.
 - **Order shown:** shuffled once per question, so every closed model sees the same order.
