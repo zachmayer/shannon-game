@@ -11,7 +11,7 @@ from pathlib import Path
 from everything_is_tokens import inputs
 
 from shannon_game import words
-from shannon_game.sample import Sampler, Sampling
+from shannon_game.samples import Sampler, Sampling
 
 SAMPLES = Path("outputs/samples")
 

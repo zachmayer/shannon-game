@@ -7,7 +7,7 @@ from everything_is_tokens.score import ModelSpec
 
 from shannon_game import picks, questions
 from shannon_game.questions import REAL, SAMPLED, Candidate, Question
-from shannon_game.sample import SAMPLING, Cuts, Sampling, cache
+from shannon_game.samples import SAMPLING, Cuts, Sampling, cache
 from shannon_game.words import Word
 
 MODEL = inputs.Model("m", "org/m", "abc", "L4", "<s>", False, True, False, 1.0, "bfloat16", False)  # noqa: FBT003 -- its fields

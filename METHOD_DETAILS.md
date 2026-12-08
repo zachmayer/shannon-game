@@ -99,7 +99,7 @@ The month's best open model writes what it expects at each picked word.
 - **Seed:** a cut's first sample is seeded by a hash of the settings' seed and the text before the cut, and the rest count up from it. A cut's samples are the same whichever other cuts are sampled.
 - **On the 440 picked words:** 87% of the 14,080 samples begin a word where the real word begins and write past it. Some sample wrote the real word at 3 of the 440.
 
-Code: `src/shannon_game/sample/` and `modal/app.py`. `make samples` is one model's GPU pass on Modal. It writes one file per document to `outputs/samples/`, and draws only at the picked words a file doesn't hold.
+Code: `src/shannon_game/samples/` and `modal/app.py`. `make samples` is one model's GPU pass on Modal. It writes one file per document to `outputs/samples/`, and draws only at the picked words a file doesn't hold.
 
 ## 4. Questions
 

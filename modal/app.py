@@ -11,7 +11,7 @@ from everything_is_tokens import inputs
 from everything_is_tokens.score import ModelSpec
 
 from shannon_game import panel, picks
-from shannon_game.sample import SAMPLING, Cuts, Sampling, cache
+from shannon_game.samples import SAMPLING, Cuts, Sampling, cache
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -33,7 +33,7 @@ GPU_ENV: dict[str, str | None] = {
 with image.imports():
     from everything_is_tokens.score import engine as scoring
 
-    from shannon_game.sample import engine
+    from shannon_game.samples import engine
 
 
 @app.function(timeout=4 * 3600, volumes={HF_HOME: weights}, cpu=2.0, memory=4096)

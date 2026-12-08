@@ -9,7 +9,7 @@ import pytest
 from everything_is_tokens import inputs
 from everything_is_tokens.score import MAX_MODEL_LEN, SCORING, ModelSpec
 
-from shannon_game.sample import CONTEXT, SEED_BYTES, Cuts, Sampling, cache
+from shannon_game.samples import CONTEXT, SEED_BYTES, Cuts, Sampling, cache
 
 MODEL = inputs.Model("m", "org/m", "abc", "L4", "<s>", False, True, False, 1.0, "bfloat16", False)  # noqa: FBT003 -- its fields
 DOCUMENT = inputs.Document("web_a", "# T\nhi there", domain="web")  # its words' whitespace starts at 1, 3, 6

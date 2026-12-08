@@ -11,7 +11,7 @@ from transformers import PreTrainedTokenizerBase
 from vllm import SamplingParams
 from vllm.inputs import TokensPrompt
 
-from shannon_game.sample import CONTEXT, Cuts, Sampling
+from shannon_game.samples import CONTEXT, Cuts, Sampling
 
 
 def sampled_continuations(

@@ -13,7 +13,7 @@ from pathlib import Path
 from everything_is_tokens import inputs
 
 from shannon_game import picks, words
-from shannon_game.sample import SAMPLING, cache
+from shannon_game.samples import SAMPLING, cache
 from shannon_game.words import Word
 
 CANDIDATES = Path("outputs/results/candidates.csv")
