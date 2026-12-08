@@ -1,6 +1,7 @@
 """Score: how well a closed model's ranking of a question's candidates agrees with the expected order.
-The real word comes first, then the open models' guesses, a better model's guess before a worse one's,
-and the random word last. Each part is an AUC: the share of candidate pairs the ranking puts in the
+The real word comes above the decoys, which are hard words too, so only the text tells it from them.
+Among the open models' guesses a better model's guess comes before a worse one's, and every guess
+comes above the random word. Each part is an AUC: the share of candidate pairs the ranking puts in the
 expected order, where 1 is every pair, 0.5 is what a random ranking gets and 0 is every pair reversed."""
 
 from collections.abc import Iterable
@@ -8,7 +9,7 @@ from dataclasses import dataclass
 from itertools import combinations
 from statistics import fmean
 
-from shannon_game.questions import GUESS, RANDOM, REAL, Candidate
+from shannon_game.questions import DECOY, GUESS, RANDOM, REAL, Candidate
 
 CHANCE = 0.5  # what a random ranking scores on every part
 
@@ -18,7 +19,7 @@ class Parts:
     """One ranking's agreement with the expected order, in three parts. A part is None when the question
     has no pair to judge it by."""
 
-    real: float  # of the other candidates, the share ranked below the real word
+    real: float | None  # of the decoys, the share ranked below the real word
     random: float | None  # of the guesses, the share ranked above the random word
     order: float | None  # of the pairs of guesses, the share with the better open model's guess ranked higher
     first: bool  # the real word is ranked first
@@ -30,6 +31,7 @@ def parts(candidates: list[Candidate], ranking: list[str] | None) -> Parts:
     kinds = [candidate.kind for candidate in candidates]
     words = [candidate.word for candidate in candidates]
     guesses = [index for index, kind in enumerate(kinds) if kind == GUESS]
+    decoys = [index for index, kind in enumerate(kinds) if kind == DECOY]
     pairs = [
         (high, low) if candidates[high].best_score > candidates[low].best_score else (low, high)
         for high, low in combinations(guesses, 2)
@@ -40,14 +42,19 @@ def parts(candidates: list[Candidate], ranking: list[str] | None) -> Parts:
         msg = f"A question needs at least two candidates, not {len(candidates)}"
         raise ValueError(msg)
     if ranking is None:
-        return Parts(CHANCE, CHANCE if has_random else None, CHANCE if pairs else None, first=False)
+        return Parts(
+            CHANCE if decoys else None,
+            CHANCE if has_random else None,
+            CHANCE if pairs else None,
+            first=False,
+        )
     if sorted(ranking) != sorted(words):
         msg = f"{ranking} doesn't rank each of {words} once"
         raise ValueError(msg)
     place = [ranking.index(word) for word in words]  # each candidate's place in the ranking
     real = place[kinds.index(REAL)]
     return Parts(
-        real=(len(candidates) - 1 - real) / (len(candidates) - 1),
+        real=share(real < place[decoy] for decoy in decoys) if decoys else None,
         random=share(place[guess] < place[kinds.index(RANDOM)] for guess in guesses) if has_random else None,
         order=share(place[better] < place[worse] for better, worse in pairs) if pairs else None,
         first=real == 0,
@@ -72,13 +79,18 @@ class Score:
 
 
 def score(scored: list[Parts], unranked: int) -> Score:
+    real = [part.real for part in scored if part.real is not None]
     random = [part.random for part in scored if part.random is not None]
     order = [part.order for part in scored if part.order is not None]
-    if not random or not order:
-        msg = "No question has a random word and two guesses from different open models: nothing to average"
+    if not real or not random or not order:
+        msg = "No question has a decoy, a random word and two open models' guesses: nothing to average"
         raise ValueError(msg)
-    real = fmean(part.real for part in scored)
     first = fmean(part.first for part in scored)
     return Score(
-        fmean([real, fmean(random), fmean(order)]), real, fmean(random), fmean(order), first, unranked
+        fmean([fmean(real), fmean(random), fmean(order)]),
+        fmean(real),
+        fmean(random),
+        fmean(order),
+        first,
+        unranked,
     )

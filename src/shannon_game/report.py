@@ -72,11 +72,12 @@ def rank_ranges(
 
 def sums(scored: list[score.Parts]) -> list[float]:
     """A document's questions as six numbers: each part's sum, then the number of questions that have it."""
+    real = [parts.real for parts in scored if parts.real is not None]
     random = [parts.random for parts in scored if parts.random is not None]
     order = [parts.order for parts in scored if parts.order is not None]
     return [
-        sum(parts.real for parts in scored),
-        len(scored),
+        sum(real),
+        len(real),
         sum(random),
         len(random),
         sum(order),

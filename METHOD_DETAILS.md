@@ -64,8 +64,8 @@ What the rules bring with them:
 
 - **A handle written outside a link stays.** 20 of the 220 words follow an `@` in a quoted tweet. Zach accepts that.
 - **A real word that is a link's text goes.** `METR`, `Transluce` and `Megaspeed` are each left out where a post links them. Leaving out only the text of links to x.com would swap 21 of the 220 words and bring back a handle linked elsewhere (`AdamYedidia`, to LessWrong). Zach weighed that rule and kept the plain one.
-- **A real word that looks unlike the guesses.** The open models guess ordinary words, and the real word is often a coinage or a name. A closed model could rank it first for standing out, without reading the text.
-- **How much that gives away:** a player that never reads the document, and ranks the candidates by how unusual each looks (its loss under Everything is Tokens' baseline), scores 0.91 on the real-word part of the score and puts the real word first in 70% of the 220 questions. Outside the 20 questions after an `@`, only 3% of the open models' guesses look as unusual as the real word; after an `@`, 39% do. [Open](#open) has two fixes on the table, and a control that measures a closed model's own giveaway.
+- **A real word that looks unlike the guesses.** The open models guess ordinary words, and the real word is often a coinage or a name. Among guesses alone it stands out: a player that never reads the document, and ranks the most unusual-looking candidate first (by its loss under Everything is Tokens' baseline), would put the real word first in 70% of the 220 questions. Outside the 20 questions after an `@`, only 3% of the open models' guesses look as unusual as the real word; after an `@`, 39% do.
+- **So every question has decoys**, which are hard words too, and the real word is scored against them alone: [step 4](#4-questions).
 
 Code: `src/shannon_game/hard.py`. `make hard` writes [`outputs/results/hard_words.csv`](outputs/results/hard_words.csv).
 
@@ -89,22 +89,31 @@ Code: `src/shannon_game/guess/` and `modal/app.py`. `make guesses` writes one fi
 
 One question per hard word.
 
-- **Candidates:**
+- **Candidates** (Zach's set, 2026-12-07: hard words, the open models' top guesses and random words):
   - the real word
+  - nine decoys: other hard words, which look as unusual as the real one. The document's own come first, hardest first, then the other documents' in a shuffled order
   - the open models' distinct guesses
-  - one random word: a word picked at random from the document's words outside links, repeats included, that isn't already a candidate
+  - one random word: a word picked at random from the document's words outside links, repeats included
+  - A decoy or a random word that matches a candidate already there, case aside, is passed over.
+- **A decoy is like the real word in two ways** that a reader can see without following the text:
+  - **Whether the text so far has used it.** A hard word is nearly always a word's first use: 199 of the 220 are. By a post's eighth to tenth hard word, 91% of its other hard words have been read. Against all of a post's hard words, a player that ranks first the candidates it hasn't read yet scores 0.73 on the real-word part of the score (0.87 on those last three). Against these decoys it scores 0.50.
+  - **Whether it is a handle**, a word that follows an `@`. Against decoys of both sorts, a player that looks only for the `@` scores 0.93 on the 20 questions after one. Against these it scores 0.50.
+- **What other shortcuts score** on the real word against its decoys, where 0.5 is chance: the most unusual-looking first 0.50, the longest first 0.48, capitalised first 0.53, the most common in the 22 posts first 0.54.
+- **Not measured:** how well another post's hard word fits this post's subject. Telling an off-subject word apart takes reading, but it may make a question easy. 40% of the decoys come from the question's own post, and 34 questions have none of their own.
+- **Why not more guesses:** ten from each open model would take a GPU pass of about $20, and most would still be ordinary words.
 - **Spelling:** every candidate is normalized, so words that differ only in typography are one candidate, and a model that retypes one still names it:
   - Invisible formatting characters, such as soft hyphens, are dropped.
   - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width digit a digit, a superscript `¹` a `1`.
   - Typographic apostrophes are straight ones.
   - Whitespace is single spaces, with none at either end.
-  - Case is kept: `Ovarian` and `ovarian` are different text. In 26 of the 220 questions two candidates differ only by case.
+  - Case is kept: `Ovarian` and `ovarian` are different text. In 24 of the 220 questions two candidates differ only by case.
 - **Order shown:** shuffled once per question, so every closed model sees the same order.
-- **On the 22 posts:** half of the 220 questions have 8 candidates or fewer (a quarter have 5 or fewer, a quarter 11 or more, the most is 55), because the open models agree: the most popular guess is 55% of the models'. Some open model guessed the real word in 3 questions, and 5 questions have no guess at all: their only candidates are the real word and the random word. Normalizing changes none of the 2,000 real words and guesses: a word by step 1's rule holds no apostrophe or space.
+- **On the 22 posts:** 4,187 candidates: the 220 real words, 1,967 decoys, 1,780 guesses and 220 random words. Half of the questions have 17 candidates or fewer (a quarter have 14 or fewer, a quarter 20 or more, the fewest is 7 and the most 64). 217 questions have nine decoys; three whose real word the text had already used have 3, 5 and 6. Guesses are few because the open models agree: half of the questions have six or fewer, and the most popular guess is 55% of the models'. Some open model guessed the real word in 3 questions, and 5 questions have no guess at all. Normalizing changes none of the 2,000 real words and guesses: a word by step 1's rule holds no apostrophe or space.
 - **Expected order:**
-  1. the real word
-  2. the guesses, a better open model's before a worse one's. A guess takes the Everything is Tokens score of the best open model that made it.
-  3. the random word
+  - the real word above every decoy
+  - among the guesses, a better open model's above a worse one's. A guess takes the Everything is Tokens score of the best open model that made it.
+  - every guess above the random word
+  - Nothing is expected between a hard word and an ordinary one: a look is enough to put the real word and the decoys above the guesses.
 
 Code: `src/shannon_game/questions.py`. `make questions` writes [`outputs/results/candidates.csv`](outputs/results/candidates.csv): with it and the documents, the closed models' test needs no GPU.
 
@@ -155,13 +164,13 @@ Code: `src/shannon_game/answers.py` and `closed.py`. `make answers MODELS='...'`
 
 A closed model gives an order, not probabilities, so the score compares two orders. The standard measure is the share of candidate pairs a ranking puts in the expected order. Between two kinds of candidate that is the AUC; over a whole ranking it is Kendall's tau, rescaled. 1 is every pair in order, 0.5 is what a random ranking gets, and 0 is every pair reversed, whatever the number of candidates.
 
-The expected order isn't equally sure everywhere: the real word's place is a fact, and a guess's place is an estimate. Pooling every pair would let the estimate drown the fact, since a question with 30 guesses has 435 pairs of guesses and 31 pairs with the real word. So each question gets three AUCs:
+The expected order isn't equally sure everywhere: the real word's place is a fact, and a guess's place is an estimate. Pooling every pair would let the estimate drown the fact, since a question with 30 guesses has 435 pairs of guesses and nine of the real word with a decoy. So each question gets three AUCs:
 
-- **Real word:** of the other candidates, the share ranked below the real word.
+- **Real word:** of the decoys, the share ranked below the real word. The guesses and the random word don't count here: the real word's place among them can be had from its look ([step 4](#4-questions)).
 - **Random word:** of the guesses, the share ranked above the random word.
 - **Guess order:** of the pairs of guesses, the share with the better open model's guess ranked higher.
 
-A model's three part scores are the means over its questions, and its **score** is the mean of the three (the way Hand and Till extend the AUC to more than two classes). The report also gives how often the real word is ranked first.
+A model's three part scores are the means over its questions, and its **score** is the mean of the three (the way Hand and Till extend the AUC to more than two classes). The report also gives how often the real word is ranked first of all the candidates: putting the ten hard words on top in any order does that 10% of the time.
 
 - **Why not reciprocal rank or NDCG:** they weigh the top of the ranking, so they mostly ask whether the real word is first. They also depend on how many candidates a question has.
 - **Rank ranges:** a model's rank is the middle 95% of its ranks over 10,000 resamples of the documents, drawn within domains.
@@ -172,12 +181,10 @@ Code: `src/shannon_game/score.py` and `report.py`. `make report` writes `outputs
 
 1. **GPT-5 and o3 first.** OpenAI retires both on 2026-12-11. Both are in `inputs/models.toml`, and the 220 questions cost about $4 for the two. It needs Zach's OpenAI key. o3 can't answer without reasoning. GPT-4.1 and GPT-4o retire on 2027-01-14 and aren't in the file.
 2. **The run.** The 220 questions on the other 31 eligible models: about $89 with caching at 500 output tokens an answer, and $182 without. At 2,000 output tokens an answer it is $244 with caching. The first few models asked will show:
-   - whether the hard words are too hard, too easy, or given away by how they look
+   - whether the hard words are too hard or too easy, and whether another post's decoy is told apart by its subject alone
    - how many tokens the least reasoning takes
 3. **More documents.** The 22 posts are all of November's. December's will about double the questions. October's can't be used for six open models, whose weights are newer than its posts.
-4. **What standing out gives away.** A control that shows a closed model the candidates without the document would measure it, for a few dollars: any score above chance there is the giveaway. Two fixes, for Zach to choose (asked 2026-12-07):
-   - **Decoys:** each question also lists the post's other hard words, a median of 9, and the real word is scored against them. There the player that never reads scores 0.50, and it costs nothing.
-   - **Ten guesses from each open model** (Zach's idea), for more varied candidates: a GPU pass, about $20. Unmeasured; the 3% above suggests most of them would still be ordinary words.
-5. **Which parts make the score.** The real word's place is a fact. A guess's place is its open model's standing, not how likely the word is, so the guess order may leave the score: Zach leans toward the real word's place alone (2026-12-07). Every full ranking is saved, so answers can be scored each way, reciprocal rank included, before choosing.
+4. **What a closed model scores without the text.** A control that shows it the candidates and no document: on the real-word part it should score 0.5, and anything above that is given away by the candidates themselves. For GPT-5 and o3 it can only be run before 2026-12-11, for about $5. Asked of Zach, 2026-12-07.
+5. **Which parts make the score.** The real word's place among its decoys is a fact that its look doesn't give away. A guess's place is its open model's standing, not how likely the word is, so the guess order may leave the score: Zach leans toward the real word's place alone (2026-12-07). Every full ranking is saved, so answers can be scored each way, reciprocal rank included, before choosing.
    - A more exact order among guesses: every open model's loss on every candidate, which is a third GPU pass and needs Everything is Tokens' engine to reuse a prompt's computation.
 6. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.

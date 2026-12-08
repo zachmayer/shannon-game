@@ -15,9 +15,9 @@ In 1951 Claude Shannon measured the entropy of English with people, who can't st
 1. **Words.** Split each document into words, and lay every open model's loss over them, so models with different tokenizers compare on the same units.
 2. **Hard words.** Pick ten words per document: the ten with the highest median loss across the open models, leaving out the words inside links.
 3. **Guesses.** Each open model writes the word it expected there.
-4. **Questions.** The real word, the open models' distinct guesses and one random word from the document, shuffled.
+4. **Questions.** The real word, nine other hard words as decoys, the open models' distinct guesses and one random word from the document, shuffled.
 5. **Answers.** A closed model reads all the text before the word and ranks the candidates, most likely first, with as little reasoning as it allows.
-6. **Score.** How often the model puts two candidates in the expected order: the real word first, then a better open model's guess before a worse one's, then the random word. 1 is always, 0.5 is chance.
+6. **Score.** How often the model puts two candidates in the expected order: the real word above a decoy, a better open model's guess above a worse one's, and a guess above the random word. 1 is always, 0.5 is chance.
 
 ## Next
 

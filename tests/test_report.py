@@ -6,7 +6,7 @@ from everything_is_tokens import inputs
 
 from shannon_game import answers, report, score
 from shannon_game.closed import ClosedModel, Usage
-from shannon_game.questions import GUESS, RANDOM, REAL, Candidate, Question
+from shannon_game.questions import DECOY, GUESS, RANDOM, REAL, Candidate, Question
 
 DOCUMENT = inputs.Document("web_a", "# T\nhi there you", published="2026-11-17T00:00:00+00:00", domain="web")
 CANDIDATES = [
@@ -14,6 +14,7 @@ CANDIDATES = [
     Candidate("there", REAL, 0, "", 0.0),
     Candidate("T", RANDOM, 0, "", 0.0),
     Candidate("the", GUESS, 1, "poor", 0.2),
+    Candidate("thou", DECOY, 0, "", 0.0),
 ]
 FIRST, SECOND = Question("web_a", 6, CANDIDATES), Question("web_a", 12, CANDIDATES)
 MODEL = ClosedModel("claude", "anthropic:claude", date(2026, 9, 1), 4.0, 0.2, 5.0, 20.0)
@@ -25,14 +26,15 @@ def test_a_model_is_scored_once_it_has_answered_every_question(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     documents = {"web_a": DOCUMENT}
-    shown = ["you", "there", "T", "the"]
-    answers.save(MODEL, DOCUMENT, {6: answers.Answer(shown, ["there", "you", "the", "T"], "", 1, USAGE)})
+    shown = ["you", "there", "T", "the", "thou"]
+    ranking = ["there", "thou", "you", "the", "T"]
+    answers.save(MODEL, DOCUMENT, {6: answers.Answer(shown, ranking, "", 1, USAGE)})
     assert report.result(MODEL, documents, [FIRST, SECOND]) is None
     answers.save(
         MODEL,
         DOCUMENT,
         {
-            6: answers.Answer(shown, ["there", "you", "the", "T"], "", 1, USAGE),
+            6: answers.Answer(shown, ranking, "", 1, USAGE),
             12: answers.Answer(shown, None, "refused", 3, USAGE),
         },
     )

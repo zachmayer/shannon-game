@@ -12,5 +12,5 @@
   - A file is redone when its document's text, the model's API name or `ASKER_VERSION` changes. A question is asked again when its candidates change.
 - `results/`: in git.
   - `hard_words.csv`: each document's ten hardest words outside links, hardest first, from `make hard`: where the whitespace before the word starts, where the word starts and ends (UTF-8 byte offsets), the panel's median loss in nats, the 60 characters before it and the word.
-  - `candidates.csv`: each question's candidates in the order shown, from `make questions`: the word as normalized, its kind (`real`, `guess` or `random`), how many open models guessed it, and the best of them with its Everything is Tokens score.
+  - `candidates.csv`: each question's candidates in the order shown, from `make questions`: the word as normalized, its kind (`real`, `decoy`, `guess` or `random`), how many open models guessed it, and the best of them with its Everything is Tokens score.
   - `models.csv`: each closed model's score and its three parts, from `make report`, with the share of questions it ranked the real word first on, the questions it gave no ranking for, its rank range and its cost at list prices.
