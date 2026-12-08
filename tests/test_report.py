@@ -112,7 +112,7 @@ def test_ranks_has_a_row_for_each_answer_of_each_model_that_answered_every_quest
 def test_models_has_every_measure_of_each_models_answers_best_headline_first() -> None:
     table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, ASKED)
     assert table is not None
-    claude, gpt = read(report.MODELS)
+    claude, gpt = read(report.CLOSED_SCORES)
     assert list(claude) == ["model", *report.MODEL_COLUMNS]
     assert (claude["model"], claude["questions"], claude["unranked"]) == ("claude", "3", "1")
     assert (claude["lab"], claude["released"]) == ("Anthropic", "2026-09-01")
@@ -173,7 +173,7 @@ def test_a_report_on_no_answers_says_so(tmp_path: Path, monkeypatch: pytest.Monk
     save(GEMINI, {("web_a", 6): 1})
     assert report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, ASKED) is None
     assert report.RANKS.read_text() == ",".join(report.RANK_COLUMNS) + "\n"
-    assert report.MODELS.read_text() == ",".join(["model", *report.MODEL_COLUMNS]) + "\n"
+    assert report.CLOSED_SCORES.read_text() == ",".join(["model", *report.MODEL_COLUMNS]) + "\n"
     assert Path("README.md").read_text() == README.replace("old", report.NOT_YET)
     assert not report.CHART.exists()
 
@@ -182,7 +182,7 @@ def test_a_report_on_no_answers_says_so(tmp_path: Path, monkeypatch: pytest.Monk
 def test_a_model_released_once_the_month_began_is_marked_and_its_cutoff_reported() -> None:
     late = replace(GPT, released=date(2026, 11, 1), cutoff=date(2026, 6, 30))
     report.report([late, CLAUDE], DOCUMENTS, ASKED)
-    claude, gpt = read(report.MODELS)
+    claude, gpt = read(report.CLOSED_SCORES)
     assert (claude["released"], claude["cutoff"]) == ("2026-09-01", "")
     assert (gpt["released"], gpt["cutoff"]) == ("2026-11-01", "2026-06-30")
     lines = Path("README.md").read_text().splitlines()

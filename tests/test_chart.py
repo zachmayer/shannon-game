@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from shannon_game.chart import LABS, cost_chart
+from shannon_game.chart import LAB_STYLES, cost_chart
 
 ROWS = pd.DataFrame(
     {
@@ -27,7 +27,7 @@ def test_the_chart_is_the_same_svg_every_time(tmp_path: Path) -> None:
     assert "Cost per 1,000 documents, at list prices" in svg
     assert "a random ranking gets 0.500" in svg
     assert "Pareto frontier" in svg
-    for lab, (color, _marker, _size) in LABS.items():  # the legend names each lab, in its own color
+    for lab, (color, _marker, _size) in LAB_STYLES.items():  # the legend names each lab, in its own color
         assert f">{lab}</text>" in svg
         assert color in svg
 

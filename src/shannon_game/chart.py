@@ -13,7 +13,7 @@ from pandas import DataFrame
 
 # The labs: each has its own color and its own marker, so neither carries the lab alone. The diamond and
 # the square are sized to cover what the circle does.
-LABS = {
+LAB_STYLES = {
     "Anthropic": ("#f47230", "o", 8),
     "Google": ("#257de0", "D", 7),
     "OpenAI": ("#00b894", "s", 7.5),
@@ -22,7 +22,7 @@ LABS = {
 
 def cost_chart(models: DataFrame, path: Path, *, chance: float) -> None:
     """An SVG scatter of score against usd_per_1000, one point per row (index: the model; columns score,
-    usd_per_1000, lab, one of LABS, and released), the frontier as a step line with its models named
+    usd_per_1000, lab, one of LAB_STYLES, and released), the frontier as a step line with its models named
     where a label fits; the table names them all. Each point's title says which model it is: a browser
     shows it when the pointer is on the point. The log scale spreads out the cheap models. chance is what
     a random ranking scores, for the axis label. The SVG is byte-identical for the same rows."""
@@ -49,7 +49,7 @@ def cost_chart(models: DataFrame, path: Path, *, chance: float) -> None:
         label="Pareto frontier",
     )
     titles: dict[str, str] = {}  # each point's group in the SVG, and its title
-    for lab, (color, marker, size) in LABS.items():
+    for lab, (color, marker, size) in LAB_STYLES.items():
         for place, row in enumerate(models[models["lab"] == lab].itertuples()):
             gid = f"model_{len(titles) + 1}"
             titles[gid] = (

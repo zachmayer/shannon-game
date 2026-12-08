@@ -4,7 +4,6 @@ import asyncio
 from pathlib import Path
 
 import click
-from everything_is_tokens import inputs
 from pydantic_ai.exceptions import ModelAPIError, UserError
 
 from shannon_game import answers, closed, panel, picks, questions, report, words
@@ -26,13 +25,13 @@ def main() -> None:
 def words_command(scores: Path) -> None:
     """Share each open model's cached loss out over every document's words, into outputs/words/. Documents
     already there are skipped."""
-    everyone = inputs.parse_models(panel.MODELS.read_text())
+    open_models = panel.open_models()
     models = panel.panel()
-    without = sorted({model.name for model in everyone} - {model.name for model in models})
+    without = sorted({model.name for model in open_models} - {model.name for model in models})
     click.echo(
-        f"{len(models)} of {len(everyone)} open models; no tokenizer.json: {', '.join(without) or 'none'}"
+        f"{len(models)} of {len(open_models)} open models; no tokenizer.json: {', '.join(without) or 'none'}"
     )
-    for document in inputs.read_documents(panel.DOCUMENTS):
+    for document in panel.documents().values():
         if words.cached(document, models) is None:
             losses = words.word_losses(scores, document, models)
             words.save(document, models, losses)
@@ -43,7 +42,7 @@ def words_command(scores: Path) -> None:
 def picks_command() -> None:
     """Pick every document's twenty hardest words, the ones the open models lose the most on, into
     outputs/results/picked_words.csv, from outputs/words/."""
-    picks.write(inputs.read_documents(panel.DOCUMENTS), panel.panel())
+    picks.write(panel.documents().values(), panel.panel())
     count = sum(map(len, picks.read().values()))
     click.echo(f"{count:,} picked words in {picks.PICKED}")
 
@@ -52,9 +51,9 @@ def picks_command() -> None:
 def questions_command() -> None:
     """Build a question for every picked word from the best open model's samples there (make samples), into
     outputs/results/candidates.csv."""
-    model = panel.best(inputs.parse_models(panel.MODELS.read_text()), panel.open_scores())
+    model = panel.best_open_model()
     try:
-        built, skipped = questions.build(inputs.read_documents(panel.DOCUMENTS), model)
+        built, skipped = questions.build(panel.documents().values(), model)
     except ValueError as error:  # a picked word the model hasn't sampled at
         raise click.ClickException(str(error)) from error
     questions.write(built)
@@ -94,10 +93,10 @@ def answers_command(
 ) -> None:
     """Ask each MODEL every question it hasn't answered, through its API, into outputs/answers/. It needs
     the lab's key in the environment: ANTHROPIC_API_KEY, OPENAI_API_KEY or GOOGLE_API_KEY."""
-    documents = {document.doc_id: document for document in inputs.read_documents(panel.DOCUMENTS)}
+    documents = panel.documents()
     asked = questions.read()
     try:
-        chosen = closed.choose(closed.parse(closed.MODELS.read_text()), names, list(documents.values()))
+        chosen = closed.choose(closed.read(), names, documents.values())
         if control:
             chosen = [answers.control(model) for model in chosen]
             asked = answers.control_questions(asked)
@@ -147,9 +146,9 @@ def answers_command(
 def report_command() -> None:
     """Report every closed model that has answered every question: outputs/results/ranks.csv and
     models.csv, and the README's ranking and chart."""
-    documents = {document.doc_id: document for document in inputs.read_documents(panel.DOCUMENTS)}
+    documents = panel.documents()
     asked = questions.read()
-    models = closed.parse(closed.MODELS.read_text())
+    models = closed.read()
     table = report.report(models, documents, asked)
     for model in models:
         answered = len(report.ranks(model, documents, asked))

@@ -4,10 +4,11 @@ outputs/results/picked_words.csv lists them, in git."""
 
 import csv
 import math
+from collections.abc import Iterable
 from pathlib import Path
 
 import numpy as np
-from everything_is_tokens import inputs
+from everything_is_tokens.inputs import Document, Model
 
 from shannon_game import words
 from shannon_game.words import Word
@@ -37,7 +38,7 @@ def picked(loss: np.ndarray, played: np.ndarray) -> np.ndarray:
     return askable[hardest(loss[:, askable], COUNT)]
 
 
-def write(documents: list[inputs.Document], models: list[inputs.Model]) -> None:
+def write(documents: Iterable[Document], models: list[Model]) -> None:
     """Every document's picks, from outputs/words/, to outputs/results/picked_words.csv, in the text's
     order. models are the panel's."""
     PICKED.parent.mkdir(parents=True, exist_ok=True)

@@ -35,7 +35,7 @@ NOVEMBER = [inputs.Document("a", "# A", published="2026-11-17T00:00:00+00:00")]
 def test_a_model_is_its_api_name_release_date_prices_and_cutoff_if_stated() -> None:
     old, new, earlier, _in_the_month = closed.parse(TOML)
     assert old == ClosedModel("old", "anthropic:old", date(2026, 10, 31), 4, 0.2, 5, 20, cutoff=None)
-    assert (old.lab, new.lab) == ("anthropic", "openai")
+    assert (old.lab, new.lab, earlier.lab) == ("Anthropic", "OpenAI", "Google")
     assert earlier.cutoff == date(2026, 10, 31)
 
 
@@ -70,6 +70,6 @@ def test_documents_must_share_a_month() -> None:
 
 
 def test_the_committed_models_parse() -> None:
-    models = closed.parse(closed.MODELS.read_text())
+    models = closed.read()
     assert len({model.name for model in models}) == len(models)
-    assert {model.lab for model in models} == {"anthropic", "openai", "google"}
+    assert {model.lab for model in models} == set(closed.LABS.values())

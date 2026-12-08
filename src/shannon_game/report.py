@@ -19,12 +19,11 @@ from shannon_game.closed import ClosedModel, Usage
 from shannon_game.questions import Question
 
 RANKS = Path("outputs/results/ranks.csv")
-MODELS = Path("outputs/results/models.csv")
+CLOSED_SCORES = Path("outputs/results/models.csv")
 README = Path("README.md")
 CHART = Path("docs/charts/all.svg")  # the README's: each model's score against its cost
 # Where the chart opens on its own, so a browser names the model under the pointer.
 CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
-LABS = {"anthropic": "Anthropic", "google": "Google", "openai": "OpenAI"}
 SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's document column: whether the model read the text
 TOKENS = [field.name for field in fields(Usage)]
 RANK_COLUMNS = ["model", "doc_id", "start", "document", "candidates", "place", "requests", *TOKENS, "usd"]
@@ -149,7 +148,7 @@ def model_table(rows: list[Rank], control: list[Rank], models: list[ClosedModel]
     )
     table["no_document"] = measured(control).groupby("model")[score.HEADLINE].mean()
     by_name = {model.name: model for model in models}
-    table["lab"] = [LABS[by_name[name].lab] for name in table.index]
+    table["lab"] = [by_name[name].lab for name in table.index]
     table["released"] = [by_name[name].released.isoformat() for name in table.index]
     cutoffs = [by_name[name].cutoff for name in table.index]
     table["cutoff"] = ["" if day is None else day.isoformat() for day in cutoffs]
@@ -229,12 +228,12 @@ def report(
     write_ranks(rows + control)
     readme = README.read_text(encoding="utf-8")
     if not rows:
-        MODELS.write_text(",".join(["model", *MODEL_COLUMNS]) + "\n")
+        CLOSED_SCORES.write_text(",".join(["model", *MODEL_COLUMNS]) + "\n")
         README.write_text(replace_table(readme, NOT_YET), encoding="utf-8")
         return None
     table = model_table(rows, control, models)
-    table.to_csv(MODELS, index_label="model", lineterminator="\n")
-    began = closed.month_began(list(documents.values()))
+    table.to_csv(CLOSED_SCORES, index_label="model", lineterminator="\n")
+    began = closed.month_began(documents.values())
     late = frozenset(model.name for model in models if model.released >= began)
     README.write_text(replace_table(readme, block(rows, table, asked, late)), encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)

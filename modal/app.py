@@ -6,7 +6,6 @@ scores."""
 from collections.abc import Iterator
 
 import modal
-from everything_is_tokens import inputs
 from everything_is_tokens.score import ModelSpec
 
 from shannon_game import panel, picks
@@ -60,11 +59,10 @@ def sample() -> None:
     """The month's best open model's continuations at every picked word not yet in outputs/samples/. It
     says what it will sample, then the model downloads and samples on its own GPU, and each document is
     saved as it arrives. It stops rather than replace samples made with other settings."""
-    model = panel.best(inputs.parse_models(panel.MODELS.read_text()), panel.open_scores())
-    picked = picks.read()
-    documents = inputs.read_documents(panel.DOCUMENTS)
-    cuts = {document: [word.start for word in picked[document.doc_id]] for document in documents}
-    if stale := cache.stale(model, documents):
+    model = panel.best_open_model()
+    documents = panel.documents()
+    cuts = {documents[doc_id]: [word.start for word in words] for doc_id, words in picks.read().items()}
+    if stale := cache.stale(model, cuts):
         msg = (
             f"{len(stale)} of the documents have samples by {model.name} made with other settings, or from "
             f"another text or model entry, which sampling again would replace. Move them aside first: one "

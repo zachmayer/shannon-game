@@ -7,10 +7,11 @@ import csv
 import random
 import unicodedata
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from everything_is_tokens import inputs
+from everything_is_tokens.inputs import Document, Model
 
 from shannon_game import picks, words
 from shannon_game.samples import cache
@@ -124,7 +125,7 @@ def question(doc_id: str, word: Word, data: bytes, samples: list[str]) -> Questi
     return TOO_FEW if found is None else Question(doc_id, word.start, found)
 
 
-def build(documents: list[inputs.Document], model: inputs.Model) -> tuple[list[Question], Counter[str]]:
+def build(documents: Iterable[Document], model: Model) -> tuple[list[Question], Counter[str]]:
     """A question for every picked word that has one, in the picks' order, from the open model's samples
     (make samples); and how many picked words have none, by reason."""
     picked = picks.read()

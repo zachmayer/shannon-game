@@ -10,30 +10,35 @@ from huggingface_hub import hf_hub_download
 from huggingface_hub.errors import RemoteEntryNotFoundError
 from tokenizers import Tokenizer
 
-EIT = Path("everything-is-tokens")  # the submodule: the documents, the models and how they were scored
+EIT = Path("everything-is-tokens")
 DOCUMENTS = EIT / "inputs/documents"
-MODELS = EIT / "inputs/models.toml"
-# The submodule's own score cache, which its `make all` fills. It isn't in git, so a machine that already
-# has the scores elsewhere passes that folder instead.
+OPEN_MODELS = EIT / "inputs/models.toml"
+OPEN_SCORES = EIT / "outputs/results/models.csv"
+# The submodule's own cache of each model's loss on each token, which its `make all` fills. It isn't in git,
+# so a machine that already has the scores elsewhere passes that folder instead.
 SCORES = EIT / "outputs/scores"
-OPEN_SCORES = EIT / "outputs/results/models.csv"  # each open model's score on everything-is-tokens
+
+
+def documents() -> dict[str, inputs.Document]:
+    """The month's documents, by doc_id."""
+    return {document.doc_id: document for document in inputs.read_documents(DOCUMENTS)}
+
+
+def open_models() -> list[inputs.Model]:
+    return inputs.parse_models(OPEN_MODELS.read_text())
+
+
+def best_open_model() -> inputs.Model:
+    """The month's best open model: the one with the top score on everything-is-tokens."""
+    with OPEN_SCORES.open(newline="") as handle:
+        scores = {row["model"]: float(row["score"]) for row in csv.DictReader(handle)}
+    return max(open_models(), key=lambda model: scores[model.name])
 
 
 def panel() -> list[inputs.Model]:
     """The open models whose tokens can be placed in the text on this machine: those whose repo has a
     tokenizer.json, which loads without running the repo's own code. The rest need the model's Python."""
-    return [model for model in inputs.parse_models(MODELS.read_text()) if has_tokenizer_json(model)]
-
-
-def open_scores() -> dict[str, float]:
-    """Each open model's score on everything-is-tokens, from the submodule's committed results."""
-    with OPEN_SCORES.open(newline="") as handle:
-        return {row["model"]: float(row["score"]) for row in csv.DictReader(handle)}
-
-
-def best(models: list[inputs.Model], scores: dict[str, float]) -> inputs.Model:
-    """The month's best open model: the one with the top score on everything-is-tokens."""
-    return max(models, key=lambda model: scores[model.name])
+    return [model for model in open_models() if has_tokenizer_json(model)]
 
 
 def has_tokenizer_json(model: inputs.Model) -> bool:

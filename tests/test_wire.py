@@ -343,4 +343,4 @@ def test_gemini_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -
 
 def test_every_closed_model_is_checked_for_the_reasoning_it_is_sent() -> None:
     checked = [name for name, *_ in (*CLAUDE_REASONING, *GPT_REASONING, *GEMINI_REASONING)]
-    assert sorted(checked) == sorted(model.name for model in closed.parse(closed.MODELS.read_text()))
+    assert sorted(checked) == sorted(model.name for model in closed.read())

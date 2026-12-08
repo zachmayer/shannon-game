@@ -2,13 +2,15 @@
 training cutoff where its lab states one."""
 
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from everything_is_tokens import inputs
+from everything_is_tokens.inputs import Document
 
-MODELS = Path("inputs/models.toml")
+CLOSED_MODELS = Path("inputs/models.toml")
+LABS = {"anthropic": "Anthropic", "google": "Google", "openai": "OpenAI"}  # by Pydantic AI's provider
 MILLION = 1_000_000
 
 
@@ -36,8 +38,7 @@ class ClosedModel:
 
     @property
     def lab(self) -> str:
-        """The lab whose API serves it: the provider in its API name."""
-        return self.api.split(":", 1)[0]
+        return LABS[self.api.split(":", 1)[0]]
 
     def trained_before(self, day: date) -> bool:
         """Whether its training data ends before the day: it was released before then, or its lab states
@@ -53,6 +54,10 @@ class ClosedModel:
             + usage.cache_write_tokens * self.cache_write_usd
             + usage.output_tokens * self.output_usd
         ) / MILLION
+
+
+def read() -> list[ClosedModel]:
+    return parse(CLOSED_MODELS.read_text())
 
 
 def parse(text: str) -> list[ClosedModel]:
@@ -71,7 +76,7 @@ def parse(text: str) -> list[ClosedModel]:
     ]
 
 
-def month_began(documents: list[inputs.Document]) -> date:
+def month_began(documents: Iterable[Document]) -> date:
     """The first day of the month the documents were first published in."""
     months = {document.published[:7] for document in documents}
     if len(months) != 1:
@@ -81,7 +86,7 @@ def month_began(documents: list[inputs.Document]) -> date:
 
 
 def choose(
-    models: list[ClosedModel], names: tuple[str, ...], documents: list[inputs.Document]
+    models: list[ClosedModel], names: tuple[str, ...], documents: Iterable[Document]
 ) -> list[ClosedModel]:
     """The named models, each trained only on text from before the documents' month began: a model trained
     later may have read them. A model released before the month was, and one released later needs its
@@ -89,12 +94,12 @@ def choose(
     by_name = {model.name: model for model in models}
     began = month_began(documents)
     if unknown := [name for name in names if name not in by_name]:
-        msg = f"Not in {MODELS}: {', '.join(unknown)}"
+        msg = f"Not in {CLOSED_MODELS}: {', '.join(unknown)}"
         raise ValueError(msg)
     if late := [name for name in names if not by_name[name].trained_before(began)]:
         msg = (
             f"Released on or after {began}, when the documents' month began, with no earlier training "
-            f"cutoff in {MODELS}: {', '.join(late)}"
+            f"cutoff in {CLOSED_MODELS}: {', '.join(late)}"
         )
         raise ValueError(msg)
     return [by_name[name] for name in dict.fromkeys(names)]  # each once, however often it was named
