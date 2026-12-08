@@ -1,16 +1,18 @@
 """The GPU work on Modal: the open models' guesses, with the engine and cache `sg` would use on a GPU of
-your own. Guesses land in outputs/guesses/ on your machine. It runs everything-is-tokens' image, weights
-and GPU settings, so a guess is made by the stack that made the scores."""
+your own, and one model's sampled continuations. Guesses land in outputs/guesses/ on your machine and
+samples in outputs/samples/. It runs everything-is-tokens' image, weights and GPU settings, so a guess or
+a sample is made by the stack that made the scores."""
 
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import modal
 from everything_is_tokens import inputs
 from everything_is_tokens.score import ModelSpec
 
 from shannon_game import panel
-from shannon_game.guess import Cuts, cache
+from shannon_game.guess import Cuts, Sampling, cache, sample_cache
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -55,6 +57,15 @@ def continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[str]]
     yield from engine.continuations(spec, documents)
 
 
+@app.function(timeout=4 * 3600, volumes={HF_HOME: weights.read_only()}, env=GPU_ENV, block_network=True)
+def sampled_continuations(
+    spec: ModelSpec, documents: list[Cuts], sampling: Sampling
+) -> Iterator[list[list[str]]]:
+    """engine.sampled_continuations on a GPU (the model's own, set per call)."""
+    weights.reload()  # a container kept from an earlier model mounted the Volume before this one's download
+    yield from engine.sampled_continuations(spec, documents, sampling)
+
+
 @app.local_entrypoint()
 def guess(model: str = "", per_domain: int = 0) -> None:
     """Every open model's guess at every hard word not yet in outputs/guesses/: each model downloads, then
@@ -78,4 +89,34 @@ def guess(model: str = "", per_domain: int = 0) -> None:
 def download_and_guess(model: inputs.Model, todo: list[cache.Asked]) -> None:
     downloader(gated=model.gated).remote(model.spec)
     for line in cache.run(model, todo, continuations.with_options(gpu=model.gpu).remote_gen):
+        print(line)
+
+
+@app.local_entrypoint()
+def sample(model: str, cuts: str, samples: int = 16, temperature: float = 1.0, new_tokens: int = 24) -> None:
+    """One open model's sampled continuations at every cut of a CSV (its columns doc_id and start) not yet
+    in outputs/samples/. It says what it will sample, then the model downloads and samples on its own GPU,
+    and each document is saved as it arrives. It stops rather than replace samples made with other
+    settings."""
+    sampling = Sampling(samples=samples, new_tokens=new_tokens, temperature=temperature)
+    by_name = {entry.name: entry for entry in inputs.parse_models(panel.MODELS.read_text())}
+    if model not in by_name:
+        msg = f"Not in {panel.MODELS}: {model}"
+        raise SystemExit(msg)
+    entry = by_name[model]
+    wanted = sample_cache.read_cuts(Path(cuts), inputs.read_documents(panel.DOCUMENTS))
+    if stale := sample_cache.stale(entry, wanted, sampling):
+        msg = (
+            f"{len(stale)} of these documents have samples by {entry.name} made with other settings, or from "
+            f"another text or model entry, which sampling again would replace. Move them aside first: one "
+            f"is {stale[0]}"
+        )
+        raise SystemExit(msg)
+    todo = sample_cache.missing(entry, wanted, sampling)
+    print(sample_cache.plan(entry, wanted, todo, sampling))
+    if not todo:
+        return
+    downloader(gated=entry.gated).remote(entry.spec)
+    sampler = sampled_continuations.with_options(gpu=entry.gpu).remote_gen
+    for line in sample_cache.run(entry, todo, sampling, sampler):
         print(line)

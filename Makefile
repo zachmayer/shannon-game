@@ -1,6 +1,6 @@
 # Shannon Game Bench. `make` lists the targets; each runs through uv.
 .DEFAULT_GOAL := help
-.PHONY: help install words hard guesses prune questions answers report lint test check
+.PHONY: help install words hard guesses samples prune questions answers report lint test check
 
 # everything-is-tokens' score cache. It isn't in git: the default is where the submodule's own `make all`
 # puts it, and a machine with the scores elsewhere passes that folder (make words SCORES=...).
@@ -27,6 +27,9 @@ hard: ## Each document's ten hardest words, into outputs/results/hard_words.csv
 ##@ Run on Modal (set it up first: everything-is-tokens/modal/README.md)
 guesses: ## Every open model's guess at every hard word, into outputs/guesses/ (ARGS='--per-domain 5' for a pilot)
 	uv run --locked modal run modal/app.py::guess $(ARGS)
+
+samples: ## One open model's sampled continuations at a CSV's cuts, into outputs/samples/: make samples ARGS='--model gemma-4-31b --cuts cuts.csv'
+	uv run --locked modal run modal/app.py::sample $(ARGS)
 
 prune: ## After a run, delete the models' weights on Modal: the Volume everything-is-tokens shares
 	uv run --locked modal volume delete everything-is-tokens-weights --yes --allow-missing

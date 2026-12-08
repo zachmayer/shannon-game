@@ -6,4 +6,6 @@ __pycache__/
 .claude/worktrees/
 outputs/words/
 outputs/guesses/
+outputs/samples/
+outputs/pilot/
 *.partial
