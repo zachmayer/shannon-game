@@ -23,8 +23,7 @@ def main() -> None:
     show_default=True,
     help="everything-is-tokens' score cache: its outputs/scores/ folder.",
 )
-@click.option("--limit", type=int, help="Only the first LIMIT documents.")
-def words_command(scores: Path, limit: int | None) -> None:
+def words_command(scores: Path) -> None:
     """Share each open model's cached loss out over every document's words, into outputs/words/. Documents
     already there are skipped."""
     everyone = inputs.parse_models(panel.MODELS.read_text())
@@ -33,7 +32,7 @@ def words_command(scores: Path, limit: int | None) -> None:
     click.echo(
         f"{len(models)} of {len(everyone)} open models; no tokenizer.json: {', '.join(without) or 'none'}"
     )
-    for document in inputs.read_documents(panel.DOCUMENTS)[:limit]:
+    for document in inputs.read_documents(panel.DOCUMENTS):
         if panel.load(document, models) is None:
             losses = panel.word_losses(scores, document, models)
             panel.save(document, models, losses)
