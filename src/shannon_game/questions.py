@@ -20,10 +20,9 @@ from shannon_game.samples import Sample, cache
 CANDIDATES = Path("outputs/results/candidates.csv")
 COUNT = 10  # questions a document: any number the PLACES sampled can fill
 WRITTEN = 8  # candidates the open model wrote
-# Typographic apostrophes and quotation marks, made straight.
-STRAIGHT = str.maketrans(
-    {"\u2018": "'", "\u2019": "'", "\u02bc": "'", "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u201f": '"'}
-)
+# Apostrophes and quotation marks, made straight single ones: OpenAI's API rejects an answer's choices if one
+# holds a double one.
+STRAIGHT = str.maketrans(dict.fromkeys('\u2018\u2019\u02bc"\u201c\u201d\u201e\u201f', "'"))
 
 
 @dataclass(frozen=True)
@@ -50,7 +49,7 @@ def normalized(phrase: str) -> str:
     - Invisible formatting characters, such as soft hyphens, are dropped.
     - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width
       digit a digit, a superscript 1 a 1.
-    - Typographic apostrophes and quotation marks are straight ones.
+    - Apostrophes and quotation marks are straight single ones.
     - Whitespace is single spaces, with none at either end.
 
     Case is kept: `The` and `the` are different text. Normalizing a normalized phrase changes nothing: the

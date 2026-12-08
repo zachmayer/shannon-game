@@ -76,7 +76,7 @@ Each question has ten candidates. Their official order is:
 - **Spelling:** every candidate is normalized, so two that differ only in typography are one:
   - Invisible formatting characters, such as soft hyphens, are dropped.
   - Unicode's compatibility forms are folded (NFKC): a narrow no-break space is a space, a full-width digit a digit, a superscript `¹` a `1`.
-  - Typographic apostrophes and quotation marks are straight ones.
+  - Apostrophes and quotation marks are straight single ones: OpenAI's API rejects an answer's choices if one holds a double one.
   - Whitespace is single spaces, with none at either end.
   - Case is kept.
 - **Order shown:** shuffled once per question, so every closed model sees the same order.

@@ -130,7 +130,8 @@ def test_candidates_that_differ_only_in_case_or_punctuation_are_the_same() -> No
     ("phrase", "shown"),
     [
         ("patient\u2019s", "patient's"),  # a typographic apostrophe
-        ("loaded\u201d.", 'loaded".'),  # a typographic quotation mark
+        ("\u201cloaded\u201d.", "'loaded'."),  # typographic quotation marks
+        ('"loaded".', "'loaded'."),  # double ones, which OpenAI's API rejects in an answer's choices
         ("200\u202fg", "200 g"),  # a narrow no-break space
         ("\u202f2,549.06", "2,549.06"),  # a space at an end
         ("per\xadson", "person"),  # a soft hyphen
