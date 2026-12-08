@@ -6,9 +6,9 @@ import json
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from everything_is_tokens import atomic
 from everything_is_tokens.inputs import Document, Model
 
-from shannon_game.files import write_json
 from shannon_game.samples import NEW_TOKENS, SAMPLES_PER_CUT, SAMPLING, Sampler
 
 SAMPLES = Path("outputs/samples")
@@ -86,4 +86,4 @@ def save(model: Model, document: Document, samples: dict[int, list[str]]) -> Non
         "sampling": SAMPLING,
         "samples": {str(cut): samples[cut] for cut in sorted(samples)},
     }
-    write_json(path(document.doc_id, model.name), record)
+    atomic.write(path(document.doc_id, model.name), f"{json.dumps(record, ensure_ascii=False)}\n".encode())

@@ -7,11 +7,11 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
+from everything_is_tokens import atomic
 from everything_is_tokens.inputs import Document
 
 from shannon_game.answers import ASKING, Answer
 from shannon_game.closed import ClosedModel, Usage
-from shannon_game.files import write_json
 from shannon_game.questions import Question, by_document
 
 ANSWERS = Path("outputs/answers")
@@ -75,7 +75,7 @@ def save(model: ClosedModel, document: Document, answers: dict[Question, Answer]
             for question in sorted(answers, key=lambda question: question.cut)
         },
     }
-    write_json(path(document.doc_id, model.name), record)
+    atomic.write(path(document.doc_id, model.name), f"{json.dumps(record, ensure_ascii=False)}\n".encode())
 
 
 def summary(model: ClosedModel, documents: dict[str, Document], questions: list[Question]) -> str:
