@@ -35,7 +35,6 @@ class WordLosses:
     """A document's words and each panel model's loss on each, in nats."""
 
     words: list[words.Word]
-    models: list[str]  # the panel models' short names: the rows of loss
     loss: np.ndarray  # [model, word]: -ln p(the whitespace before the word, then the word | the text before)
 
 
@@ -107,7 +106,7 @@ def word_losses(scores: Path, document: inputs.Document, models: list[inputs.Mod
             raise ValueError(msg)
         ends = words.token_ends(encoding.offsets, document.text)
         loss[row] = words.loss_between(ends, losses, starts, stops)
-    return WordLosses(found, [model.name for model in models], loss)
+    return WordLosses(found, loss)
 
 
 def key(document: inputs.Document, models: list[inputs.Model]) -> str:
@@ -125,7 +124,7 @@ def load(document: inputs.Document, models: list[inputs.Model]) -> WordLosses | 
         if str(saved["key"]) != key(document, models):
             return None
         spans = zip(saved["start"].tolist(), saved["first"].tolist(), saved["end"].tolist(), strict=True)
-        return WordLosses([words.Word(*span) for span in spans], saved["models"].tolist(), saved["loss"])
+        return WordLosses([words.Word(*span) for span in spans], saved["loss"])
 
 
 def save(document: inputs.Document, models: list[inputs.Model], losses: WordLosses) -> None:
@@ -135,7 +134,6 @@ def save(document: inputs.Document, models: list[inputs.Model], losses: WordLoss
     np.savez_compressed(
         partial,
         key=key(document, models),
-        models=np.array(losses.models),
         start=np.array([word.start for word in losses.words]),
         first=np.array([word.first for word in losses.words]),
         end=np.array([word.end for word in losses.words]),

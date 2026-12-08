@@ -44,7 +44,8 @@ def picks_command() -> None:
     """Pick every document's twenty hardest words, the ones the open models lose the most on, into
     outputs/results/picked_words.csv, from outputs/words/."""
     picks.write(inputs.read_documents(panel.DOCUMENTS), panel.panel())
-    click.echo(f"{len(picks.read()):,} picked words in {picks.PICKED}")
+    count = sum(len(words) for words in picks.read().values())
+    click.echo(f"{count:,} picked words in {picks.PICKED}")
 
 
 @main.command("questions")

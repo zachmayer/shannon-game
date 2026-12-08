@@ -49,7 +49,6 @@ def test_each_word_gets_the_loss_of_its_tokens(tmp_path: Path, monkeypatch: pyte
     save_score(tmp_path, [-1.0, -2.0, -3.0, -4.0])
     losses = panel.word_losses(tmp_path, DOCUMENT, [MODEL])
     assert losses.words == [Word(1, 2, 3), Word(3, 4, 6), Word(6, 7, 12)]  # " T", "\nhi", " there"
-    assert losses.models == ["tiny"]
     assert losses.loss.tolist() == [[2.0, 3.0, 4.0]]  # the "#" token's loss belongs to no word
 
 
@@ -84,11 +83,7 @@ def test_saved_word_losses_load_until_the_models_change(
     panel.save(DOCUMENT, [MODEL], losses)
     loaded = panel.load(DOCUMENT, [MODEL])
     assert loaded is not None
-    assert (loaded.words, loaded.models, loaded.loss.tolist()) == (
-        losses.words,
-        losses.models,
-        losses.loss.tolist(),
-    )
+    assert (loaded.words, loaded.loss.tolist()) == (losses.words, losses.loss.tolist())
     assert panel.load(DOCUMENT, []) is None  # another panel: the file no longer answers for it
 
 

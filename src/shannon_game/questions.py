@@ -127,26 +127,24 @@ def question(doc_id: str, word: Word, data: bytes, samples: list[str]) -> Questi
 def build(documents: list[inputs.Document], model: inputs.Model) -> tuple[list[Question], Counter[str]]:
     """A question for every picked word that has one, in the picks' order, from the samples the open
     model drew under SAMPLING (make samples); and how many picked words have none, by reason."""
-    by_id = {document.doc_id: document for document in documents}
-    drawn: dict[str, dict[int, list[str]]] = {}
+    picked = picks.read()
     built: list[Question] = []
     skipped: Counter[str] = Counter()
-    for pick in picks.read():
-        document = by_id[pick.doc_id]
-        if document.doc_id not in drawn:
-            drawn[document.doc_id] = cache.cached(document, model, SAMPLING)
-        if pick.word.start not in drawn[document.doc_id]:
-            msg = (
-                f"{model.name} has no current samples at byte {pick.word.start} of {document.doc_id}: "
-                "run make samples"
-            )
-            raise ValueError(msg)
-        samples = drawn[document.doc_id][pick.word.start]
-        made = question(document.doc_id, pick.word, document.text.encode("utf-8"), samples)
-        if isinstance(made, Question):
-            built.append(made)
-        else:
-            skipped[made] += 1
+    for document in documents:
+        samples = cache.cached(document, model, SAMPLING)
+        data = document.text.encode("utf-8")
+        for word in picked[document.doc_id]:
+            if word.start not in samples:
+                msg = (
+                    f"{model.name} has no current samples at byte {word.start} of {document.doc_id}: "
+                    "run make samples"
+                )
+                raise ValueError(msg)
+            made = question(document.doc_id, word, data, samples[word.start])
+            if isinstance(made, Question):
+                built.append(made)
+            else:
+                skipped[made] += 1
     return built, skipped
 
 

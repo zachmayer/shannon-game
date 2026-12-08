@@ -46,7 +46,7 @@ def test_a_document_with_fewer_words_than_the_count_has_them_all_picked() -> Non
 
 def save_losses(document: inputs.Document, loss: list[list[float]]) -> None:
     spans = words.split(document.text)
-    panel.save(document, MODELS[: len(loss)], panel.WordLosses(spans, [], np.array(loss)))
+    panel.save(document, MODELS[: len(loss)], panel.WordLosses(spans, np.array(loss)))
 
 
 def test_the_file_lists_each_documents_picks_in_the_texts_order_and_reads_back(
@@ -64,7 +64,7 @@ def test_the_file_lists_each_documents_picks_in_the_texts_order_and_reads_back(
         "doc,1,6,7,12,35.000,# T hi,there",
         "doc,2,12,13,16,5.000,# T hi there,you",
     ]
-    assert picks.read()[1] == picks.Pick("doc", 2, Word(12, 13, 16), 5.0)
+    assert picks.read() == {"doc": [Word(6, 7, 12), Word(12, 13, 16)]}
 
 
 def test_a_word_inside_a_link_is_never_picked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -4,7 +4,6 @@ outputs/results/picked_words.csv lists them, in git."""
 
 import csv
 import math
-from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -17,14 +16,6 @@ PICKED = Path("outputs/results/picked_words.csv")
 COUNT = 20  # words asked per document: its hardest (Zach, 2026-12-08)
 BEFORE = 60  # characters of the text before each word that the file shows, for a reader
 LN2 = math.log(2)  # nats in a bit
-
-
-@dataclass(frozen=True)
-class Pick:
-    doc_id: str
-    rank: int  # 1 is the document's hardest word
-    word: Word
-    bits: float  # the panel's median loss on the word, in bits: how hard it is
 
 
 def hardness(loss: np.ndarray) -> np.ndarray:
@@ -80,15 +71,11 @@ def write(documents: list[inputs.Document], models: list[inputs.Model]) -> None:
                 )
 
 
-def read() -> list[Pick]:
-    """outputs/results/picked_words.csv, in its order: by document, in the text's order."""
+def read() -> dict[str, list[Word]]:
+    """Each document's picked words, in the text's order, by doc_id: outputs/results/picked_words.csv."""
+    by_document: dict[str, list[Word]] = {}
     with PICKED.open(newline="") as handle:
-        return [
-            Pick(
-                row["doc_id"],
-                int(row["rank"]),
-                Word(int(row["start"]), int(row["first"]), int(row["end"])),
-                float(row["bits"]),
-            )
-            for row in csv.DictReader(handle)
-        ]
+        for row in csv.DictReader(handle):
+            word = Word(int(row["start"]), int(row["first"]), int(row["end"]))
+            by_document.setdefault(row["doc_id"], []).append(word)
+    return by_document
