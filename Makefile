@@ -25,7 +25,7 @@ install: ## The everything-is-tokens submodule and the Python packages (needs uv
 words: ## Each open model's loss on every word of every document, into outputs/words/ (about a minute)
 	uv run --locked sg words --scores $(SCORES)
 
-picks: ## Each document's ten words that tell the open models apart, into outputs/results/picked_words.csv
+picks: ## Each document's twenty hardest words, into outputs/results/picked_words.csv
 	uv run --locked sg picks
 
 ##@ Run on Modal, which costs money (set it up first: everything-is-tokens/modal/README.md)

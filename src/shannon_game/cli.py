@@ -42,9 +42,9 @@ def words_command(scores: Path, limit: int | None) -> None:
 
 @main.command("picks")
 def picks_command() -> None:
-    """Pick the ten words of every document that tell the open models apart, into
+    """Pick every document's twenty hardest words, the ones the open models lose the most on, into
     outputs/results/picked_words.csv, from outputs/words/."""
-    picks.write(inputs.read_documents(panel.DOCUMENTS), panel.panel(), panel.open_scores())
+    picks.write(inputs.read_documents(panel.DOCUMENTS), panel.panel())
     click.echo(f"{len(picks.read()):,} picked words in {picks.PICKED}")
 
 

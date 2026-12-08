@@ -158,9 +158,7 @@ def test_questions_read_only_the_samples_drawn_under_the_settings_that_were_paid
 
 def write_picks(rows: list[str]) -> None:
     picks.PICKED.parent.mkdir(parents=True)
-    picks.PICKED.write_text(
-        "doc_id,rank,start,first,end,better_bits,worse_bits,before,word\n" + "\n".join(rows) + "\n"
-    )
+    picks.PICKED.write_text("doc_id,rank,start,first,end,bits,before,word\n" + "\n".join(rows) + "\n")
 
 
 def says(*words: str) -> cache.Sampler:
@@ -178,7 +176,7 @@ def test_questions_are_built_from_the_cached_samples_and_read_back(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     document = inputs.Document("web_a", "# T\nhi there you all", domain="web")
-    write_picks(["web_a,1,6,7,12,1.0,9.0,# T hi,there", "web_a,2,12,13,16,1.0,5.0,# T hi there,you"])
+    write_picks(["web_a,1,6,7,12,9.0,# T hi,there", "web_a,2,12,13,16,5.0,# T hi there,you"])
     with pytest.raises(ValueError, match="m has no current samples at byte 6 of web_a: run make samples"):
         questions.build([document], MODEL)
     list(cache.run(MODEL, [(document, [6])], SAMPLING, says("folks", "all", "there", "everyone")))
