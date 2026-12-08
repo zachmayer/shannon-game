@@ -1,21 +1,17 @@
 # Outputs
 
-- `words/`: one `<doc_id>.npz` per document, from `make words`. Not in git: 41 MB for the 22 posts.
-  - Each holds the document's words (the UTF-8 byte offsets where a word's whitespace starts, where the word starts and where it ends) and each panel model's loss on each word, in nats.
-  - A file is rebuilt when its document's text changes, when the panel's models change in the submodule's `inputs/models.toml`, when the submodule's `SCORING` changes, or when `WORDS_VERSION` changes in `src/shannon_game/words.py`.
 - `samples/`: one `<doc_id>/<model>.json` per document and open model, from `make samples`. Not in git, and paid for.
-  - Each holds the continuations the model sampled where the text is cut, 32 at each cut, keyed by the cut's byte offset. There is a cut at each picked word: `cut` in `picked_words.csv`.
-  - November's files also hold cuts that earlier designs asked about and this one doesn't.
-  - A file's samples are out of date when its document's text, the model's entry in the submodule's `inputs/models.toml`, the submodule's `SCORING`, or the settings in `SAMPLING` (`src/shannon_game/samples/__init__.py`) change. `make samples` stops at such a file rather than replace it. A cut a file doesn't cover is added to it.
+  - Each holds the model's samples at each of the document's places, 48 at each, keyed by the character offset where the phrase starts in the text without its links. A sample is the phrase, what the model wrote right after it, and the phrase's log-probability.
+  - A file's samples are out of date when its document's text, the model's entry in the submodule's `inputs/models.toml`, the submodule's `SCORING`, or the settings in `SAMPLING` (`src/shannon_game/samples/__init__.py`) change. `make samples` stops at such a file rather than replace it. A place a file doesn't cover is added to it.
 - `answers/`: one `<doc_id>/<model>.json` per document and closed model, from `make answers`. Not in git, and paid for.
-  - Each holds, for each of the document's questions, the candidates as shown, the same words in the model's order (or why it gave no ranking), the API calls it took and the tokens the API reported.
-  - `<doc_id>/<model>.no-document.json` holds the model's answers to the no-document control, in the same form.
-  - A file is redone when its document's text, the model's API name or `ASKER_VERSION` changes. A question is asked again when its candidates change.
-- `widest-gap-answers/`: the closed models' answers to November's first questions, each post's ten widest-gap words, in the form of `answers/`. Paid for through their APIs, not in git, and no code reads it. Their places are `results/ranks.csv` at commit `ff8dd3d`.
-- `guesses/`: the open models' greedy continuations at an earlier design's words, paid for on Modal. Not in git, and no code reads it.
-- `pilot/`: the closed models' answers in the design pilot, paid for through their APIs. Not in git, and no code reads it.
+  - Each holds, for each of the document's questions, the candidates as shown, the model's ranking of them (or why it gave none), the API calls it took and the tokens the API reported, thinking apart.
+  - `<doc_id>/<model>.no-passage.json` holds the model's answers to the no-passage control, in the same form.
+  - A file's answers are out of date when its document's text, the model's API name or `ASKING` (`src/shannon_game/answers/__init__.py`) changes. `make answers` stops at such a file rather than replace it. A question is asked again when its candidates change.
+- Earlier designs', paid for, not in git, and read by no code:
+  - `hardest-words-answers/` and `hardest-words-samples/`: November's second run, each post's twenty hardest words. Its results are at commit `1e1b803`.
+  - `widest-gap-answers/`: November's first run, each post's ten widest-gap words. Its results are at commit `ff8dd3d`.
+  - `pilot/` and `guesses/`: the design pilot's answers, and open models' greedy continuations.
 - `results/`: in git.
-  - `picked_words.csv`: each document's twenty picked words in the text's order, from `make picks`: its rank among the twenty (1 is the hardest), its cut (where the whitespace before it starts), where the word starts and ends (UTF-8 byte offsets), the panel's median loss on it in bits, the 60 characters before it and the word.
-  - `candidates.csv`: each question's candidates in the order shown, from `make questions`: the question's document and cut, the word as normalized and its kind (`real` or `sampled`).
-  - `ranks.csv`: a row per closed model and question, from `make report`: whether the text was shown, how many candidates, the real word's place, and the requests, tokens and dollars the answer took.
-  - `models.csv`: a row per closed model, from `make report`: its score on every measure, its score on the control, its cost at list prices, its lab, its release date, and its training cutoff where `inputs/models.toml` records one.
+  - `candidates.csv`: each question's ten candidates, from `make questions`: the question's document and place, the candidate's rank in the official order, and the candidate.
+  - `ranks.csv`: a row per closed model and question, from `make report`: whether the passage was shown, the place the model gave each candidate, and the requests, tokens and dollars the answer took.
+  - `models.csv`: a row per closed model, from `make report`: its score, the share of its answers it thought before, its score on the control, its cost at list prices, its lab, its release date, and its training cutoff where `inputs/models.toml` records one.

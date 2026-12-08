@@ -4,10 +4,6 @@ __pycache__/
 .pytest_cache/
 .hypothesis/
 .claude/worktrees/
-outputs/words/
-outputs/guesses/
-outputs/answers/
-outputs/widest-gap-answers/
-outputs/samples/
-outputs/pilot/
+outputs/*/
+!outputs/results/
 *.partial
