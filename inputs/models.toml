@@ -1,5 +1,5 @@
 # The closed models, a table each, by its short name in reports. METHOD_DETAILS.md says which are listed
-# (Inputs) and which may be asked about a month (5. Answers).
+# (Inputs) and which may be asked about a month (4. Answers).
 # api: Pydantic AI's name for the model.
 # released: its release date.
 # cutoff: the last day its lab says its knowledge or training data reaches, a month's last day where the lab
@@ -7,12 +7,8 @@
 # 2026-12-08 from the page above it.
 # usd: list prices per million tokens, at the standard tier and the shortest cache lifetime. cache_write
 # equals input where a lab charges nothing extra to write its cache. They were read on 2026-12-04 and hadn't
-# changed on 2026-12-08: check them again before a run. Some rise, though November's run paid none of these,
-# its longest prompt being about 37,000 tokens:
-# - Claude Haiku 5.5: five times as much on prompts over 100,000 tokens
-# - Gemini 3.1 Pro: twice as much in and 1.5 times as much out, over 200,000
-# - OpenAI's models from gpt-5.4 to gpt-6.1, gpt-5.4-mini aside: the same, over 272,000
-# - Gemini 3.8 Flash and 3.6 Flash: twice as much from 2027-01-01
+# changed on 2026-12-08: check them again before a run. Two rise: Gemini 3.8 Flash and 3.6 Flash cost twice as
+# much from 2027-01-01. Several models charge more for a prompt over 100,000 tokens, which none here is.
 
 # OpenAI: https://developers.openai.com/api/docs/pricing; release dates from its changelog
 

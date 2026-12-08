@@ -1,13 +1,12 @@
-"""Report: where each closed model ranked each question's real word, from its cached answers. In git:
+"""Report: how each closed model ranked each question's candidates, from its cached answers. In git:
 outputs/results/ranks.csv, one row per model and question, from which any measure can be made again;
 outputs/results/models.csv, one row per model; and the README's ranking with its chart of score against
 cost. A model is reported once it has answered every question: models are compared on the same ones. Its
-answers to the no-document control are reported beside them, and never scored with them."""
+answers to the no-passage control are reported beside them, and never scored with them."""
 
 import csv
 from dataclasses import astuple, dataclass, fields
 from pathlib import Path
-from statistics import fmean
 
 import pandas as pd
 from everything_is_tokens.inputs import Document
@@ -25,14 +24,15 @@ README = Path("README.md")
 CHART = Path("docs/charts/all.svg")
 # Where the chart opens on its own, so a browser names the model under the pointer.
 CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
-SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's document column: whether the model read the text
+SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's passage column: whether the model read it
 TOKENS = [field.name for field in fields(Usage)]
-RANK_COLUMNS = ["model", "doc_id", "cut", "document", "candidates", "place", "requests", *TOKENS, "usd"]
+RANK_COLUMNS = ["model", "doc_id", "cut", "passage", "ranks", "requests", *TOKENS, "usd"]
 MODEL_COLUMNS = [
     "questions",
     "unranked",
-    *score.MEASURES,
-    "no_document",
+    "score",
+    "thought",
+    "no_passage",
     "usd",
     "usd_per_1000",
     "lab",
@@ -40,6 +40,10 @@ MODEL_COLUMNS = [
     "cutoff",
 ]
 NOT_YET = "No closed model has answered every question yet."
+THOUGHT_NOTE = (
+    "Thought: the share of a model's answers that it thought before. Each is asked not to, and set to the "
+    "least thinking its lab allows. The chart's hollow points are models that thought before most of theirs."
+)
 # The README's mark on a model released once the documents' month had begun, and what it means.
 LATE = "\\*"
 LATE_NOTE = (
@@ -55,9 +59,8 @@ class Rank:
     model: str
     doc_id: str
     cut: int
-    shown: bool  # whether the model read the text: False for the no-document control
-    candidates: int  # how many the question shows
-    place: int | None  # the real word's, 1 first: None if the model gave no ranking
+    shown: bool  # whether the model read the passage: False for the no-passage control
+    ranks: tuple[int, ...] | None  # each candidate's, in the official order: None if it gave no ranking
     requests: int
     usage: Usage
     usd: float
@@ -74,8 +77,7 @@ def ranks(
             question.doc_id,
             question.cut,
             shown,
-            len(question.candidates),
-            score.place(question, answer.ranking),
+            score.ranks(question, answer.ranking),
             answer.requests,
             answer.usage,
             model.usd(answer.usage),
@@ -85,7 +87,7 @@ def ranks(
 
 
 def write_ranks(rows: list[Rank]) -> None:
-    """outputs/results/ranks.csv: place is empty where a model gave no ranking, and usd is exact."""
+    """outputs/results/ranks.csv: ranks is empty where a model gave no ranking, and usd is exact."""
     RANKS.parent.mkdir(parents=True, exist_ok=True)
     with RANKS.open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
@@ -97,8 +99,7 @@ def write_ranks(rows: list[Rank]) -> None:
                     row.doc_id,
                     row.cut,
                     SHOWN if row.shown else HIDDEN,
-                    row.candidates,
-                    "" if row.place is None else row.place,
+                    "" if row.ranks is None else " ".join(map(str, row.ranks)),
                     row.requests,
                     *astuple(row.usage),
                     repr(row.usd),
@@ -106,43 +107,42 @@ def write_ranks(rows: list[Rank]) -> None:
             )
 
 
-def measures(rows: list[Rank]) -> pd.DataFrame:
-    """One row per answer: its model, document and cost, whether it has no ranking, and its value on each
-    of score.MEASURES."""
+def scored(rows: list[Rank]) -> pd.DataFrame:
+    """One row per answer: its model, document, score and cost, whether it has no ranking, and whether the
+    model thought before it."""
     return pd.DataFrame(
         {
             "model": [row.model for row in rows],
             "doc_id": [row.doc_id for row in rows],
-            "unranked": [row.place is None for row in rows],
+            "score": [score.score(row.ranks) for row in rows],
+            "unranked": [row.ranks is None for row in rows],
+            "thought": [row.usage.reasoning_tokens > 0 for row in rows],
             "usd": [row.usd for row in rows],
-            **{
-                name: [score.value(name, row.place, row.candidates) for row in rows]
-                for name in score.MEASURES
-            },
         }
     )
 
 
 def model_table(rows: list[Rank], hidden_rows: list[Rank], models: list[ClosedModel]) -> pd.DataFrame:
-    """models.csv: a row per model, best headline score first, from its answers with the text (rows) and to
-    the control (hidden_rows), if it was asked. METHOD_DETAILS.md says what each column is."""
-    by_model = measures(rows).groupby("model", sort=False)
+    """models.csv: a row per model, best score first, from its answers with the passage (rows) and to the
+    control (hidden_rows), if it was asked. METHOD_DETAILS.md says what each column is."""
+    by_model = scored(rows).groupby("model", sort=False)
     table = pd.DataFrame(
         {
             "questions": by_model.size(),
             "unranked": by_model["unranked"].sum(),
-            **{name: by_model[name].mean() for name in score.MEASURES},
+            "score": by_model["score"].mean(),
+            "thought": by_model["thought"].mean(),
             "usd": by_model["usd"].sum(),
             "usd_per_1000": 1000 * by_model["usd"].sum() / by_model["doc_id"].nunique(),
         }
     )
-    table["no_document"] = measures(hidden_rows).groupby("model")[score.HEADLINE].mean()
+    table["no_passage"] = scored(hidden_rows).groupby("model")["score"].mean()
     by_name = {model.name: model for model in models}
     table["lab"] = [by_name[name].lab for name in table.index]
     table["released"] = [by_name[name].released.isoformat() for name in table.index]
     cutoffs = [by_name[name].cutoff for name in table.index]
     table["cutoff"] = ["" if day is None else day.isoformat() for day in cutoffs]
-    return table.sort_values(score.HEADLINE, ascending=False, kind="stable")[MODEL_COLUMNS]
+    return table.sort_values("score", ascending=False, kind="stable")[MODEL_COLUMNS]
 
 
 def ranking(table: pd.DataFrame, late: set[str]) -> str:
@@ -152,40 +152,35 @@ def ranking(table: pd.DataFrame, late: set[str]) -> str:
         {
             "Rank": range(1, len(table) + 1),
             "Model": table.index,
-            "Score": table[score.HEADLINE].map("{:.3f}".format).to_numpy(),
+            "Score": table["score"].map("{:.3f}".format).to_numpy(),
+            "Thought": table["thought"].map("{:.0%}".format).to_numpy(),
             "Cost per 1,000 documents": table["usd_per_1000"].map("${:,.2f}".format).to_numpy(),
             "Lab": table["lab"].to_numpy(),
             "Released": released,
         }
     )
-    aligned = ("right", "left", "right", "right", "left", "left")
+    aligned = ("right", "left", "right", "right", "right", "left", "left")
     return shown.to_markdown(index=False, colalign=aligned, disable_numparse=True)
 
 
-def chance(questions: list[Question]) -> float:
-    """What a random ranking scores on the questions."""
-    return fmean(score.chance(score.HEADLINE, len(question.candidates)) for question in questions)
-
-
 def swap(rows: list[Rank], order: list[str]) -> float:
-    """everything-is-tokens' swap gap for the headline score, a mean over questions: the models, in order,
-    best first."""
-    by_document = measures(rows).groupby(["doc_id", "model"])[score.HEADLINE]
+    """everything-is-tokens' swap gap for the score, a mean over questions: the models, in order, best
+    first."""
+    by_document = scored(rows).groupby(["doc_id", "model"])["score"]
     return swap_gap(by_document.sum().unstack()[order], by_document.size().unstack()[order[0]])
 
 
-def block(rows: list[Rank], table: pd.DataFrame, questions: list[Question], late: set[str]) -> str:
+def block(rows: list[Rank], table: pd.DataFrame, late: set[str]) -> str:
     """What goes between the README's results markers."""
-    note = f"Ranking the candidates at random scores {chance(questions):.3f}."
+    parts = [ranking(table, late), THOUGHT_NOTE]
     if len(table) > 1 and len({row.doc_id for row in rows}) > 1:
-        note += f" {swap_note(swap(rows, list(table.index)))}"
+        parts.append(swap_note(swap(rows, list(table.index))))
     if late & set(table.index):
-        note += f"\n\n{LATE_NOTE}"
+        parts.append(LATE_NOTE)
     alt = "Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked"
-    return (
-        f"{ranking(table, late)}\n\n{note}\n\n[![{alt}]({CHART})]({CHART_URL})\n\n"
-        "Open the chart and hover over a point to see which model it is."
-    )
+    parts.append(f"[![{alt}]({CHART})]({CHART_URL})")
+    parts.append("Open the chart and hover over a point to see which model it is.")
+    return "\n\n".join(parts)
 
 
 def report(
@@ -213,7 +208,7 @@ def report(
     table.to_csv(CLOSED_SCORES, index_label="model", lineterminator="\n")
     began = closed.month_began(documents.values())
     late = {model.name for model in models if model.released >= began}
-    README.write_text(replace_table(readme, block(rows, table, questions, late)), encoding="utf-8")
+    README.write_text(replace_table(readme, block(rows, table, late)), encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)
-    cost_chart(table.assign(score=table[score.HEADLINE]), CHART, chance=chance(questions))
+    cost_chart(table, CHART)
     return table

@@ -44,7 +44,11 @@ def test_cost_prices_cached_tokens_apart_from_the_rest_of_the_input() -> None:
     old = closed.parse(TOML)[0]
     # 1,000,000 tokens read: 600,000 from the cache, 300,000 written to it, 100,000 plain. 10,000 written.
     usage = Usage(
-        input_tokens=1_000_000, cache_read_tokens=600_000, cache_write_tokens=300_000, output_tokens=10_000
+        input_tokens=1_000_000,
+        cache_read_tokens=600_000,
+        cache_write_tokens=300_000,
+        output_tokens=10_000,
+        reasoning_tokens=4_000,  # of the 10,000
     )
     assert old.usd(usage) == pytest.approx(0.1 * 4 + 0.6 * 0.2 + 0.3 * 5 + 0.01 * 20)
 

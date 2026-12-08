@@ -1,74 +1,65 @@
-import math
-
+import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from shannon_game import score
-from shannon_game.questions import Candidate, Kind, Question
+from shannon_game.questions import Question
 
-QUESTION = Question(
-    "doc",
-    6,
-    (
-        Candidate("lung", Kind.SAMPLED),
-        Candidate("scissure,", Kind.REAL),
-        Candidate("side", Kind.SAMPLED),
-        Candidate("the", Kind.SAMPLED),
-        Candidate("hilum", Kind.SAMPLED),
-    ),
-)
+OFFICIAL = tuple(range(1, 11))
+QUESTION = Question("doc", 900, ("the real one", "the likeliest", "the next", "from elsewhere"))
 
 
-def test_an_answer_comes_down_to_the_real_words_place() -> None:
-    assert score.place(QUESTION, ["scissure,", "lung", "side", "the", "hilum"]) == 1
-    assert score.place(QUESTION, ["lung", "side", "scissure,", "the", "hilum"]) == 3  # noqa: PLR2004 -- third
-    assert score.place(QUESTION, None) is None
+def moved(rank: int, to: int) -> tuple[int, ...]:
+    """The ranks of a model that gives the official order but for one candidate, ranked elsewhere."""
+    order = [candidate for candidate in OFFICIAL if candidate != rank]
+    order.insert(to - 1, rank)
+    return tuple(order.index(candidate) + 1 for candidate in OFFICIAL)
+
+
+def test_an_answer_comes_down_to_the_rank_it_gives_each_candidate_in_the_official_order() -> None:
+    ranking = ["the likeliest", "the next", "the real one", "from elsewhere"]
+    assert score.ranks(QUESTION, ranking) == (3, 1, 2, 4)
+    assert score.ranks(QUESTION, None) is None
 
 
 @pytest.mark.parametrize(
     "ranking",
     [
-        ["scissure,", "lung", "side", "the"],  # one left out
-        ["scissure,", "scissure,", "lung", "side", "the"],  # one twice, in place of another
-        ["scissure,", "lung", "side", "the", "Hilum"],  # one in another case
+        ["the real one", "the likeliest", "the next"],  # one left out
+        ["the real one", "the real one", "the likeliest", "the next"],  # one twice, in place of another
+        ["the real one", "the likeliest", "the next", "From elsewhere"],  # one in another case
     ],
 )
 def test_a_ranking_must_hold_each_candidate_once(ranking: list[str]) -> None:
     with pytest.raises(ValueError, match="doesn't rank each"):
-        score.place(QUESTION, ranking)
-
-
-def test_a_question_needs_two_candidates() -> None:
-    with pytest.raises(ValueError, match="at least two candidates"):
-        score.place(Question("doc", 6, QUESTION.candidates[1:2]), ["scissure,"])
+        score.ranks(QUESTION, ranking)
 
 
 @pytest.mark.parametrize(
-    ("place", "first", "mrr", "pairwise", "log2_place"),
+    ("ranks", "expected"),
     [
-        (1, 1.0, 1.0, 1.0, 0.0),  # first of five: above all four others
-        (2, 0.0, 0.5, 0.75, 1.0),
-        (5, 0.0, 0.2, 0.0, math.log2(5)),  # last
+        (OFFICIAL, 1.0),
+        (OFFICIAL[::-1], -1.0),
+        (moved(1, 2), 0.966),  # the real phrase second, and all the rest in order
+        (moved(1, 3), 0.889),
+        (moved(1, 10), -0.116),  # the real phrase last
+        (moved(10, 9), 0.995),  # the last two swapped: the bottom of the order counts less than the top
+        (moved(10, 1), 0.750),  # the phrase from elsewhere first
+        (None, 0.0),  # no ranking
     ],
 )
-def test_every_measure_is_made_from_the_place_and_the_number_of_candidates(
-    place: int, first: float, mrr: float, pairwise: float, log2_place: float
-) -> None:
-    found = {name: score.value(name, place, 5) for name in score.MEASURES}
-    assert found == pytest.approx(
-        {"first": first, "mrr": mrr, "pairwise": pairwise, "log2_place": log2_place}
-    )
+def test_the_score_of_known_orders(ranks: tuple[int, ...] | None, expected: float) -> None:
+    assert score.score(ranks) == pytest.approx(expected, abs=0.0005)
 
 
-def test_chance_is_a_random_rankings_mean_over_every_place_a_question_has() -> None:
-    assert score.chance("first", 4) == pytest.approx(1 / 4)
-    assert score.chance("first", 10) == pytest.approx(1 / 10)  # by the question's own number of candidates
-    assert score.chance("mrr", 4) == pytest.approx((1 + 1 / 2 + 1 / 3 + 1 / 4) / 4)
-    assert score.chance("pairwise", 4) == score.chance("pairwise", 10) == pytest.approx(0.5)
-    assert score.chance("log2_place", 4) == pytest.approx(math.log2(24) / 4)
+@given(st.permutations(OFFICIAL))
+def test_the_score_is_the_correlation_weighted_by_the_official_ranks_reciprocal(ranks: list[int]) -> None:
+    covariance = np.cov(OFFICIAL, ranks, aweights=1 / np.array(OFFICIAL))
+    expected = covariance[0, 1] / np.sqrt(covariance[0, 0] * covariance[1, 1])
+    assert score.score(ranks) == pytest.approx(expected)
 
 
-def test_no_ranking_scores_as_chance_and_is_never_first() -> None:
-    found = {name: score.value(name, None, 4) for name in score.MEASURES}
-    assert found == pytest.approx(
-        {"first": 0.0, "mrr": 25 / 48, "pairwise": 0.5, "log2_place": math.log2(24) / 4}
-    )
+@given(st.permutations(OFFICIAL))
+def test_an_order_and_its_reverse_cancel_out_so_a_random_one_scores_0_on_average(ranks: list[int]) -> None:
+    assert score.score([11 - rank for rank in ranks]) == pytest.approx(-score.score(ranks))

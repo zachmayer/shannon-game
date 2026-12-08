@@ -18,14 +18,15 @@ LAB_STYLES = {
     "Google": ("#257de0", "D", 7),
     "OpenAI": ("#00b894", "s", 7.5),
 }
+MOST = 0.5  # a model that thought before more of its answers than this is hollow
 
 
-def cost_chart(models: DataFrame, path: Path, *, chance: float) -> None:
+def cost_chart(models: DataFrame, path: Path) -> None:
     """An SVG scatter of score against usd_per_1000, one point per row (index: the model; columns score,
-    usd_per_1000, lab, one of LAB_STYLES, and released), the frontier as a step line with its models named
-    where a label fits; the table names them all. Each point's title says which model it is: a browser
-    shows it when the pointer is on the point. The log scale spreads out the cheap models. chance is what
-    a random ranking scores, for the axis label. The SVG is byte-identical for the same rows."""
+    thought, usd_per_1000, lab, one of LAB_STYLES, and released), the frontier as a step line with its
+    models named where a label fits; the table names them all. A model that thought before most of its
+    answers is hollow. Each point's title says which model it is: a browser shows it when the pointer is on
+    the point. The log scale spreads out the cheap models. The SVG is byte-identical for the same rows."""
     points = {
         name: (cost, score)
         for name, cost, score in zip(models.index, models["usd_per_1000"], models["score"], strict=True)
@@ -50,8 +51,10 @@ def cost_chart(models: DataFrame, path: Path, *, chance: float) -> None:
     )
     titles: dict[str, str] = {}  # each point's group in the SVG, and its title
     for lab, (color, marker, size) in LAB_STYLES.items():
-        for place, row in enumerate(models[models["lab"] == lab].itertuples()):
+        axes.plot([], [], marker, markersize=size, color=color, label=lab)  # for the legend
+        for row in models[models["lab"] == lab].itertuples():
             gid = f"model_{len(titles) + 1}"
+            fill, edge = (SURFACE, color) if row.thought > MOST else (color, SURFACE)
             titles[gid] = (
                 f"{row.Index}: score {row.score:.3f}, ${row.usd_per_1000:,.2f} per 1,000 documents, "
                 f"{lab}, released {row.released}"
@@ -61,15 +64,14 @@ def cost_chart(models: DataFrame, path: Path, *, chance: float) -> None:
                 row.score,
                 marker,
                 markersize=size,
-                color=color,
-                markeredgecolor=SURFACE,
+                markerfacecolor=fill,
+                markeredgecolor=edge,
                 markeredgewidth=2,
                 zorder=2,
-                label=lab if place == 0 else None,  # the legend shows each lab once
                 gid=gid,
             )
     axes.set_xlabel("Cost per 1,000 documents, at list prices", color=INK)
-    axes.set_ylabel(f"Score (a random ranking gets {chance:.3f})", color=INK)
+    axes.set_ylabel("Score (a random ranking gets 0)", color=INK)
     axes.tick_params(colors=MUTED)
     axes.grid(color="#e5e5e5", linewidth=0.5)
     axes.set_axisbelow(True)

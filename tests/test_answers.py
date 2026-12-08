@@ -1,27 +1,27 @@
 import asyncio
 import json
+import re
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
 import pytest
-from pydantic_ai import CachePoint
 from pydantic_ai.exceptions import ModelAuthenticationError, ModelRequestRejectedError
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from stand_ins import candidates, content, labs_answer, post
+from stand_ins import candidates, labs_answer, post
 
 from shannon_game.answers import AGAIN, ASKING, Answer, cache, control, control_questions, engine
-from shannon_game.answers.run import Run
+from shannon_game.answers.run import ROUGH_OUTPUT, Run
 from shannon_game.closed import ClosedModel, Usage
-from shannon_game.questions import Candidate, Kind, Question
+from shannon_game.phrases import PASSAGE
+from shannon_game.questions import Question
 
 DOCUMENTS = {doc_id: post(doc_id, "# T\nhi there you") for doc_id in ("web_a", "web_b")}
 TEXT = DOCUMENTS["web_a"].text
-WORDS = ["you", "there", "T"]
-CANDIDATES = (Candidate("you", Kind.SAMPLED), Candidate("there", Kind.REAL), Candidate("T", Kind.SAMPLED))
-FIRST, SECOND = Question("web_a", 6, CANDIDATES), Question("web_a", 12, CANDIDATES[:2])
-OTHER = Question("web_b", 6, CANDIDATES)  # another document's
+OFFICIAL = ("there", "you", "T")
+FIRST, SECOND = Question("web_a", 6, OFFICIAL), Question("web_a", 12, OFFICIAL[:2])
+OTHER = Question("web_b", 6, OFFICIAL)  # another document's
 CLAUDE = ClosedModel("claude", "anthropic:claude", date(2026, 9, 1), 4.0, 0.2, 5.0, 20.0)
 GEMINI = ClosedModel("gemini", "google:gemini", date(2026, 8, 1), 1.0, 0.1, 1.0, 5.0)
 PLENTY = 1000.0  # a cap no test's run spends
@@ -32,36 +32,30 @@ def _an_empty_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
 
 
-def test_a_prompt_is_the_text_before_the_word_then_the_candidates() -> None:
-    assert engine.prompt(TEXT, FIRST) == [
-        "<document>\n# T\nhi\n</document>\n<candidates>\n"
-        "<candidate>you</candidate>\n<candidate>there</candidate>\n<candidate>T</candidate>\n</candidates>"
-    ]
+def test_a_prompt_is_the_task_the_passage_and_the_candidates() -> None:
+    listed = "\n".join(f"<continuation>{candidate}</continuation>" for candidate in FIRST.shown)
+    assert engine.prompt(FIRST, TEXT) == (
+        "The passage below is an excerpt from a longer text: it starts at a random point and stops partway "
+        "through. One of the ten continuations is the real one.\n\n"
+        "Rank the continuations from the most likely authentic continuation down. Write out each one exactly "
+        "as given.\n\n"
+        "Do NOT think, reason, or use any internal scratchpad.\n\n"
+        "<passage>\nT\nhi\n</passage>\n\n"
+        f"<continuations>\n{listed}\n</continuations>"
+    )
 
 
-def test_a_cached_prompt_is_the_same_text_split_where_earlier_questions_stopped() -> None:
-    parts = engine.prompt(TEXT, SECOND, [3, 6], cache_point=True)
-    assert [part for part in parts if isinstance(part, str)][:3] == ["<document>\n# T", "\nhi", " there"]
-    # marked after its last two pieces: where the question before stopped, and where this one does
-    assert [isinstance(part, CachePoint) for part in parts] == [False, False, True, False, True, False]
-    assert ["".join(part for part in parts if isinstance(part, str))] == engine.prompt(TEXT, SECOND)
+def test_the_controls_prompt_is_the_same_without_the_passage() -> None:
+    unseen = re.sub("<passage>.*</passage>\n\n", "", engine.prompt(FIRST, TEXT), flags=re.DOTALL)
+    unseen = unseen.replace("The passage below is", "A passage, which isn't shown, is")
+    assert engine.prompt(FIRST, None) == unseen
 
 
-def test_a_documents_first_question_has_one_piece_to_mark() -> None:
-    parts = engine.prompt(TEXT, FIRST, cache_point=True)
-    assert [isinstance(part, CachePoint) for part in parts] == [False, True, False]
-
-
-def test_a_prompt_is_marked_for_the_labs_that_cache_only_at_marks() -> None:
-    marked = [
-        "anthropic:claude-haiku-5-5",
-        "anthropic:claude-haiku-4-5-20251001",
-        "openai:gpt-6-luna",
-        "openai:gpt-5.6-terra",
-    ]
-    # OpenAI before GPT-5.6, and Gemini, cache a prompt's start on their own
-    unmarked = ["openai:gpt-5.5", "openai:o3", "google:gemini-3.8-flash"]
-    assert [api for api in (*marked, *unmarked) if engine.caches_at_marks(api)] == marked
+def test_a_passage_is_the_last_900_characters_from_the_first_word_that_starts_in_them() -> None:
+    assert engine.passage("a " * 1000, 1000) == ("a " * 450)
+    long = "x" * (PASSAGE - 5)
+    assert engine.passage(f"one two {long} hi there", len(f"one two {long} hi")) == f"{long} hi"
+    assert engine.passage(f"one two\n{long}  hi", len(f"one two\n{long}")) == f"two\n{long}"
 
 
 def replies(*rankings: list[str], sent_back: list[str] | None = None) -> FunctionModel:
@@ -85,18 +79,19 @@ def replies(*rankings: list[str], sent_back: list[str] | None = None) -> Functio
     return FunctionModel(reply)
 
 
-def ask(model: FunctionModel, words: list[str]) -> Answer:
-    return asyncio.run(engine.ask(engine.make_agent(model), ["x"], words))
+def ask(model: FunctionModel, shown: list[str]) -> Answer:
+    return asyncio.run(engine.ask(engine.make_agent(model), "x", shown))
 
 
 def test_an_answer_that_isnt_each_candidate_once_is_sent_back_with_what_is_wrong() -> None:
     sent_back: list[str] = []
-    answer = ask(replies(["you", "you", "They"], ["there", "you", "T"], sent_back=sent_back), WORDS)
+    rankings = (["you", "you", "They"], ["there", "you", "T"])
+    answer = ask(replies(*rankings, sent_back=sent_back), ["you", "there", "T"])
     assert (answer.ranking, answer.error, answer.requests) == (["there", "you", "T"], None, 2)
     (told,) = sent_back
     assert (
-        "Answer with each of the 3 candidates once, written exactly as given. "
-        'Missing: ["there", "T"]. Repeated: ["you"]. Not a candidate: ["They"].'
+        "Answer with each of the 3 continuations once, written exactly as given. "
+        'Missing: ["there", "T"]. Repeated: ["you"]. Not a continuation: ["They"].'
     ) in told
 
 
@@ -107,7 +102,7 @@ def test_an_answer_is_matched_to_the_candidates_as_they_are_normalized() -> None
 
 
 def test_a_model_that_never_gives_each_candidate_once_has_no_ranking() -> None:
-    answer = ask(replies(["There", "you", "T"]), WORDS)  # a change of case is another word
+    answer = ask(replies(["There", "you", "T"]), list(OFFICIAL))  # a change of case is another candidate
     assert answer.ranking is None
     assert answer.error is not None
     assert answer.error.startswith("UnexpectedModelBehavior")
@@ -115,7 +110,13 @@ def test_a_model_that_never_gives_each_candidate_once_has_no_ranking() -> None:
 
 
 def test_a_file_of_answers_that_were_paid_for_reads_and_saves_as_it_is() -> None:
-    usage = {"input_tokens": 1000, "cache_read_tokens": 900, "cache_write_tokens": 50, "output_tokens": 30}
+    usage = {
+        "input_tokens": 1000,
+        "cache_read_tokens": 900,
+        "cache_write_tokens": 50,
+        "output_tokens": 30,
+        "reasoning_tokens": 10,
+    }
     ranked = {"ranking": ["there", "you", "T"], "error": "", "requests": 1, "usage": usage}
     unranked = {"ranking": None, "error": "ModelRequestRejectedError: “T”", "requests": 3, "usage": usage}
     record = {
@@ -125,8 +126,8 @@ def test_a_file_of_answers_that_were_paid_for_reads_and_saves_as_it_is() -> None
         "api": "anthropic:claude",
         "asking": ASKING,
         "answers": {
-            "6": {"candidates": ["you", "there", "T"], **ranked},
-            "12": {"candidates": ["you", "there"], **unranked},
+            "6": {"candidates": FIRST.shown, **ranked},
+            "12": {"candidates": SECOND.shown, **unranked},
         },
     }
     paid_for = json.dumps(record, ensure_ascii=False) + "\n"
@@ -135,8 +136,8 @@ def test_a_file_of_answers_that_were_paid_for_reads_and_saves_as_it_is() -> None
     file.write_text(paid_for)
     answers = cache.cached(CLAUDE, DOCUMENTS, [SECOND, FIRST])
     assert answers == {
-        FIRST: Answer(["there", "you", "T"], None, 1, Usage(1000, 900, 50, 30)),
-        SECOND: Answer(None, "ModelRequestRejectedError: “T”", 3, Usage(1000, 900, 50, 30)),
+        FIRST: Answer(["there", "you", "T"], None, 1, Usage(1000, 900, 50, 30, 10)),
+        SECOND: Answer(None, "ModelRequestRejectedError: “T”", 3, Usage(1000, 900, 50, 30, 10)),
     }
     cache.save(CLAUDE, DOCUMENTS["web_a"], answers)
     assert file.read_text() == paid_for
@@ -144,20 +145,22 @@ def test_a_file_of_answers_that_were_paid_for_reads_and_saves_as_it_is() -> None
 
 @pytest.mark.parametrize("key", ["text_sha256", "api", "asking"])
 def test_answers_about_another_text_or_asked_another_way_arent_current(key: str) -> None:
-    cache.save(CLAUDE, DOCUMENTS["web_a"], {FIRST: Answer(WORDS, None, 1, Usage(1000, 0, 0, 30))})
+    cache.save(CLAUDE, DOCUMENTS["web_a"], {FIRST: Answer(list(OFFICIAL), None, 1, Usage(1000, 0, 0, 30, 0))})
     assert list(cache.cached(CLAUDE, DOCUMENTS, [FIRST])) == [FIRST]
+    assert cache.stale(CLAUDE, DOCUMENTS.values()) == []
     file = cache.path("web_a", "claude")
     file.write_text(json.dumps(json.loads(file.read_text()) | {key: "another"}))
     assert cache.cached(CLAUDE, DOCUMENTS, [FIRST]) == {}
+    assert cache.stale(CLAUDE, DOCUMENTS.values()) == [file]  # what sg answers stops at
 
 
 def test_a_run_asks_only_the_questions_that_are_new_or_changed(monkeypatch: pytest.MonkeyPatch) -> None:
-    labs_answer(monkeypatch, lambda _api, request: sorted(candidates(request)))
+    labs_answer(monkeypatch, lambda _api, prompt: sorted(candidates(prompt)))
     assert asyncio.run(Run([CLAUDE], DOCUMENTS, [FIRST, OTHER], PLENTY).ask()) == []
     answer = cache.cached(CLAUDE, DOCUMENTS, [FIRST])[FIRST]
     assert (answer.ranking, answer.error, answer.requests) == (["T", "there", "you"], None, 1)
     assert answer.usage.input_tokens > 0
-    changed = replace(FIRST, candidates=CANDIDATES[1:])  # with other candidates it is a new question
+    changed = replace(FIRST, official=("there", "you", "them"))  # with other candidates it is a new question
     questions = [changed, SECOND, OTHER]
     assert cache.missing(CLAUDE, DOCUMENTS, questions) == [changed, SECOND]
     assert asyncio.run(Run([CLAUDE], DOCUMENTS, questions, PLENTY).ask()) == []
@@ -165,24 +168,10 @@ def test_a_run_asks_only_the_questions_that_are_new_or_changed(monkeypatch: pyte
     assert cache.summary(CLAUDE, DOCUMENTS, questions) == "claude: 3 of 3 questions answered"
 
 
-def test_a_run_asks_in_the_texts_order_with_marks_only_where_a_lab_caches_at_them(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    marks: dict[str, list[int]] = {CLAUDE.api: [], GEMINI.api: []}
-
-    def rank(api: str, request: ModelRequest) -> list[str]:
-        marks[api].append(sum(isinstance(piece, CachePoint) for piece in content(request)))
-        return candidates(request)
-
-    labs_answer(monkeypatch, rank)
-    asyncio.run(Run([CLAUDE, GEMINI], DOCUMENTS, [SECOND, FIRST], PLENTY).ask())
-    assert marks == {CLAUDE.api: [1, 2], GEMINI.api: [0, 0]}
-
-
 def test_a_question_a_lab_rejects_has_no_ranking_and_is_asked_again_only_on_request(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def flag(_api: str, _request: ModelRequest) -> list[str]:
+    def flag(_api: str, _prompt: str) -> list[str]:
         raise ModelRequestRejectedError("claude", "the prompt was flagged")
 
     labs_answer(monkeypatch, flag)
@@ -196,7 +185,7 @@ def test_a_question_a_lab_rejects_has_no_ranking_and_is_asked_again_only_on_requ
     assert cache.summary(CLAUDE, DOCUMENTS, [FIRST, SECOND]) == (
         "claude: 2 of 2 questions answered; 2 without a ranking (2 ModelRequestRejectedError)"
     )
-    labs_answer(monkeypatch, lambda _api, _request: WORDS)  # three words, where the second question has two
+    labs_answer(monkeypatch, lambda _api, _prompt: list(OFFICIAL))  # three, where the second question has two
     again = replace(run, again=True)
     assert again.missing(CLAUDE) == [FIRST, SECOND]
     assert asyncio.run(again.ask()) == []
@@ -209,11 +198,11 @@ def test_a_failure_that_isnt_a_models_answer_stops_that_model_and_saves_nothing(
 ) -> None:
     requests = []
 
-    def rank(api: str, request: ModelRequest) -> list[str]:
+    def rank(api: str, prompt: str) -> list[str]:
         requests.append(api)
         if api == CLAUDE.api:
             raise ModelAuthenticationError("claude", "the key was refused")
-        return candidates(request)
+        return candidates(prompt)
 
     labs_answer(monkeypatch, rank)
     run = Run([CLAUDE, GEMINI], DOCUMENTS, [FIRST, OTHER], PLENTY, concurrency=1)
@@ -226,7 +215,7 @@ def test_a_failure_that_isnt_a_models_answer_stops_that_model_and_saves_nothing(
 
 
 def test_a_run_asks_nothing_more_once_its_cap_is_spent(monkeypatch: pytest.MonkeyPatch) -> None:
-    labs_answer(monkeypatch, lambda _api, request: candidates(request))
+    labs_answer(monkeypatch, lambda _api, prompt: candidates(prompt))
     run = Run([CLAUDE], DOCUMENTS, [FIRST, SECOND, OTHER], cap=1e-9, concurrency=1)  # one answer spends it
     assert asyncio.run(run.ask()) == ["the cap of $1e-09 is spent, with 2 questions left to ask"]
     (answer,) = cache.cached(CLAUDE, DOCUMENTS, run.questions).values()
@@ -238,16 +227,16 @@ def test_a_run_asks_nothing_more_once_its_cap_is_spent(monkeypatch: pytest.Monke
     assert last.spent > last.cap
 
 
-def test_a_plan_guesses_a_runs_cost_from_the_text_it_shows() -> None:
-    run = Run([CLAUDE], DOCUMENTS, [Question("web_a", 3_000_000, CANDIDATES)], PLENTY)
-    # a million tokens read, at $4, and a thousand written, at $20 a million
-    assert run.plan() == "claude: 1 questions to ask, roughly $4.02"
-    assert run.control().plan() == "claude.no-document: 1 questions to ask, roughly $0.02"
+def test_a_plan_guesses_a_runs_cost_from_the_prompts() -> None:
+    run = Run([CLAUDE], DOCUMENTS, [replace(FIRST, official=("x" * 3_000_000, "you"))], PLENTY)
+    usd = 4 + 20 * ROUGH_OUTPUT / 1e6  # about a million tokens read, at $4 a million, and an answer at $20
+    assert run.plan() == f"claude: 1 questions to ask, roughly ${usd:.2f}"
+    assert run.control().plan() == f"claude.no-passage: 1 questions to ask, roughly ${usd:.2f}"
 
 
 def test_the_control_asks_every_fifth_question_of_each_document_in_the_texts_order() -> None:
-    first = [Question("web_a", cut, CANDIDATES) for cut in (60, 10, 30, 20, 50, 40)]
-    second = [Question("web_b", cut, CANDIDATES) for cut in (5, 6)]
+    first = [Question("web_a", cut, OFFICIAL) for cut in (60, 10, 30, 20, 50, 40)]
+    second = [Question("web_b", cut, OFFICIAL) for cut in (5, 6)]
     assert [(question.doc_id, question.cut) for question in control_questions([*first, *second])] == [
         ("web_a", 10),
         ("web_a", 60),
@@ -255,20 +244,18 @@ def test_the_control_asks_every_fifth_question_of_each_document_in_the_texts_ord
     ]
 
 
-def test_the_control_is_asked_without_the_text_and_its_answers_are_kept_apart(
+def test_the_control_is_asked_without_the_passage_and_its_answers_are_kept_apart(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    read: list[tuple[str | None, object]] = []
+    read: list[str] = []
 
-    def rank(_api: str, request: ModelRequest) -> list[str]:
-        read.append((request.instructions, content(request)))
-        return candidates(request)
+    def rank(_api: str, prompt: str) -> list[str]:
+        read.append(prompt)
+        return candidates(prompt)
 
     labs_answer(monkeypatch, rank)
     assert asyncio.run(Run([CLAUDE], DOCUMENTS, [FIRST, SECOND], PLENTY).control().ask()) == []
-    listed = "<candidate>you</candidate>\n<candidate>there</candidate>\n<candidate>T</candidate>"
-    # the first question alone: its candidates, and that the text isn't shown
-    assert read == [(engine.NO_DOCUMENT, [f"<candidates>\n{listed}\n</candidates>"])]
-    assert Path("outputs/answers/web_a/claude.no-document.json").exists()
+    assert read == [engine.prompt(FIRST, None)]  # the first question alone
+    assert Path("outputs/answers/web_a/claude.no-passage.json").exists()
     assert list(cache.cached(control(CLAUDE), DOCUMENTS, [FIRST])) == [FIRST]
     assert cache.cached(CLAUDE, DOCUMENTS, [FIRST]) == {}  # the model itself has answered nothing

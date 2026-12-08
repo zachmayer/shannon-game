@@ -1,15 +1,16 @@
-"""outputs/samples/: one JSON file per (document, model) pair, holding the continuations the model sampled
-at each cut it was asked about. A file's samples are current until the document's text, the model's spec
-or SAMPLING changes; a cut it doesn't cover is added to it."""
+"""outputs/samples/: one JSON file per (document, model) pair, holding what the model sampled at each cut it
+was asked about. A file's samples are current until the document's text, the model's spec or SAMPLING changes;
+a cut it doesn't cover is added to it."""
 
 import json
 from collections.abc import Iterable, Iterator
+from dataclasses import asdict
 from pathlib import Path
 
 from everything_is_tokens import atomic
 from everything_is_tokens.inputs import Document, Model
 
-from shannon_game.samples import NEW_TOKENS, SAMPLES_PER_CUT, SAMPLING, Sampler
+from shannon_game.samples import NEW_TOKENS, SAMPLES_PER_CUT, SAMPLING, Sample, Sampler
 
 SAMPLES = Path("outputs/samples")
 
@@ -18,9 +19,9 @@ def path(doc_id: str, model_name: str) -> Path:
     return SAMPLES / doc_id / f"{model_name}.json"
 
 
-def cached(document: Document, model: Model) -> dict[int, list[str]]:
-    """The continuations the model has sampled at each cut of the document so far: none, unless the file
-    was made from this exact text and this exact model spec, under the current SAMPLING."""
+def cached(document: Document, model: Model) -> dict[int, list[Sample]]:
+    """What the model has sampled at each cut of the document so far: nothing, unless the file was made from
+    this exact text and this exact model spec, under the current SAMPLING."""
     file = path(document.doc_id, model.name)
     if not file.exists():
         return {}
@@ -28,7 +29,7 @@ def cached(document: Document, model: Model) -> dict[int, list[str]]:
     current = (document.sha256, model.spec, SAMPLING)
     if (record["text_sha256"], record["model_config"], record["sampling"]) != current:
         return {}
-    return {int(cut): samples for cut, samples in record["samples"].items()}
+    return {int(cut): [Sample(**sample) for sample in saved] for cut, saved in record["samples"].items()}
 
 
 def missing(model: Model, cuts: dict[Document, list[int]]) -> dict[Document, list[int]]:
@@ -68,14 +69,14 @@ def run(model: Model, todo: dict[Document, list[int]], sampler: Sampler) -> Iter
     per document."""
     by_document = sampler(model.spec, [(document.text, cuts) for document, cuts in todo.items()])
     for (document, cuts), samples in zip(todo.items(), by_document, strict=True):
-        if any(len(texts) != SAMPLES_PER_CUT for texts in samples):
+        if any(len(drawn) != SAMPLES_PER_CUT for drawn in samples):
             msg = f"{model.name} didn't write {SAMPLES_PER_CUT} samples at every cut of {document.doc_id}"
             raise ValueError(msg)
         save(model, document, dict(zip(cuts, samples, strict=True)))
         yield f"{model.name}  {document.doc_id}  cuts={len(cuts)} samples={SAMPLES_PER_CUT}"
 
 
-def save(model: Model, document: Document, samples: dict[int, list[str]]) -> None:
+def save(model: Model, document: Document, samples: dict[int, list[Sample]]) -> None:
     """Add the model's samples to the pair's file."""
     samples = cached(document, model) | samples
     record = {
@@ -84,6 +85,6 @@ def save(model: Model, document: Document, samples: dict[int, list[str]]) -> Non
         "model": model.name,
         "model_config": model.spec,
         "sampling": SAMPLING,
-        "samples": {str(cut): samples[cut] for cut in sorted(samples)},
+        "samples": {str(cut): [asdict(sample) for sample in samples[cut]] for cut in sorted(samples)},
     }
     atomic.write(path(document.doc_id, model.name), f"{json.dumps(record, ensure_ascii=False)}\n".encode())

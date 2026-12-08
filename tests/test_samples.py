@@ -1,9 +1,9 @@
-"""Sampled continuations: the settings, a cut's seed and the cache in outputs/samples/. The sampler here is
-a stand-in that writes the seed vLLM would be given, so a test reads which draw it got."""
+"""Samples: the settings, a cut's seed and the cache in outputs/samples/. The sampler here is a stand-in that
+writes the seed vLLM would be given, so a test reads which draw it got."""
 
 import json
 from collections.abc import Iterator
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
@@ -12,26 +12,30 @@ from stand_ins import OPEN_MODEL, post
 from tokenizers import Tokenizer, decoders, models
 
 from shannon_game import samples
-from shannon_game.samples import SAMPLES_PER_CUT, SAMPLING, SEED_BYTES, Cuts, cache, continuation, cut_seed
+from shannon_game.samples import SAMPLES_PER_CUT, SAMPLING, SEED_BYTES, Cuts, Sample, cache, cut_seed
 
-DOCUMENT = post("web_a", "# T\nhi there")  # its words' whitespace starts at 1, 3, 6
+DOCUMENT = post("web_a", "# T\nhi there")
 FILE = Path("outputs/samples/web_a/tiny.json")
 
 
-def seeds(_spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[str]]]:
-    """A sampler that writes each sample's seed: the cut's for its first, then counting up, as vLLM does."""
+def seeded(text: str, cut: int) -> list[Sample]:
+    """A cut's samples, each writing its seed: the cut's for its first, then counting up, as vLLM does."""
+    return [Sample(f" {cut_seed(text, cut) + n}", " and", -1.5) for n in range(SAMPLES_PER_CUT)]
+
+
+def seeds(_spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[Sample]]]:
     for text, cuts in documents:
-        yield [[f" {cut_seed(text, cut) + n}" for n in range(SAMPLES_PER_CUT)] for cut in cuts]
+        yield [seeded(text, cut) for cut in cuts]
 
 
-def one_short(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[str]]]:
+def one_short(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[Sample]]]:
     """seeds, without each cut's last sample."""
-    for texts in seeds(spec, documents):
-        yield [drawn[:-1] for drawn in texts]
+    for written in seeds(spec, documents):
+        yield [drawn[:-1] for drawn in written]
 
 
-def test_the_settings_are_the_ones_novembers_samples_were_paid_for_under() -> None:
-    sampler = "sampler 1, 4000 tokens before, 24 new, 32 samples, temperature 1.0, seed 0"
+def test_the_settings_that_samples_are_paid_for_under() -> None:
+    sampler = "sampler 2, 4000 tokens before, 7 new, 48 samples, temperature 1.0, seed 0"
     assert f"{SCORING}; {sampler}" == SAMPLING
 
 
@@ -47,19 +51,32 @@ def test_a_cuts_seed_comes_from_the_seed_and_the_text_before_the_cut(monkeypatch
     assert 0 <= seed < 2 ** (8 * SEED_BYTES)  # room in an int64 for every sample after the first
 
 
+def test_a_sample_is_a_phrase_of_six_tokens_their_probability_and_what_the_seventh_wrote() -> None:
+    words = ["hi", " one", " two", " three", " four", " five", " six", "ty", " more"]
+    tokens = list(range(len(words)))
+
+    def decode(ids: list[int]) -> str:
+        return "".join(words[token] for token in ids)
+
+    drawn = samples.sample(decode, [0], tokens[1:8], [-1.0, -2.0, -3.0, -4.0, -5.0, -6.0, -7.0])
+    assert drawn == Sample(" one two three four five six", "ty", -21.0)
+    ended = samples.sample(decode, [0], tokens[1:3], [-1.0, -2.0])  # the model ended the text
+    assert ended == Sample(" one two", "", -3.0)
+
+
 def test_a_continuation_keeps_the_space_its_first_token_loses_decoded_alone() -> None:
     tokenizer = Tokenizer(models.WordLevel({"▁hi": 0, "▁there": 1, ",": 2}, unk_token=","))
     tokenizer.decoder = decoders.Metaspace()
     assert tokenizer.decode([1]) == "there"
-    assert continuation(tokenizer.decode, [0], [1, 2]) == " there,"
-    assert continuation(tokenizer.decode, [0], []) == ""  # the model ended the text at once
+    assert samples.continuation(tokenizer.decode, [0], [1, 2]) == " there,"
+    assert samples.continuation(tokenizer.decode, [0], []) == ""  # the model ended the text at once
 
 
 def test_tokens_that_change_the_text_before_them_are_refused() -> None:
     tokenizer = Tokenizer(models.WordLevel({"Ã": 0, "©": 1}, unk_token="Ã"))  # the two bytes of é
     tokenizer.decoder = decoders.ByteLevel()
     with pytest.raises(ValueError, match="decodes differently once it's continued"):
-        continuation(tokenizer.decode, [0], [1])
+        samples.continuation(tokenizer.decode, [0], [1])
 
 
 def test_samples_are_saved_per_pair_and_only_missing_cuts_are_sampled(
@@ -68,18 +85,18 @@ def test_samples_are_saved_per_pair_and_only_missing_cuts_are_sampled(
     monkeypatch.chdir(tmp_path)
     assert cache.missing(OPEN_MODEL, {DOCUMENT: [3, 6]}) == {DOCUMENT: [3, 6]}
     lines = list(cache.run(OPEN_MODEL, {DOCUMENT: [3]}, seeds))
-    assert lines == ["tiny  web_a  cuts=1 samples=32"]
+    assert lines == ["tiny  web_a  cuts=1 samples=48"]
     assert cache.path("web_a", "tiny") == FILE
     record = json.loads(FILE.read_text())
-    seed = cut_seed(DOCUMENT.text, 3)
-    assert record["samples"] == {"3": [f" {seed + n}" for n in range(32)]}  # every sample of the cut
+    first = seeded(DOCUMENT.text, 3)
+    assert record["samples"] == {"3": [asdict(sample) for sample in first]}  # every sample of the cut
     assert (record["text_sha256"], record["sampling"]) == (DOCUMENT.sha256, SAMPLING)
     assert cache.missing(OPEN_MODEL, {DOCUMENT: [3, 6]}) == {DOCUMENT: [6]}
     list(cache.run(OPEN_MODEL, {DOCUMENT: [6]}, seeds))
     assert cache.missing(OPEN_MODEL, {DOCUMENT: [3, 6]}) == {}
     both = cache.cached(DOCUMENT, OPEN_MODEL)
     assert sorted(both) == [3, 6]
-    assert both[3] == record["samples"]["3"]  # adding a cut leaves the first one's samples as they were
+    assert both[3] == first  # adding a cut leaves the first one's samples as they were
 
 
 def test_a_rerun_draws_the_same_samples_whichever_cuts_are_asked_together(
@@ -127,7 +144,7 @@ def test_a_cut_that_comes_back_a_sample_short_is_refused_and_not_saved(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(ValueError, match="tiny didn't write 32 samples at every cut of web_a"):
+    with pytest.raises(ValueError, match="tiny didn't write 48 samples at every cut of web_a"):
         list(cache.run(OPEN_MODEL, {DOCUMENT: [3]}, one_short))
     assert not FILE.exists()
 
@@ -142,5 +159,5 @@ def test_the_plan_says_the_model_its_gpu_and_what_is_left_to_sample(
         "tiny on L4",
         "  documents: 1",
         "  cuts: 2 of 3 (1 already sampled)",
-        "  samples at each cut: 32, of 24 tokens: 64 continuations",
+        "  samples at each cut: 48, of 7 tokens: 96 continuations",
     ]

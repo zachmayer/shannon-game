@@ -1,4 +1,4 @@
-"""Sampled continuations with vLLM on one GPU: the model is loaded once, as everything-is-tokens'
+"""Sampled continuations with vLLM on one GPU: a model is loaded once, the way everything-is-tokens'
 scoring engine loads it, and continues each document from each cut. The same code runs on Modal
 (modal/app.py)."""
 
@@ -17,12 +17,15 @@ from shannon_game.samples import (
     SAMPLES_PER_CUT,
     TEMPERATURE,
     Cuts,
-    continuation,
+    Sample,
     cut_seed,
+    sample,
 )
 
+DECODED = 16  # tokens before a cut that a sample is decoded with
 
-def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[str]]]:
+
+def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[Sample]]]:
     """What the model writes after the text before each cut, SAMPLES_PER_CUT times over, for each document
     in turn. The weights must already be downloaded.
 
@@ -34,11 +37,13 @@ def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[li
         raise ValueError(msg)
     tokenizer, llm = scoring.load(spec, prefix_caching=True)
     start = scoring.token_id(tokenizer, spec["start_token"])
-    decode = functools.partial(tokenizer.decode, skip_special_tokens=True, clean_up_tokenization_spaces=False)
+    # A special token is written out, so that a phrase that holds one, or ends the text, shows it.
+    decode = functools.partial(
+        tokenizer.decode, skip_special_tokens=False, clean_up_tokenization_spaces=False
+    )
     try:
         for text, cuts in documents:
-            data = text.encode("utf-8")
-            before = [scoring.encode(tokenizer, data[:cut].decode("utf-8"))[-CONTEXT:] for cut in cuts]
+            before = [scoring.encode(tokenizer, text[:cut])[-CONTEXT:] for cut in cuts]
             prompts = [TokensPrompt(prompt_token_ids=[start, *ids]) for ids in before]
             draws = [
                 SamplingParams(
@@ -48,14 +53,20 @@ def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[li
                     top_k=0,  # vLLM's "no cut"
                     seed=cut_seed(text, cut),
                     max_tokens=NEW_TOKENS,
+                    logprobs=1,
                 )
                 for cut in cuts
             ]
             outputs = llm.generate(prompts, draws, use_tqdm=False)
-            yield [
-                [continuation(decode, ids, list(sample.token_ids)) for sample in output.outputs]
-                for ids, output in zip(before, outputs, strict=True)
-            ]
+            samples = []
+            for ids, output in zip(before, outputs, strict=True):
+                written = []
+                for drawn in output.outputs:
+                    new = list(drawn.token_ids)
+                    logprobs = [step[token].logprob for token, step in zip(new, drawn.logprobs, strict=True)]
+                    written.append(sample(decode, ids[-DECODED:], new, logprobs))
+                samples.append(written)
+            yield samples
     finally:  # let the next model on this GPU have its memory
         del llm
         gc.collect()

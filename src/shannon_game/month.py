@@ -1,27 +1,38 @@
-"""The open models of everything-is-tokens (the submodule), and the documents it scored them on. The panel
-is the ones whose loss says how hard a word is."""
+"""What a month starts from, all of it in everything-is-tokens (the submodule): the documents, and the open
+model that predicts them best."""
 
 import csv
 import functools
+import re
+from dataclasses import replace
 from pathlib import Path
 
 from everything_is_tokens import inputs
 from huggingface_hub import hf_hub_download
-from huggingface_hub.errors import RemoteEntryNotFoundError
 from tokenizers import Tokenizer
 
 EIT = Path("everything-is-tokens")
 DOCUMENTS = EIT / "inputs/documents"
 OPEN_MODELS = EIT / "inputs/models.toml"
 OPEN_SCORES = EIT / "outputs/results/models.csv"
-# The submodule's own cache of each model's loss on each token, which its `make all` fills. It isn't in git,
-# so a machine that already has the scores elsewhere passes that folder instead.
-SCORES = EIT / "outputs/scores"
+# A Markdown link, [text](address). The address may hold one pair of parentheses of its own. The text may hold
+# one pair of square brackets, and never a blank line. An autolink, <address>, is all address.
+ADDRESS = r"(?:[^()\s\\]|\\.|\([^()\s]*\))+"
+LINK = re.compile(rf"\[((?:[^\[\]\\\n]|\n(?!\n)|\\.|\[[^\[\]\n]*\])*)\]\({ADDRESS}\)")
+AUTOLINK = re.compile(r"<https?://[^<>\s]+>")
 
 
 def documents() -> dict[str, inputs.Document]:
-    """The month's documents, by doc_id."""
-    return {document.doc_id: document for document in inputs.read_documents(DOCUMENTS)}
+    """The month's documents as the game plays them, without their links, by doc_id."""
+    return {
+        document.doc_id: replace(document, text=without_links(document.text))
+        for document in inputs.read_documents(DOCUMENTS)
+    }
+
+
+def without_links(text: str) -> str:
+    """The text with each link's own text kept, and its address and brackets gone."""
+    return AUTOLINK.sub("", LINK.sub(r"\1", text))
 
 
 def open_models() -> list[inputs.Model]:
@@ -33,20 +44,6 @@ def best_open_model() -> inputs.Model:
     with OPEN_SCORES.open(newline="") as handle:
         scores = {row["model"]: float(row["score"]) for row in csv.DictReader(handle)}
     return max(open_models(), key=lambda model: scores[model.name])
-
-
-def panel() -> list[inputs.Model]:
-    """The open models whose tokens can be placed in the text on this machine: those whose repo has a
-    tokenizer.json, which loads without running the repo's own code. The rest need the model's Python."""
-    return [model for model in open_models() if has_tokenizer_json(model)]
-
-
-def has_tokenizer_json(model: inputs.Model) -> bool:
-    try:
-        tokenizer(model.hf, model.revision)
-    except RemoteEntryNotFoundError:  # Hugging Face answered: this revision has no such file
-        return False
-    return True
 
 
 @functools.cache

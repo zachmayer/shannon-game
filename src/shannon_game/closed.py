@@ -22,6 +22,7 @@ class Usage:
     cache_read_tokens: int
     cache_write_tokens: int
     output_tokens: int  # every token written: reasoning included
+    reasoning_tokens: int
 
 
 @dataclass(frozen=True)

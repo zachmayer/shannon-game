@@ -12,7 +12,7 @@ from shannon_game.answers import cache, control, control_questions, engine
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.questions import Question, by_document
 
-ROUGH_OUTPUT = 1000  # tokens an answer is taken to write, reasoning included, when a run's cost is guessed
+ROUGH_OUTPUT = 200  # tokens an answer is taken to write, reasoning included, when a run's cost is guessed
 
 
 @dataclass
@@ -23,11 +23,11 @@ class Run:
     cap: float  # dollars at list prices: no question is asked once the run has spent this
     concurrency: int = 4  # documents asked about at once, per model
     again: bool = False  # also ask the questions a model gave no ranking for
-    shown: bool = True  # whether the models read the text: False for the no-document control
+    shown: bool = True  # whether the models read the passage: False for the no-passage control
     spent: float = 0.0
 
     def control(self) -> "Run":
-        """The no-document control of this run."""
+        """The no-passage control of this run."""
         models = [control(model) for model in self.models]
         return replace(self, models=models, questions=control_questions(self.questions), shown=False)
 
@@ -35,23 +35,25 @@ class Run:
         """The questions left to ask the model."""
         return cache.missing(model, self.documents, self.questions, again=self.again)
 
+    def prompt(self, question: Question) -> str:
+        return engine.prompt(question, self.documents[question.doc_id].text if self.shown else None)
+
     def plan(self) -> str:
         """What the run will ask, to read before it starts: the questions left for each model, and roughly
-        their cost at list prices with nothing cached, taking a token to be three bytes of text."""
+        their cost at list prices, taking a token to be three characters of text."""
         lines = []
         for model in self.models:
             questions = self.missing(model)
-            read = sum(question.cut for question in questions) // 3 if self.shown else 0
-            usd = model.usd(Usage(read, 0, 0, ROUGH_OUTPUT * len(questions)))
+            read = sum(len(self.prompt(question)) for question in questions) // 3
+            usd = model.usd(Usage(read, 0, 0, ROUGH_OUTPUT * len(questions), 0))
             lines.append(f"{model.name}: {len(questions):,} questions to ask, roughly ${usd:,.2f}")
         return "\n".join(lines)
 
     async def ask(self) -> list[str]:
         """Ask every model at once. Returns why questions are left, if any are: each model's failure, and
         the cap if it is spent."""
-        instructions = engine.INSTRUCTIONS if self.shown else engine.NO_DOCUMENT
         # All made before any is asked: a lab's key that isn't set stops the run before it spends.
-        agents = [engine.make_agent(model.api, instructions) for model in self.models]
+        agents = [engine.make_agent(model.api) for model in self.models]
         failures = await asyncio.gather(*map(self.ask_model, self.models, agents))
         reasons = [
             f"{model.name}: {type(failure).__name__}: {failure}"
@@ -86,19 +88,11 @@ class Run:
     async def ask_document(
         self, model: ClosedModel, agent: Agent[list[str], engine.Ranking], questions: list[Question]
     ) -> None:
-        """Ask the model one document's questions in the text's order, saving each answer as it arrives:
-        each prompt extends the one before, which is what a prompt cache needs."""
-        document = self.documents[questions[0].doc_id]
+        """Ask the model one document's questions in the text's order, saving each answer as it arrives."""
         answers = cache.cached(model, self.documents, questions)
         for question in cache.missing(model, self.documents, questions, again=self.again):
             if self.spent >= self.cap:
                 return
-            if self.shown:
-                earlier = [other.cut for other in questions if other.cut < question.cut]
-                marks = engine.caches_at_marks(model.api)
-                prompt = engine.prompt(document.text, question, earlier, cache_point=marks)
-            else:
-                prompt = [engine.candidates_block(question)]
-            answers[question] = await engine.ask(agent, prompt, question.words)
+            answers[question] = await engine.ask(agent, self.prompt(question), question.shown)
             self.spent += model.usd(answers[question].usage)
-            cache.save(model, document, answers)
+            cache.save(model, self.documents[question.doc_id], answers)

@@ -1,7 +1,6 @@
-"""The GPU work on Modal: the best open model's sampled continuations at every picked word, with the
-engine and cache a GPU of your own would use. Samples land in outputs/samples/ on your machine. It runs
-everything-is-tokens' image, weights and GPU settings, so a sample is drawn by the stack that made the
-scores."""
+"""The GPU work on Modal: the best open model's samples at every document's places, with the engine and cache
+a GPU of your own would use. Samples land in outputs/samples/ on your machine. It runs everything-is-tokens'
+image, weights and GPU settings, so a sample is drawn by the stack that made the scores."""
 
 from collections.abc import Iterator
 
@@ -10,8 +9,8 @@ from everything_is_tokens import on_modal
 from everything_is_tokens.on_modal import GPU_ENV, HF_HOME, downloader, weights
 from everything_is_tokens.score import ModelSpec
 
-from shannon_game import panel, picks
-from shannon_game.samples import Cuts, cache
+from shannon_game import month, phrases
+from shannon_game.samples import Cuts, Sample, cache
 
 image = on_modal.image.add_local_python_source("shannon_game")
 app = modal.App("shannon-game", image=image).include(on_modal.app)
@@ -21,7 +20,7 @@ with image.imports():
 
 
 @app.function(timeout=4 * 3600, volumes={HF_HOME: weights.read_only()}, env=GPU_ENV, block_network=True)
-def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[str]]]:
+def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[Sample]]]:
     """engine.sampled_continuations on a GPU (the model's own, set per call)."""
     weights.reload()  # a container kept from an earlier model mounted the Volume before this one's download
     yield from engine.sampled_continuations(spec, documents)
@@ -29,12 +28,15 @@ def sampled_continuations(spec: ModelSpec, documents: list[Cuts]) -> Iterator[li
 
 @app.local_entrypoint()
 def sample() -> None:
-    """The month's best open model's continuations at every picked word not yet in outputs/samples/. It
-    says what it will sample, then the model downloads and samples on its own GPU, and each document is
+    """The month's best open model's samples at every document's places, those not yet in outputs/samples/.
+    It says what it will sample, then the model downloads and samples on its own GPU, and each document is
     saved as it arrives. It stops rather than replace samples made with other settings."""
-    model = panel.best_open_model()
-    documents = panel.documents()
-    cuts = {documents[doc_id]: [word.cut for word in words] for doc_id, words in picks.read().items()}
+    model = month.best_open_model()
+    tokenizer = month.tokenizer(model.hf, model.revision)
+    cuts = {}
+    for document in month.documents().values():
+        places = phrases.pick(document.doc_id, phrases.find(document.text, tokenizer))
+        cuts[document] = [place.start for place in places]
     if stale := cache.stale(model, cuts):
         msg = (
             f"{len(stale)} of the documents have samples by {model.name} made with other settings, or from "

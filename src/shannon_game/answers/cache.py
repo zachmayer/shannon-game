@@ -4,8 +4,10 @@ model's API name or ASKING changes."""
 
 import json
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 from everything_is_tokens import atomic
 from everything_is_tokens.inputs import Document
@@ -21,22 +23,38 @@ def path(doc_id: str, model_name: str) -> Path:
     return ANSWERS / doc_id / f"{model_name}.json"
 
 
+def read(model: ClosedModel, document: Document) -> dict[str, Any]:
+    """The pair's saved answers, by their question's cut: none if they are about another text, or were asked
+    of another model or another way."""
+    file = path(document.doc_id, model.name)
+    if not file.exists():
+        return {}
+    record = json.loads(file.read_text())
+    if (record["text_sha256"], record["api"], record["asking"]) != (document.sha256, model.api, ASKING):
+        return {}
+    return record["answers"]
+
+
+def stale(model: ClosedModel, documents: Iterable[Document]) -> list[Path]:
+    """The model's files that hold answers about another text, or asked another way: saving a new answer
+    replaces what such a file holds."""
+    return [
+        file
+        for document in documents
+        if (file := path(document.doc_id, model.name)).exists() and not read(model, document)
+    ]
+
+
 def cached(
     model: ClosedModel, documents: dict[str, Document], questions: list[Question]
 ) -> dict[Question, Answer]:
     """The model's current answers to the questions: each document's in the text's order."""
     answers = {}
     for doc_id, listed in by_document(questions).items():
-        file = path(doc_id, model.name)
-        if not file.exists():
-            continue
-        record = json.loads(file.read_text())
-        current = (documents[doc_id].sha256, model.api, ASKING)
-        if (record["text_sha256"], record["api"], record["asking"]) != current:
-            continue
+        record = read(model, documents[doc_id])
         for question in listed:
-            saved = record["answers"].get(str(question.cut))
-            if saved is not None and saved["candidates"] == question.words:
+            saved = record.get(str(question.cut))
+            if saved is not None and saved["candidates"] == question.shown:
                 answers[question] = Answer(
                     saved["ranking"],
                     saved["error"] or None,  # a file's error is "" where there is a ranking
@@ -68,7 +86,7 @@ def save(model: ClosedModel, document: Document, answers: dict[Question, Answer]
         "asking": ASKING,
         "answers": {
             str(question.cut): {
-                "candidates": question.words,
+                "candidates": question.shown,
                 **asdict(answers[question]),
                 "error": answers[question].error or "",
             }

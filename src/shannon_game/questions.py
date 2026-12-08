@@ -1,60 +1,52 @@
-"""Questions: one per picked word. Its candidates are the real word and up to nine others: the first
-distinct words the month's best open model wrote there, in continuations sampled from the text before
-the word. They are shown in a fixed shuffled order. outputs/results/candidates.csv lists them, in git:
-the closed models' test needs nothing else but the documents."""
+"""Questions: ten candidates for the phrase at each of a document's places: the real phrase, eight that the
+month's best open model wrote there, and one from elsewhere in the document.
+outputs/results/candidates.csv lists them, in git: the closed models' test needs nothing else but the
+documents."""
 
 import csv
 import random
 import unicodedata
-from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import StrEnum
 from pathlib import Path
 
 from everything_is_tokens.inputs import Document, Model
+from tokenizers import Tokenizer
 
-from shannon_game import picks, words
-from shannon_game.samples import cache
-from shannon_game.words import Word
+from shannon_game import month, phrases
+from shannon_game.phrases import PASSAGE, Phrase
+from shannon_game.samples import Sample, cache
 
 CANDIDATES = Path("outputs/results/candidates.csv")
-OTHERS = 9  # sampled candidates shown beside the real word, at most
-FEWEST = 3  # a word with fewer distinct sampled candidates has no question
-REACH = 1000  # bytes after a word's first that its end is looked for in
-LINK = ("[", "](", "://")  # Markdown link syntax: a candidate that holds any is left out
+COUNT = 5  # questions a document: any number the PLACES sampled can fill
+WRITTEN = 8  # candidates the open model wrote
+# What a phrase the open model wrote may not hold: part of a character, a link, or what could pass for a tag.
+MARKS = ("\ufffd", "](", "://", "<", ">")
 # Typographic apostrophes and quotation marks, made straight: some models retype them that way.
 STRAIGHT = str.maketrans(
     {"\u2018": "'", "\u2019": "'", "\u02bc": "'", "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u201f": '"'}
 )
-NO_REAL_WORD = "the real word holds link syntax, or the text ends"
-TOO_FEW = f"fewer than {FEWEST} sampled candidates"
-
-
-class Kind(StrEnum):
-    REAL = "real"
-    SAMPLED = "sampled"
-
-
-@dataclass(frozen=True)
-class Candidate:
-    word: str  # normalized: how it is shown, and how an answer is matched to it
-    kind: Kind
 
 
 @dataclass(frozen=True)
 class Question:
     doc_id: str
-    cut: int  # the byte offset where the text a model reads ends: its word's cut
-    candidates: tuple[Candidate, ...]  # in the order shown
+    cut: int  # the character offset where the text before the phrase ends
+    # The candidates in the official order: the real phrase, the open model's, likeliest first, and the one
+    # from elsewhere. Each is normalized: that is how it is shown, and how an answer is matched to it.
+    official: tuple[str, ...]
 
     @property
-    def words(self) -> list[str]:
-        return [candidate.word for candidate in self.candidates]
+    def shown(self) -> list[str]:
+        """The candidates in the order every closed model is shown them: shuffled, and the same each time."""
+        shuffled = sorted(self.official)
+        seed = f"{self.doc_id} {self.cut} shown"
+        random.Random(seed).shuffle(shuffled)  # noqa: S311 -- a reproducible shuffle, not a secret
+        return shuffled
 
 
-def normalized(word: str) -> str:
-    """The word in the one form candidates are shown and compared in, so spellings that differ only in
+def normalized(phrase: str) -> str:
+    """The phrase in the one form candidates are shown and compared in, so spellings that differ only in
     typography are one candidate, and a model that retypes a candidate still names it:
 
     - Invisible formatting characters, such as soft hyphens, are dropped.
@@ -63,111 +55,85 @@ def normalized(word: str) -> str:
     - Typographic apostrophes and quotation marks are straight ones.
     - Whitespace is single spaces, with none at either end.
 
-    Case is kept: `The` and `the` are different text. Normalizing a normalized word changes nothing: the
+    Case is kept: `The` and `the` are different text. Normalizing a normalized phrase changes nothing: the
     formatting characters go first, so none is left to keep a letter and its accent apart."""
-    word = "".join(character for character in word if unicodedata.category(character) != "Cf")
-    word = unicodedata.normalize("NFKC", word).translate(STRAIGHT)
-    return " ".join(word.split())
-
-
-def first_word(text: str) -> str | None:
-    """The text's first word as a candidate shows it: everything up to the next whitespace, so the
-    punctuation written against a word comes with it (`setup,`), normalized. None if the text stops
-    before whitespace ends the word, which may then be unfinished, or if the word holds link syntax."""
-    finished = text.split()
-    if not text[-1:].isspace():
-        finished = finished[:-1]
-    if not finished:
-        return None
-    word = normalized(finished[0])
-    return None if any(mark in word for mark in LINK) else word
+    phrase = "".join(character for character in phrase if unicodedata.category(character) != "Cf")
+    phrase = unicodedata.normalize("NFKC", phrase).translate(STRAIGHT)
+    return " ".join(phrase.split())
 
 
 def same(candidate: str) -> str:
-    """What two candidates share when they differ only in case or punctuation: `setup,` and `Setup.` are
-    one candidate, and the first met is kept."""
+    """What two candidates share when they differ only in case or punctuation: `the setup,` and `The setup.`
+    are one candidate, and the first met is kept."""
     kept = "".join(
         character for character in candidate.casefold() if character.isalnum() or character.isspace()
     )
     return " ".join(kept.split())
 
 
-def begins_a_word(written: str, *, spaced: bool) -> bool:
-    """Whether a continuation begins a word where the real word begins, and writes past it. spaced says
-    whether whitespace comes before the real word. The continuation must start the same way: one with no
-    space before it, where the real word has one, is the end of the word before, and one that starts
-    with punctuation is writing a later word."""
-    written = written.rstrip("\ufffd")  # the last token stopped inside a character
-    written_words = words.split(written)
-    if not written_words:
-        return False
-    word = written_words[0]
-    return word.cut == 0 and (word.first > 0) == spaced and word.end < len(written.encode("utf-8"))
+def written(real: str, samples: list[Sample]) -> list[str]:
+    """The open model's candidates, likeliest first: the first WRITTEN different phrases it drew that are
+    whole words, as the real phrase is, and aren't the real phrase. Fewer, if its samples hold fewer."""
+    different: dict[str, tuple[float, str]] = {}
+    for sample in samples:
+        phrase = normalized(sample.phrase)
+        usable = phrases.whole_words(sample.phrase, sample.after)
+        if usable and same(phrase) != same(real) and not any(mark in sample.phrase for mark in MARKS):
+            different.setdefault(same(phrase), (sample.logprob, phrase))
+    return [phrase for _, phrase in sorted(list(different.values())[:WRITTEN], reverse=True)]
 
 
-def candidates(real: str, sampled: list[str], *, seed: str) -> tuple[Candidate, ...] | None:
-    """One question's candidates: the real word and the first OTHERS distinct words among sampled, the
-    first words of a cut's samples in the order they were drawn. A sampled word that is the real one,
-    case and punctuation aside, isn't a candidate twice. None if fewer than FEWEST others are left. The
-    seed fixes the shuffle, so every closed model is shown the same order."""
-    others: dict[str, str] = {}
-    for word in sampled:
-        if same(word) != same(real):
-            others.setdefault(same(word), word)
-    if len(others) < FEWEST:
-        return None
-    wrong = [Candidate(word, Kind.SAMPLED) for word in list(others.values())[:OTHERS]]
-    shown = [Candidate(real, Kind.REAL), *wrong]
-    shown.sort(key=lambda candidate: candidate.word)  # so the order shown depends on the seed alone
-    random.Random(seed).shuffle(shown)  # noqa: S311 -- a reproducible shuffle, not a secret
-    return tuple(shown)
+def elsewhere(document: Document, place: Phrase, free: list[Phrase], others: list[str]) -> str:
+    """A random phrase from elsewhere in the document: one of free, the phrases that overlap none of its
+    places, that isn't in the passage shown before this place, or the same as another candidate."""
+    used = {same(candidate) for candidate in others}
+    far = [phrase for phrase in free if phrase.stop <= place.start - PASSAGE or phrase.start >= place.stop]
+    seed = f"{document.doc_id} {place.start} elsewhere"
+    drawn = random.Random(seed).sample(far, len(far))  # noqa: S311 -- reproducible, not a secret
+    texts = (normalized(document.text[phrase.start : phrase.stop]) for phrase in drawn)
+    return next(text for text in texts if same(text) not in used)
 
 
-def question_at(doc_id: str, word: Word, data: bytes, samples: list[str]) -> Question | str:
-    """A picked word's question, from the document's bytes and the continuations sampled where the word
-    starts: or why it has none."""
-    real = first_word(data[word.first : word.first + REACH].decode("utf-8", errors="ignore"))
-    if real is None:
-        return NO_REAL_WORD
-    begun = [text for text in samples if begins_a_word(text, spaced=word.first > word.cut)]
-    sampled = [first for text in begun if (first := first_word(text)) is not None]
-    # k1: candidates of one word. The seed is the one the design pilot's questions were shuffled with.
-    shown = candidates(real, sampled, seed=f"{doc_id}:{word.cut}:k1")
-    return TOO_FEW if shown is None else Question(doc_id, word.cut, shown)
-
-
-def build(documents: Iterable[Document], model: Model) -> tuple[list[Question], Counter[str]]:
-    """A question for every picked word that has one, in the picks' order, from the open model's samples
-    (make samples); and how many picked words have none, by reason."""
-    picked = picks.read()
+def in_document(document: Document, model: Model, tokenizer: Tokenizer) -> list[Question]:
+    """The document's questions, in the text's order: at the first COUNT of its places where the open model's
+    samples (make samples) hold enough different phrases."""
+    samples = cache.cached(document, model)
+    found = phrases.find(document.text, tokenizer)
+    places = phrases.pick(document.doc_id, found)
+    free = [phrase for phrase in found if not any(phrase.overlaps(place) for place in places)]
     questions: list[Question] = []
-    skipped: Counter[str] = Counter()
-    for document in documents:
-        samples = cache.cached(document, model)
-        data = document.text.encode("utf-8")
-        for word in picked[document.doc_id]:
-            if word.cut not in samples:
-                msg = (
-                    f"{model.name} has no current samples at byte {word.cut} of {document.doc_id}: "
-                    "run make samples"
-                )
-                raise ValueError(msg)
-            question = question_at(document.doc_id, word, data, samples[word.cut])
-            if isinstance(question, Question):
-                questions.append(question)
-            else:
-                skipped[question] += 1
-    return questions, skipped
+    for place in places:
+        if place.start not in samples:
+            msg = f"{model.name} has no current samples of {document.doc_id} at {place.start}: make samples"
+            raise ValueError(msg)
+        real = normalized(document.text[place.start : place.stop])
+        others = written(real, samples[place.start])
+        if len(others) == WRITTEN:
+            other = elsewhere(document, place, free, [real, *others])
+            questions.append(Question(document.doc_id, place.start, (real, *others, other)))
+    if len(questions) < COUNT:
+        msg = (
+            f"{model.name}'s samples hold {WRITTEN} different phrases at only {len(questions)} places of "
+            f"{document.doc_id}, which needs {COUNT}"
+        )
+        raise ValueError(msg)
+    return sorted(questions[:COUNT], key=lambda question: question.cut)
+
+
+def build(documents: Iterable[Document], model: Model) -> list[Question]:
+    """Every document's questions, with candidates by the open model."""
+    tokenizer = month.tokenizer(model.hf, model.revision)
+    return [question for document in documents for question in in_document(document, model, tokenizer)]
 
 
 def write(questions: list[Question]) -> None:
     CANDIDATES.parent.mkdir(parents=True, exist_ok=True)
     with CANDIDATES.open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(["doc_id", "cut", "number", "word", "kind"])
+        writer.writerow(["doc_id", "cut", "rank", "candidate"])
         for question in questions:
-            for number, candidate in enumerate(question.candidates, start=1):
-                writer.writerow([question.doc_id, question.cut, number, candidate.word, candidate.kind])
+            for rank, candidate in enumerate(question.official, start=1):
+                writer.writerow([question.doc_id, question.cut, rank, candidate])
 
 
 def by_document(questions: list[Question]) -> dict[str, list[Question]]:
@@ -180,9 +146,8 @@ def by_document(questions: list[Question]) -> dict[str, list[Question]]:
 
 def read() -> list[Question]:
     """outputs/results/candidates.csv's questions, in its order."""
-    shown: dict[tuple[str, int], list[Candidate]] = {}
+    official: dict[tuple[str, int], list[str]] = {}
     with CANDIDATES.open(newline="") as handle:
         for row in csv.DictReader(handle):
-            candidate = Candidate(row["word"], Kind(row["kind"]))
-            shown.setdefault((row["doc_id"], int(row["cut"])), []).append(candidate)
-    return [Question(doc_id, cut, tuple(listed)) for (doc_id, cut), listed in shown.items()]
+            official.setdefault((row["doc_id"], int(row["cut"])), []).append(row["candidate"])
+    return [Question(doc_id, cut, tuple(listed)) for (doc_id, cut), listed in official.items()]

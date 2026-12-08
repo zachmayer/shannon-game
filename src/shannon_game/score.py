@@ -1,49 +1,33 @@
-"""Score: where a closed model ranks the real word among a question's candidates. An answer comes down
-to one number, the real word's place (1 is first) among the question's candidates, and every measure
-is a function of the two."""
+"""Score: how near a closed model's ranking of a question's candidates is to the official order. It is
+Spearman's rank correlation, with each candidate weighted by 1/its official rank so that the top counts most.
+The official order scores 1, its reverse -1, and a random order 0 on average."""
 
-import math
-from collections.abc import Callable
-from statistics import fmean
+from collections.abc import Sequence
 
-from shannon_game.questions import Kind, Question
+import numpy as np
 
-# Each measure of one answer, from the real word's place and the number of candidates.
-MEASURES: dict[str, Callable[[int, int], float]] = {
-    "first": lambda place, _count: float(place == 1),  # the real word is ranked first
-    "mrr": lambda place, _count: 1 / place,  # the reciprocal of its rank: averaged, the mean reciprocal rank
-    # the share of the other candidates ranked below it
-    "pairwise": lambda place, count: (count - place) / (count - 1),
-    "log2_place": lambda place, _count: math.log2(place),  # the bits it takes to say where it is
-}
-# The score the README ranks models by and charts: one of MEASURES, better when higher (Zach chose the mean
-# reciprocal rank, 2026-12-08). The others are in models.csv.
-HEADLINE = "mrr"
+from shannon_game.questions import Question
+
+NO_RANKING = 0.0  # the score of an answer that isn't a ranking: a random one's, on average
 
 
-def place(question: Question, ranking: list[str] | None) -> int | None:
-    """The real word's place in a ranking of the question's words, most likely first: 1 is first. None for
-    no ranking."""
-    if len(question.words) < 2:  # noqa: PLR2004 -- a ranking needs two candidates
-        msg = f"A question needs at least two candidates, not {len(question.words)}"
-        raise ValueError(msg)
+def ranks(question: Question, ranking: list[str] | None) -> tuple[int, ...] | None:
+    """Where a ranking puts each of the question's candidates, in the official order: 1 is first. None for no
+    ranking."""
     if ranking is None:
         return None
-    if sorted(ranking) != sorted(question.words):
-        msg = f"{ranking} doesn't rank each of {question.words} once"
+    if sorted(ranking) != sorted(question.official):
+        msg = f"{ranking} doesn't rank each of {question.official} once"
         raise ValueError(msg)
-    (real,) = [candidate.word for candidate in question.candidates if candidate.kind is Kind.REAL]
-    return ranking.index(real) + 1
+    return tuple(ranking.index(candidate) + 1 for candidate in question.official)
 
 
-def chance(measure: str, count: int) -> float:
-    """What a random ranking of count candidates gets on a measure: every place is as likely."""
-    return fmean(MEASURES[measure](place, count) for place in range(1, count + 1))
-
-
-def value(measure: str, place: int | None, count: int) -> float:
-    """One answer's value on a measure. An answer with no ranking gets what a random ranking would, and
-    is never first."""
-    if place is None:
-        return 0.0 if measure == "first" else chance(measure, count)
-    return MEASURES[measure](place, count)
+def score(given: Sequence[int] | None) -> float:
+    """An answer's score, from the rank it gave each candidate, in the official order."""
+    if given is None:
+        return NO_RANKING
+    official = np.arange(1, len(given) + 1)
+    weight = 1 / official
+    x = official - np.average(official, weights=weight)
+    y = np.array(given) - np.average(given, weights=weight)
+    return float(np.sum(weight * x * y) / np.sqrt(np.sum(weight * x**2) * np.sum(weight * y**2)))
