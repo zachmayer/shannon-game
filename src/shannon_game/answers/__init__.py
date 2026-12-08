@@ -22,7 +22,7 @@ class Answer:
     error: str | None  # why there is no ranking
     requests: int  # API calls: more than one when the model was asked again
     usage: Usage
-    replies: list[dict[str, Any]]  # everything each call's reply told Pydantic AI: what to look into later
+    messages: list[dict[str, Any]]  # all that was sent and all that came back, as Pydantic AI has it
 
 
 def control(model: ClosedModel) -> ClosedModel:

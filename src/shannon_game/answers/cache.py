@@ -60,7 +60,7 @@ def cached(
                     saved["error"] or None,  # a file's error is "" where there is a ranking
                     saved["requests"],
                     Usage(**saved["usage"]),
-                    saved["replies"],
+                    saved["messages"],
                 )
     return answers
 

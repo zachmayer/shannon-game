@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from pydantic_ai.exceptions import ModelAuthenticationError, ModelRequestRejectedError
+from pydantic_ai.exceptions import ContentFilterError, ModelRequestRejectedError
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from stand_ins import candidates, labs_answer, post
@@ -92,13 +92,14 @@ def test_an_answer_that_isnt_each_candidate_once_is_sent_back_with_what_is_wrong
     assert "The ranking must list each of the 3 continuations once." in told
 
 
-def test_every_reply_is_saved_with_what_its_lab_said_of_it() -> None:
+def test_every_message_is_saved_with_what_the_lab_said_of_it() -> None:
     answer = ask(replies(["you", "you", "T"], ["there", "you", "T"]), list(OFFICIAL))
-    assert [reply["parts"][0]["content"] for reply in answer.replies] == [
-        '{"ranking": ["you", "you", "T"]}',
-        '{"ranking": ["there", "you", "T"]}',
-    ]
-    assert all({"model_name", "timestamp", "duration", "usage"} <= set(reply) for reply in answer.replies)
+    asked, first, sent_back, second = answer.messages
+    assert asked["parts"][0]["content"] == "x"
+    assert first["parts"][0]["content"] == '{"ranking": ["you", "you", "T"]}'
+    assert "each of the 3 continuations once" in str(sent_back["parts"][0]["content"])
+    assert second["parts"][0]["content"] == '{"ranking": ["there", "you", "T"]}'
+    assert all({"model_name", "timestamp", "duration", "usage"} <= set(reply) for reply in (first, second))
 
 
 def test_a_model_that_never_gives_each_candidate_once_has_no_ranking() -> None:
@@ -117,9 +118,9 @@ def test_a_file_of_answers_that_were_paid_for_reads_and_saves_as_it_is() -> None
         "output_tokens": 30,
         "reasoning_tokens": 10,
     }
-    said = {"usage": usage, "replies": [{"model_name": "claude", "parts": []}]}
+    said = {"usage": usage, "messages": [{"model_name": "claude", "parts": []}]}
     ranked = {"ranking": ["there", "you", "T"], "error": "", "requests": 1, **said}
-    unranked = {"ranking": None, "error": "ModelRequestRejectedError: “T”", "requests": 3, **said}
+    unranked = {"ranking": None, "error": "ContentFilterError: “T”", "requests": 3, **said}
     record = {
         "doc_id": "web_a",
         "text_sha256": DOCUMENTS["web_a"].sha256,
@@ -137,8 +138,8 @@ def test_a_file_of_answers_that_were_paid_for_reads_and_saves_as_it_is() -> None
     file.write_text(paid_for)
     answers = cache.cached(CLAUDE, DOCUMENTS, [SECOND, FIRST])
     assert answers == {
-        FIRST: Answer(["there", "you", "T"], None, 1, Usage(**usage), said["replies"]),
-        SECOND: Answer(None, "ModelRequestRejectedError: “T”", 3, Usage(**usage), said["replies"]),
+        FIRST: Answer(["there", "you", "T"], None, 1, Usage(**usage), said["messages"]),
+        SECOND: Answer(None, "ContentFilterError: “T”", 3, Usage(**usage), said["messages"]),
     }
     cache.save(CLAUDE, DOCUMENTS["web_a"], answers)
     assert file.read_text() == paid_for
@@ -170,22 +171,22 @@ def test_a_run_asks_only_the_questions_that_are_new_or_changed(monkeypatch: pyte
     assert cache.summary(CLAUDE, DOCUMENTS, questions) == "claude: 3 of 3 questions answered"
 
 
-def test_a_question_a_lab_rejects_has_no_ranking_and_is_asked_again_only_on_request(
+def test_a_question_a_model_refuses_has_no_ranking_and_is_asked_again_only_on_request(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def flag(_api: str, _prompt: str) -> list[str]:
-        raise ModelRequestRejectedError("claude", "the prompt was flagged")
+    def refuse(_api: str, _prompt: str) -> list[str]:
+        raise ContentFilterError("refused")
 
-    labs_answer(monkeypatch, flag)
+    labs_answer(monkeypatch, refuse)
     run = Run([CLAUDE], DOCUMENTS, [FIRST, SECOND], PLENTY)
     assert asyncio.run(run.ask()) == []  # no ranking is an answer: the run goes on to the next question
     for answer in cache.cached(CLAUDE, DOCUMENTS, [FIRST, SECOND]).values():
         assert answer.ranking is None
         assert answer.error is not None
-        assert answer.error.startswith("ModelRequestRejectedError")
+        assert answer.error.startswith("ContentFilterError")
     assert run.missing(CLAUDE) == []
     assert cache.summary(CLAUDE, DOCUMENTS, [FIRST, SECOND]) == (
-        "claude: 2 of 2 questions answered; 2 without a ranking (2 ModelRequestRejectedError)"
+        "claude: 2 of 2 questions answered; 2 without a ranking (2 ContentFilterError)"
     )
     labs_answer(monkeypatch, lambda _api, _prompt: list(OFFICIAL))  # three, where the second question has two
     again = replace(run, again=True)
@@ -203,13 +204,13 @@ def test_a_failure_that_isnt_a_models_answer_stops_that_model_and_saves_nothing(
     def rank(api: str, prompt: str) -> list[str]:
         requests.append(api)
         if api == CLAUDE.api:
-            raise ModelAuthenticationError("claude", "the key was refused")
+            raise ModelRequestRejectedError("claude", "the schema was refused")
         return candidates(prompt)
 
     labs_answer(monkeypatch, rank)
     run = Run([CLAUDE, GEMINI], DOCUMENTS, [FIRST, OTHER], PLENTY, concurrency=1)
     (reason,) = asyncio.run(run.ask())
-    assert reason.startswith("claude: ModelAuthenticationError: ")
+    assert reason.startswith("claude: ModelRequestRejectedError: ")
     assert requests.count(CLAUDE.api) == 1  # it isn't asked about another document
     assert run.missing(CLAUDE) == [FIRST, OTHER]
     assert not cache.path("web_a", "claude").exists()

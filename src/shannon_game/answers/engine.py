@@ -6,15 +6,8 @@ from typing import Annotated
 from pydantic import AfterValidator, BaseModel, Field, create_model
 from pydantic_ai import Agent, NativeOutput, capture_run_messages
 from pydantic_ai.capabilities import RetryOnModelErrors
-from pydantic_ai.exceptions import (
-    ModelAuthenticationError,
-    ModelFeatureUnsupportedError,
-    ModelNotFoundError,
-    ModelRequestRejectedError,
-    ModelSchemaTooComplexError,
-    UnexpectedModelBehavior,
-)
-from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter, ModelResponse
+from pydantic_ai.exceptions import UnexpectedModelBehavior
+from pydantic_ai.messages import ModelMessagesTypeAdapter
 from pydantic_ai.models import Model
 from pydantic_ai.usage import RunUsage
 
@@ -25,14 +18,6 @@ from shannon_game.questions import Question
 
 TRIES = 5  # attempts at a request that fails for a passing reason, such as a rate limit
 WAIT = 60.0  # the longest wait between them, in seconds
-# Requests a lab rejects for a reason that holds for every question: the key, the model's name, or what
-# this code asks of the model. Any other rejection is about the one question, such as a text too long.
-ABOUT_THE_RUN = (
-    ModelAuthenticationError,
-    ModelNotFoundError,
-    ModelFeatureUnsupportedError,
-    ModelSchemaTooComplexError,
-)
 SHOWN = "The passage below is"
 HIDDEN = "A passage, which isn't shown, is"  # what the no-passage control is told instead
 ASK = """\
@@ -98,20 +83,16 @@ def prompt(question: Question, text: str | None) -> str:
 async def ask(agent: Agent[None, str], content: str, shown: list[str]) -> Answer:
     """The model's answer: its ranking of the candidates, or why it gave none.
 
-    It gave none if it can't give a full ranking, refuses, runs out of output, or its lab rejects this
-    request. Any other failure (the key, a spend or rate limit, the lab's servers, the network) isn't its
-    answer, and is raised."""
+    It gave none if it can't give a full ranking, refuses or runs out of output. Any other failure (a
+    rejected request, a spend or rate limit, the lab's servers, the network) isn't its answer: it's raised."""
     usage = RunUsage()
     ranking, error = None, None
     with capture_run_messages() as messages:
         try:
             run = await agent.run(content, output_type=NativeOutput(ranking_of(shown)), usage=usage)
             ranking = run.output.ranking
-        except ABOUT_THE_RUN:
-            raise
-        except (UnexpectedModelBehavior, ModelRequestRejectedError) as failure:
+        except UnexpectedModelBehavior as failure:
             error = f"{type(failure).__name__}: {failure}"
-    replies: list[ModelMessage] = [message for message in messages if isinstance(message, ModelResponse)]
     tokens = Usage(
         usage.input_tokens,
         usage.cache_read_tokens,
@@ -119,5 +100,5 @@ async def ask(agent: Agent[None, str], content: str, shown: list[str]) -> Answer
         usage.output_tokens,
         usage.output_reasoning_tokens,
     )
-    saved = ModelMessagesTypeAdapter.dump_python(replies, mode="json", exclude_none=True)
+    saved = ModelMessagesTypeAdapter.dump_python(messages, mode="json", exclude_none=True)
     return Answer(ranking, error, usage.requests, tokens, saved)

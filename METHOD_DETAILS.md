@@ -129,11 +129,10 @@ Its answer:
   Each lab's pages say these 14 models can't reason less, but for o3, whose page doesn't say.
 - **Answer:** the candidates in order, written out, as a JSON list in at most 4,096 tokens. Every lab holds the answer to the question's schema (Pydantic AI's `NativeOutput`), which lists the ten candidates, so every model answers in one form, and with nothing but the candidates.
 - **Check:** the answer must be every candidate once, which a schema can't say. One that drops or repeats a candidate is sent back, twice at most.
-- **No ranking:** a model has no ranking for a question when it still gives none, refuses, runs out of output, or its lab rejects the request. That is saved with the reason; `make answers ... ARGS=--again` asks those questions again.
-- **Other failures** (a key, a spend or rate limit, the lab's servers, the network) save nothing and stop that model's run: the next run asks the rest.
+- **No ranking:** a model has no ranking for a question when it still gives none, refuses or runs out of output. That is saved with the reason; `make answers ... ARGS=--again` asks those questions again.
+- **Other failures** (a rejected request, a spend or rate limit, the lab's servers, the network) save nothing and stop that model's run: the next run asks the rest.
 - **Cap:** `make answers` needs `CAP`, in dollars at list prices. Every model asked in the run shares it, and no question is asked once the run has spent it: the next run asks the rest. Questions already sent are answered and paid for, so a run can pass its cap by the few answers on their way.
-
-- **Saved:** each ranking, and each reply in full, as the API sent it: its text, the model version that wrote it, how long it took, and its tokens.
+- **Saved:** the ranking, and every message in full, sent and received: the text, the model version that wrote it, how long it took, and its tokens.
 
 Code: `src/shannon_game/answers/` and `closed.py`. `make answers MODELS='...' CAP=...` writes one file per post and model to `outputs/answers/`.
 
