@@ -53,15 +53,13 @@ def test_a_decoy_is_a_hard_word_as_new_to_the_reader_as_the_real_one_its_own_doc
     assert len(orders) > 1  # the seed sets the other documents' order
 
 
-def test_a_handles_decoys_are_handles_and_a_words_are_words() -> None:
+def test_the_other_hard_words_are_its_documents_then_the_other_documents() -> None:
     listed = [
         hard.HardWord(doc_id, rank, words.Word(0, 0, 1), 9.0)
-        for doc_id, rank in (("a", 1), ("a", 2), ("a", 3), ("b", 1), ("b", 2))
+        for doc_id, rank in (("a", 1), ("a", 2), ("b", 1), ("b", 2))
     ]
-    texts = ["Rao", "sama", "SURA", "tszzl", "METR"]
-    handles = [False, True, False, True, False]
-    assert questions.beside(0, listed, texts, handles) == (["SURA"], ["METR"])
-    assert questions.beside(1, listed, texts, handles) == ([], ["tszzl"])
+    texts = ["Rao", "SURA", "METR", "Bessent"]
+    assert questions.beside(0, listed, texts) == (["SURA"], ["Bessent", "METR"])
 
 
 def test_a_reader_has_met_every_word_that_ends_by_where_it_stopped() -> None:
@@ -137,8 +135,9 @@ def test_a_guess_that_is_the_real_word_is_the_real_word() -> None:
     ]
 
 
-def test_the_random_word_never_comes_from_a_link() -> None:
-    assert questions.pool("See [hi](https://x.com/hi/status/1859302934), hi there") == ["See", "hi", "there"]
+def test_the_random_word_never_comes_from_a_link_or_a_handle() -> None:
+    text = "See [hi](https://x.com/hi/status/1859302934), hi there @sama"
+    assert questions.pool(text) == ["See", "hi", "there"]
 
 
 def test_questions_are_built_from_cached_guesses_and_read_back(

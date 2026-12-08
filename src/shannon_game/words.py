@@ -61,6 +61,14 @@ def in_link(text: str, found: list[Word]) -> np.ndarray:
     return at_byte[np.array([word.first for word in found], dtype=np.intp)]
 
 
+def left_out(text: str, found: list[Word]) -> np.ndarray:
+    """Which words are never asked, nor drawn as a random word: those inside a link, and handles, the
+    words right after an @."""
+    data = text.encode("utf-8")
+    handle = np.array([data[word.first - 1 : word.first] == b"@" for word in found], dtype=bool)
+    return in_link(text, found) | handle
+
+
 def byte_offsets(text: str) -> np.ndarray:
     """The UTF-8 byte offset of each character of the text, then of its end: one more entry than the text
     has characters."""

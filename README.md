@@ -4,7 +4,7 @@
 
 How well closed LLMs guess the next word of text published after they were trained.
 
-**No closed model is measured yet.** Every step is built. The documents are the 22 posts Zvi Mowshowitz published in November 2026: each post's ten hardest words are picked, the open models have guessed at them, and the 220 questions are written. Asking the closed models comes next. [Method details](METHOD_DETAILS.md) has the design and what is still open.
+**No closed model is measured yet.** Every step is built. The documents are the 22 posts Zvi Mowshowitz published in November 2026: each post's ten hardest words are picked, and 200 of the 220 questions are written: the open models haven't yet guessed at 20 of the words. Asking the closed models comes next. [Method details](METHOD_DETAILS.md) has the design and what is still open.
 
 ## Details
 
@@ -13,7 +13,7 @@ How well closed LLMs guess the next word of text published after they were train
 In 1951 Claude Shannon measured the entropy of English with people, who can't state probabilities either: he hid the next letter of a text and counted their guesses. This benchmark plays that game with closed models, a word at a time, on the same documents:
 
 1. **Words.** Split each document into words, and lay every open model's loss over them, so models with different tokenizers compare on the same units.
-2. **Hard words.** Pick ten words per document: the ten with the highest median loss across the open models, leaving out the words inside links.
+2. **Hard words.** Pick ten words per document: the ten with the highest median loss across the open models, leaving out the words inside links and handles (the word after an `@`).
 3. **Guesses.** Each open model writes the word it expected there.
 4. **Questions.** The real word, nine other hard words as decoys, the open models' distinct guesses and one random word from the document, shuffled.
 5. **Answers.** A closed model reads all the text before the word and ranks the candidates, most likely first, with as little reasoning as it allows.
@@ -22,6 +22,8 @@ In 1951 Claude Shannon measured the entropy of English with people, who can't st
 ## Next
 
 - [ ] Zach: an OpenAI key before 2026-12-11, when GPT-5 and o3 retire ([below](#api-keys)). Both are then asked the 220 questions, about $4
+- [ ] Zach: OK a GPU pass of about $16, for the open models' guesses at the 20 words that took the handles' places
+- [ ] Zach: the decoys, hard words as built or the open models' guesses ([open](METHOD_DETAILS.md#open), item 4)
 - [ ] Zach: API keys for Anthropic and Gemini, and the run on the other 31 eligible models, about $89 ([open](METHOD_DETAILS.md#open))
 - [ ] The results table in this README (the exact rank and a could-swap sentence, as in Everything is Tokens) and a chart of score against cost
 

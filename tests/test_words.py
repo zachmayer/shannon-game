@@ -3,7 +3,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from shannon_game.words import Word, byte_offsets, in_link, loss_between, split, token_ends
+from shannon_game.words import Word, byte_offsets, in_link, left_out, loss_between, split, token_ends
 
 
 def texts(text: str) -> list[str]:
@@ -59,6 +59,19 @@ def test_words_inside_a_links_address_or_its_text_are_marked() -> None:
     # an address written out in the text, with no link syntax around it, is still text
     assert outside_links(text) == "Na\u00efve said or here not a link and https bare example x"
     assert in_link("", []).tolist() == []
+
+
+def test_a_handle_is_left_out_as_a_links_words_are() -> None:
+    text = "Thanks @sama and [x](https://x.com/y), mail a@b.co"
+    found = split(text)
+    data = text.encode("utf-8")
+    kept = [
+        data[word.first : word.end].decode("utf-8")
+        for word, out in zip(found, left_out(text, found), strict=True)
+        if not out
+    ]
+    assert kept == ["Thanks", "and", "mail", "a", "co"]  # the word after any @ goes, an address's too
+    assert left_out("", []).tolist() == []
 
 
 def test_a_links_text_may_hold_brackets_and_line_breaks_and_brackets_alone_are_no_link() -> None:

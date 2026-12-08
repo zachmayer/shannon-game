@@ -49,6 +49,20 @@ def test_a_word_inside_a_link_is_never_a_hard_word(tmp_path: Path, monkeypatch: 
     assert [line.rsplit(",", 1)[1] for line in hard.HARD_WORDS.read_text().splitlines()[1:]] == ["there", "T"]
 
 
+def test_a_handle_is_never_a_hard_word(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    document = inputs.Document("doc", "# T\n@sama said hi")
+    spans = words.split(document.text)  # T, sama, said, hi
+    loss = np.array([[1.0, 30.0, 9.0, 3.0]])  # the handle is the hardest word to predict
+    panel.save(document, [], panel.WordLosses(spans, [], loss))
+    hard.write([document], [])
+    assert [line.rsplit(",", 1)[1] for line in hard.HARD_WORDS.read_text().splitlines()[1:]] == [
+        "said",
+        "hi",
+        "T",
+    ]
+
+
 def test_a_document_without_word_losses_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     with pytest.raises(ValueError, match="run make words"):

@@ -1,5 +1,5 @@
 """Hard words: the words of each document the closed models are asked about, none of them inside a
-link. outputs/results/hard_words.csv lists them, in git."""
+link or a handle. outputs/results/hard_words.csv lists them, in git."""
 
 import csv
 from dataclasses import dataclass
@@ -32,7 +32,7 @@ def hardest(loss: np.ndarray, count: int = COUNT) -> np.ndarray:
 
 def write(documents: list[inputs.Document], models: list[inputs.Model]) -> None:
     """Every document's hard words, from outputs/words/, to outputs/results/hard_words.csv: the hardest
-    of the words outside links."""
+    of the words outside links and handles."""
     HARD_WORDS.parent.mkdir(parents=True, exist_ok=True)
     with HARD_WORDS.open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
@@ -44,7 +44,7 @@ def write(documents: list[inputs.Document], models: list[inputs.Model]) -> None:
                 raise ValueError(msg)
             data = document.text.encode("utf-8")
             median = np.median(losses.loss, axis=0)
-            played = np.flatnonzero(~words.in_link(document.text, losses.words))
+            played = np.flatnonzero(~words.left_out(document.text, losses.words))
             for rank, index in enumerate(played[hardest(losses.loss[:, played])], start=1):
                 word = losses.words[index]
                 before = " ".join(data[: word.first].decode("utf-8")[-BEFORE:].split())

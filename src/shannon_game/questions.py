@@ -1,5 +1,5 @@
 """Questions: one per hard word. Its candidates are the real word, nine other hard words (decoys), the
-open models' distinct guesses and one word picked at random from the document's words outside links,
+open models' distinct guesses and one word picked at random from the words the document could ask,
 in a fixed shuffled order. outputs/results/candidates.csv lists them, in git: the closed models' test
 needs nothing else but the documents."""
 
@@ -114,11 +114,10 @@ def build(documents: list[inputs.Document], models: list[inputs.Model]) -> list[
     scores = open_scores()
     by_id = {document.doc_id: document for document in documents}
     listed = hard.read()
-    texts, handles = [], []  # each hard word as shown, and whether it follows an @
-    for word in listed:
-        data = by_id[word.doc_id].text.encode("utf-8")
-        texts.append(normalized(data[word.word.first : word.word.end].decode("utf-8")))
-        handles.append(data[: word.word.first].endswith(b"@"))
+    texts = [  # each hard word as shown
+        normalized(by_id[word.doc_id].text.encode("utf-8")[word.word.first : word.word.end].decode("utf-8"))
+        for word in listed
+    ]
     written = {}
     pools: dict[str, list[str]] = {}
     read: dict[str, list[tuple[int, str]]] = {}
@@ -140,23 +139,19 @@ def build(documents: list[inputs.Document], models: list[inputs.Model]) -> list[
         }
         seed = hashlib.sha256(f"{document.doc_id}:{start}".encode()).hexdigest()
         met = {text for end, text in read[document.doc_id] if end <= start}
-        own, others = beside(index, listed, texts, handles)
+        own, others = beside(index, listed, texts)
         decoys = alike(own, others, met, used=texts[index].casefold() in met, seed=seed)
         found = candidates(texts[index], guesses, scores, decoys, pools[document.doc_id], seed=seed)
         built.append(Question(document.doc_id, start, found))
     return built
 
 
-def beside(
-    index: int, listed: list[hard.HardWord], texts: list[str], handles: list[bool]
-) -> tuple[list[str], list[str]]:
+def beside(index: int, listed: list[hard.HardWord], texts: list[str]) -> tuple[list[str], list[str]]:
     """The hard words other than the index-th, as shown: its document's, hardest first, and the other
-    documents', sorted. Only handles if it is a handle (handles says which hard words follow an @), and
-    no handle if it isn't: a reader can tell the two apart by the @ alone."""
+    documents', sorted."""
     doc_id = listed[index].doc_id
-    peers = [place for place in range(len(listed)) if place != index and handles[place] == handles[index]]
-    own = [texts[place] for place in peers if listed[place].doc_id == doc_id]
-    others = sorted({texts[place] for place in peers if listed[place].doc_id != doc_id})
+    own = [text for place, text in enumerate(texts) if place != index and listed[place].doc_id == doc_id]
+    others = sorted({text for place, text in enumerate(texts) if listed[place].doc_id != doc_id})
     return own, others
 
 
@@ -182,12 +177,13 @@ def read_by(text: str) -> list[tuple[int, str]]:
 
 
 def pool(text: str) -> list[str]:
-    """The words a document's random words are drawn from: every word outside a link, repeats included."""
+    """The words a document's random words are drawn from: every word it could ask, outside links and
+    handles, repeats included."""
     data = text.encode("utf-8")
     found = words.split(text)
     return [
         data[word.first : word.end].decode("utf-8")
-        for word, inside in zip(found, words.in_link(text, found), strict=True)
+        for word, inside in zip(found, words.left_out(text, found), strict=True)
         if not inside
     ]
 
