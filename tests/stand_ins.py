@@ -3,9 +3,11 @@
 import json
 import re
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 from everything_is_tokens import inputs
+from everything_is_tokens.score import SCORING
 from pydantic_ai import Agent
 from pydantic_ai.messages import (
     ModelMessage,
@@ -16,6 +18,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from tokenizers import Tokenizer, models, pre_tokenizers
 
 from shannon_game.answers import engine
 from shannon_game.answers.engine import make_agent
@@ -34,6 +37,28 @@ OPEN_MODEL = inputs.Model(
     precision="bfloat16",
     moe=False,
 )
+
+
+def whitespace_tokenizer(_hf: str, _revision: str) -> Tokenizer:
+    """In place of panel.tokenizer: a token for each run of letters and digits and each of punctuation, with
+    the whitespace left out of every offset."""
+    tokenizer = Tokenizer(models.WordLevel({"?": 0}, unk_token="?"))
+    tokenizer.pre_tokenizer = pre_tokenizers.Whitespace()
+    return tokenizer
+
+
+def save_score(scores: Path, document: inputs.Document, model: inputs.Model, logprobs: list[float]) -> Path:
+    """A document's score by an open model, as everything-is-tokens saves one: its file."""
+    record = {
+        "text_sha256": document.sha256,
+        "model_config": model.spec,
+        "scoring": SCORING,
+        "logprob": logprobs,
+    }
+    file = scores / document.doc_id / f"{model.name}.json"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(record))
+    return file
 
 
 def labs_answer(monkeypatch: pytest.MonkeyPatch, rank: Callable[[str, ModelRequest], list[str]]) -> None:
