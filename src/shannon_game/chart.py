@@ -81,7 +81,8 @@ def cost_chart(models: DataFrame, path: Path) -> None:
         axes.spines[side].set_visible(False)
     for side in ("left", "bottom"):
         axes.spines[side].set_color(RULE)
-    axes.legend(frameon=False, labelcolor=INK, loc="lower right")
+    axes.margins(x=0.12)  # room for a label left of the cheapest model
+    axes.legend(frameon=False, labelcolor=INK, loc="upper left")  # above the frontier, where no point can be
     figure.tight_layout()  # the axes take their final place before the labels are fitted into them
     # A frontier has nothing cheaper and better than it, so each label starts there, off its point's corner.
     texts = [

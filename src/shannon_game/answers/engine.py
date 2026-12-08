@@ -16,8 +16,10 @@ from shannon_game.closed import Usage
 from shannon_game.phrases import PASSAGE
 from shannon_game.questions import Question
 
-TRIES = 5  # attempts at a request that fails for a passing reason, such as a rate limit
-WAIT = 60.0  # the longest wait between them, in seconds
+# Attempts at a request that fails for a passing reason. The waits between them start at a second and double,
+# and these add up to more than the minute a lab's rate limit counts over.
+TRIES = 8
+WAIT = 60.0  # the longest wait, in seconds
 SHOWN = "The passage below is"
 HIDDEN = "A passage, which isn't shown, is"  # what the no-passage control is told instead
 ASK = """\
