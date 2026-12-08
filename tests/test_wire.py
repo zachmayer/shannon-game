@@ -258,7 +258,6 @@ def test_earlier_gpt_is_sent_one_text_and_caches_its_start_unasked(name: str) ->
         ("gemini-4-neon", "LOW"),  # Gemini 4 can't stop thinking, and takes no level below low
         ("gemini-4-hydrogen", "LOW"),
         ("gemini-4-carbon", "LOW"),
-        ("gemini-4-argon", "LOW"),
         ("gemini-3.1-pro-preview", "LOW"),
         ("gemini-3.8-flash", "LOW"),
         ("gemini-3.5-flash-lite", "MINIMAL"),

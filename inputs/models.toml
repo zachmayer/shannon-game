@@ -2,9 +2,10 @@
 # specialised ones (cyber, life sciences, law, healthcare) and Claude Mythos (limited access) are left out,
 # and so is OpenAI's Pro tier (Zach, 2026-12-07): gpt-5.5-pro and gpt-5.4-pro cost $30 in and $180 out
 # per million tokens with no cached price, so the two would cost more than every other model here
-# together. Three deprecated models are in, each of which Zach wants asked before its lab stops serving
-# it: gpt-5 and o3, at the end of OpenAI's list, which OpenAI retires on 2026-12-11, and gemini-4-argon,
-# which Google answers with gemini-4-carbon from 2026-12-15.
+# together. Two deprecated models are in, at the end of OpenAI's list: gpt-5 and o3, which Zach wants
+# asked before OpenAI retires them on 2026-12-11. He wanted gemini-4-argon too (released 2026-10-13,
+# deprecated, answered by gemini-4-carbon from 2026-12-15), but Google no longer serves it to a project
+# that hadn't used it: a request on 2026-12-08 got a 404, "no longer available to new users".
 #
 # api is Pydantic AI's name for the model. A model may take a month's documents if its training data ends
 # before the month begins (Zach, 2026-12-08): it was released before the month, or its lab states a cutoff
@@ -203,13 +204,6 @@ released = 2026-11-10
 # "The knowledge cutoff for Gemini 4 Carbon is March 2026":
 # https://deepmind.google/models/model-cards/gemini-4-carbon/
 cutoff = 2026-03-31
-usd = { input = 4, cache_read = 0.2, cache_write = 4, output = 20 }
-
-# Deprecated: from 2026-12-15 Google answers requests for it with gemini-4-carbon, at that model's rates.
-# Its release date and its price, the same as gemini-4-carbon's, were read on 2026-12-08.
-["gemini-4-argon"]
-api = "google:gemini-4-argon"
-released = 2026-10-13
 usd = { input = 4, cache_read = 0.2, cache_write = 4, output = 20 }
 
 ["gemini-3.8-flash"]
