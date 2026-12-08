@@ -33,10 +33,28 @@ def test_a_prompt_is_the_text_before_the_word_then_the_candidates() -> None:
 
 
 def test_a_cached_prompt_is_the_same_text_split_where_earlier_questions_stopped() -> None:
-    parts = answers.prompt(DOCUMENT.text, SECOND, [6], cache_point=True)
-    assert parts[:2] == ["<document>\n# T\nhi", " there"]
-    assert isinstance(parts[2], CachePoint)
+    parts = answers.prompt(DOCUMENT.text, SECOND, [3, 6], cache_point=True)
+    assert [part for part in parts if isinstance(part, str)][:3] == ["<document>\n# T", "\nhi", " there"]
+    # marked after its last two pieces: where the question before stopped, and where this one does
+    assert [isinstance(part, CachePoint) for part in parts] == [False, False, True, False, True, False]
     assert ["".join(part for part in parts if isinstance(part, str))] == answers.prompt(DOCUMENT.text, SECOND)
+
+
+def test_a_documents_first_question_has_one_piece_to_mark() -> None:
+    parts = answers.prompt(DOCUMENT.text, FIRST, cache_point=True)
+    assert [isinstance(part, CachePoint) for part in parts] == [False, True, False]
+
+
+def test_a_prompt_is_marked_for_the_labs_that_cache_only_at_marks() -> None:
+    marked = [
+        "anthropic:claude-haiku-5-5",
+        "anthropic:claude-haiku-4-5-20251001",
+        "openai:gpt-6-luna",
+        "openai:gpt-5.6-terra",
+    ]
+    # OpenAI before GPT-5.6, and Gemini, cache a prompt's start on their own
+    unmarked = ["openai:gpt-5.5", "openai:o3", "google:gemini-3.8-flash"]
+    assert [api for api in (*marked, *unmarked) if answers.caches_at_marks(api)] == marked
 
 
 def ranks(*replies: list[str], told: list[str] | None = None) -> FunctionModel:
@@ -108,6 +126,27 @@ def test_a_documents_answers_are_saved_and_only_changed_questions_are_asked_agai
     )
     assert list(answers.unanswered(MODEL, documents, [changed, SECOND])) == []
     assert answers.summary(MODEL, documents, [changed, SECOND]) == "claude: 2 of 2 questions answered"
+
+
+def test_a_documents_questions_are_marked_only_for_a_model_whose_lab_caches_at_marks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    marks: list[int] = []
+
+    def reply(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        request = messages[0]
+        assert isinstance(request, ModelRequest)
+        (asked,) = [part.content for part in request.parts if isinstance(part, UserPromptPart)]
+        marks.append(sum(isinstance(piece, CachePoint) for piece in asked))
+        return ModelResponse(parts=[TextPart(json.dumps({"ranking": SHOWN}))])
+
+    later = Question("web_a", 12, CANDIDATES)
+    gemini = ClosedModel("gemini", "google:gemini", date(2026, 9, 1), 4.0, 0.2, 5.0, 20.0)
+    for model in (MODEL, gemini):
+        made = answers.asker(FunctionModel(reply))
+        asyncio.run(answers.ask_document(made, model, DOCUMENT, [later, FIRST]))
+    assert marks == [1, 2, 0, 0]  # Claude's two questions in the text's order, then Gemini's
 
 
 def refuses(failure: Exception) -> FunctionModel:

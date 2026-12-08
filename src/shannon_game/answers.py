@@ -26,6 +26,7 @@ from pydantic_ai.exceptions import (
 )
 from pydantic_ai.messages import UserContent
 from pydantic_ai.models import Model
+from pydantic_ai.profiles.openai import openai_model_profile
 from pydantic_ai.usage import RunUsage
 
 from shannon_game.closed import MILLION, ClosedModel, Usage
@@ -112,22 +113,36 @@ def wrong(shown: list[str], ranked: list[str]) -> str:
     return f"Answer with each of the {len(shown)} candidates once, written exactly as given. {named}"
 
 
+def caches_at_marks(api: str) -> bool:
+    """Whether the model's lab reuses a cached prompt only up to a mark sent with it: Anthropic's models, and
+    OpenAI's from GPT-5.6. Pydantic AI knows which OpenAI models those are, and drops the marks for the
+    rest. OpenAI's earlier models and Gemini cache the start of a prompt on their own: nothing sent with a
+    request changes what they reuse."""
+    lab, name = api.split(":", 1)
+    if lab == "openai":
+        return openai_model_profile(name).get("openai_supports_prompt_cache_breakpoints", False)
+    return lab == "anthropic"
+
+
 def prompt(
     text: str, question: Question, earlier: Sequence[int] = (), *, cache_point: bool = False
 ) -> list[UserContent]:
     """What a model reads for one question: the text before the word, then the candidates.
 
-    With cache_point, the text is split where the document's earlier questions stopped (earlier, their
-    start offsets in order) and marked for the prompt cache after its last piece. Anthropic caches a prompt
-    only up to the end of a piece, so this lets each question read what the one before it wrote. The pieces
-    join into the same text."""
+    With cache_point, which is for the models caches_at_marks names, the text is split where the document's
+    earlier questions stopped (earlier, their start offsets in order) and marked for the prompt cache after
+    its last two pieces: where the question before stopped, so this one reads what that one wrote, and
+    where this one stops, so the next can. The pieces join into the same text."""
     data = text.encode("utf-8")
     cuts = [0, *earlier, question.start] if cache_point else [0, question.start]
     pieces = [data[a:b].decode("utf-8") for a, b in pairwise(cuts)]
     listed = "\n".join(f"<candidate>{candidate.word}</candidate>" for candidate in question.candidates)
     ask = f"\n</document>\n<candidates>\n{listed}\n</candidates>"
     pieces[0] = "<document>\n" + pieces[0]
-    return [*pieces, CachePoint(), ask] if cache_point else ["".join(pieces) + ask]
+    if not cache_point:
+        return ["".join(pieces) + ask]
+    marked = [part for piece in pieces[-2:] for part in (piece, CachePoint())]
+    return [*pieces[:-2], *marked, ask]
 
 
 def path(doc_id: str, model_name: str) -> Path:
@@ -218,7 +233,7 @@ async def ask_document(
         if question.start in answers:
             continue
         earlier = [start for start in starts if start < question.start]
-        content = prompt(document.text, question, earlier, cache_point=model.api.startswith("anthropic:"))
+        content = prompt(document.text, question, earlier, cache_point=caches_at_marks(model.api))
         shown = [candidate.word for candidate in question.candidates]
         ranking, error, usage = await ask(made, content, shown)
         answers[question.start] = Answer(

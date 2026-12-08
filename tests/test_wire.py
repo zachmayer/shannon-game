@@ -9,6 +9,7 @@ from typing import Any
 import httpx2
 import pytest
 from pydantic_ai import models
+from pydantic_ai.exceptions import DeprecatedModelWarning
 from pydantic_ai.models import Model, create_async_httpx2_client
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.google import GoogleModel
@@ -58,7 +59,7 @@ OPENAI = {
     "tools": [],
     "usage": {
         "input_tokens": 2000,
-        "input_tokens_details": {"cached_tokens": 1500},
+        "input_tokens_details": {"cached_tokens": 1500, "cache_write_tokens": 400},
         "output_tokens": 300,
         "output_tokens_details": {"reasoning_tokens": 256},
         "total_tokens": 2300,
@@ -115,9 +116,10 @@ class Lab:
         return create_async_httpx2_client(transport=httpx2.MockTransport(self))
 
 
-def asked(model: Model, lab: Lab, *, cache_point: bool) -> tuple[dict[str, Any], Any]:
-    """The body of the one request the model's lab received for QUESTION, and the usage reported back."""
-    content = answers.prompt(TEXT, QUESTION, [6], cache_point=cache_point)
+def asked(model: Model, lab: Lab, api: str) -> tuple[dict[str, Any], Any]:
+    """The body of the one request the model's lab received for QUESTION, the third of its document, and
+    the usage reported back. api is the model's name in inputs/models.toml: it decides the cache marks."""
+    content = answers.prompt(TEXT, QUESTION, [3, 6], cache_point=answers.caches_at_marks(api))
     shown = [candidate.word for candidate in QUESTION.candidates]
     ranking, error, usage = asyncio.run(answers.ask(answers.asker(model), content, shown))
     assert (ranking, error) == (RANKED, "")
@@ -142,37 +144,88 @@ def test_claude_reasons_as_little_as_it_allows_and_caches_the_text(
     provider = AnthropicProvider(
         api_key="none", base_url="http://anthropic.invalid", http_client=lab.client()
     )
-    body, usage = asked(AnthropicModel(name, provider=provider), lab, cache_point=True)
+    body, usage = asked(AnthropicModel(name, provider=provider), lab, f"anthropic:{name}")
     assert body["thinking"] == thinking
     assert body["output_config"].get("effort") == effort
     answer = body["output_config"]["format"]
     assert (answer["type"], answer["schema"]["properties"]["ranking"]["items"]) == ("json_schema", WORDS)
     assert body["max_tokens"] == answers.MAX_TOKENS
-    first, second, ask = body["messages"][0]["content"]
-    assert (first["text"], second["text"]) == ("<document>\n# T\nhi", " there")
-    assert "cache_control" not in first  # one mark, on the text's last piece
-    assert second["cache_control"]["type"] == "ephemeral"
+    first, second, third, ask = body["messages"][0]["content"]
+    assert (first["text"], second["text"], third["text"]) == ("<document>\n# T", "\nhi", " there")
+    # marks on the text's last two pieces: where the question before stopped, and where this one does
+    assert "cache_control" not in first
+    assert second["cache_control"]["type"] == third["cache_control"]["type"] == "ephemeral"
     assert ask["text"].startswith("\n</document>\n<candidates>")
+    assert "cache_control" not in ask
     # every token read, the cache's included
     assert (usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens) == (2000, 1500, 400)
 
 
-@pytest.mark.parametrize(
-    ("name", "effort"),
-    [("gpt-6-astra", "low"), ("gpt-6.1-sol", "low"), ("gpt-6.1-terra", "none"), ("gpt-6-luna", "none")],
-)
-def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
+RETIRING = ("gpt-5", "o3")  # OpenAI retires both on 2026-12-11: Pydantic AI warns on each request to one
+
+
+def gpt(name: str) -> tuple[dict[str, Any], Any]:
     lab = Lab(OPENAI)
     provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
-    body, usage = asked(OpenAIResponsesModel(name, provider=provider), lab, cache_point=False)
+    model = OpenAIResponsesModel(name, provider=provider)
+    if name not in RETIRING:
+        return asked(model, lab, f"openai:{name}")
+    with pytest.warns(DeprecatedModelWarning, match="retirement date of 2026-12-11"):
+        return asked(model, lab, f"openai:{name}")
+
+
+@pytest.mark.parametrize(
+    ("name", "effort"),
+    [
+        ("gpt-6-astra", "low"),
+        ("gpt-6.1-sol", "low"),
+        ("gpt-6.1-terra", "none"),
+        ("gpt-6-luna", "none"),
+        ("gpt-5", "minimal"),
+        ("o3", "low"),  # can't stop reasoning
+    ],
+)
+def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
+    body, usage = gpt(name)
     assert body["reasoning"]["effort"] == effort
     answer = body["text"]["format"]
     assert (answer["type"], answer["strict"]) == ("json_schema", True)
     assert answer["schema"]["properties"]["ranking"]["items"] == WORDS
     assert body["max_output_tokens"] == answers.MAX_TOKENS
+    # every token read, the cache's included: those read from it and those written to it
+    read = (usage.input_tokens, usage.cache_read_tokens, usage.cache_write_tokens)
+    assert (*read, usage.output_tokens) == (2000, 1500, 400, 300)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "gpt-6.1-terra",
+        "gpt-6.1-sol",
+        "gpt-6-sol",
+        "gpt-6-luna",
+        "gpt-6-astra",
+        "gpt-5.6-sol",
+        "gpt-5.6-terra",
+        "gpt-5.6-luna",
+    ],
+)
+def test_gpt_from_5_6_is_sent_the_text_marked_for_its_cache(name: str) -> None:
+    body, _ = gpt(name)
+    first, second, third, ask = body["input"][0]["content"]
+    assert (first["text"], second["text"], third["text"]) == ("<document>\n# T", "\nhi", " there")
+    assert "prompt_cache_breakpoint" not in first  # as for Claude: marks on the text's last two pieces
+    assert second["prompt_cache_breakpoint"] == third["prompt_cache_breakpoint"] == {"mode": "explicit"}
+    assert ask["text"].startswith("\n</document>\n<candidates>")
+    assert "prompt_cache_breakpoint" not in ask
+
+
+@pytest.mark.parametrize("name", ["gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.2", "gpt-5", "o3"])
+def test_earlier_gpt_is_sent_one_text_and_caches_its_start_unasked(name: str) -> None:
+    body, _ = gpt(name)
     (part,) = body["input"][0]["content"]
     assert part["text"].startswith("<document>\n# T\nhi there\n</document>")
-    assert (usage.input_tokens, usage.cache_read_tokens, usage.output_tokens) == (2000, 1500, 300)
+    assert "prompt_cache_breakpoint" not in part
 
 
 @pytest.mark.parametrize(
@@ -182,7 +235,7 @@ def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
 def test_gemini_reasons_as_little_as_it_allows(name: str, level: str) -> None:
     lab = Lab(GOOGLE)
     provider = GoogleProvider(api_key="none", base_url="http://google.invalid", http_client=lab.client())
-    body, usage = asked(GoogleModel(name, provider=provider), lab, cache_point=False)
+    body, usage = asked(GoogleModel(name, provider=provider), lab, f"google:{name}")
     assert body["generationConfig"]["thinkingConfig"]["thinking_level"] == level
     assert body["generationConfig"]["responseMimeType"] == "application/json"
     assert body["generationConfig"]["responseJsonSchema"]["properties"]["ranking"]["items"] == WORDS
