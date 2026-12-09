@@ -49,7 +49,8 @@ def _month(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for doc_id, text in TEXTS.items():
         (month.DOCUMENTS / f"{doc_id}.md").write_text(FRONT_MATTER + text)
     closed.CLOSED_MODELS.write_text(CLOSED_MODELS)
-    report.README.write_text("# Bench\n\n<!-- results:start -->\n<!-- results:end -->\n")
+    blocks = [f"<!-- {name}:start -->\n<!-- {name}:end -->\n" for name in (report.FRONTIER, report.RESULTS)]
+    report.README.write_text("\n".join(["# Bench\n", *blocks]))
 
 
 def sg(*arguments: str, fails: bool = False) -> str:
@@ -121,7 +122,8 @@ def test_a_month_runs_from_its_documents_to_its_ranking(monkeypatch: pytest.Monk
     assert list(scores) == ["reader", "guesser"]  # best first
     assert scores["reader"] == pytest.approx(1)
     assert scores["guesser"] < 1
-    ranking = [line.split("|")[1:4] for line in report.README.read_text().splitlines() if line[:1] == "|"]
+    _, results = report.README.read_text().split("<!-- results:start -->")
+    ranking = [line.split("|")[1:4] for line in results.splitlines() if line[:1] == "|"]
     assert [[cell.strip() for cell in row] for row in ranking[2:]] == [
         ["1", "reader", "1.000"],
         ["2", "guesser", f"{scores['guesser']:.3f}"],
