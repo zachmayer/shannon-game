@@ -9,7 +9,6 @@ from typing import Any
 import httpx2
 import pytest
 from pydantic_ai import models
-from pydantic_ai.exceptions import DeprecatedModelWarning
 from pydantic_ai.models import Model, create_async_httpx2_client
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.google import GoogleModel
@@ -90,6 +89,8 @@ GOOGLE = {
 TEXT = "# T\nhi there you"
 QUESTION = Question("web_a", 12, ("there", "you", "T"))
 PROMPT = engine.prompt(QUESTION, TEXT)
+# Pydantic AI and Anthropic's SDK warn on a request to a model being retired: inputs/models.toml has the dates
+pytestmark = pytest.mark.filterwarnings("ignore:(The m|M)odel '.+' is deprecated")
 
 
 @pytest.fixture(autouse=True)
@@ -158,6 +159,7 @@ CLAUDE_REASONING = [
     ("claude-opus-4-8", None, None),  # the 4.x models think only when asked to
     ("claude-opus-4-7", None, None),
     ("claude-opus-4-6", None, None),
+    ("claude-opus-4-5", None, None),
     ("claude-sonnet-4-6", None, None),
     ("claude-haiku-4-5", None, None),
 ]
@@ -184,19 +186,6 @@ def test_claude_reasons_as_little_as_it_allows(
     assert usage == Usage(2000, 1500, 400, 300, 256)
 
 
-RETIRING = ("gpt-5", "o3")  # OpenAI retires both on 2026-12-11: Pydantic AI warns on each request to one
-
-
-def gpt(name: str) -> tuple[dict[str, Any], Usage]:
-    lab = Lab(OPENAI)
-    provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
-    model = OpenAIResponsesModel(name, provider=provider)
-    if name not in RETIRING:
-        return one_request(model, lab)
-    with pytest.warns(DeprecatedModelWarning, match="retirement date of 2026-12-11"):
-        return one_request(model, lab)
-
-
 # Each GPT model's reasoning effort.
 GPT_REASONING = [
     ("gpt-6.2-astra", "low"),
@@ -212,16 +201,27 @@ GPT_REASONING = [
     ("gpt-5.5", "none"),
     ("gpt-5.4", "none"),
     ("gpt-5.4-mini", "none"),
+    ("gpt-5.4-nano", "none"),
+    ("gpt-5.3-codex", "none"),
     ("gpt-5.2", "none"),
+    ("gpt-5.1", "none"),
     ("gpt-5", "minimal"),
+    ("gpt-5-mini", "minimal"),
+    ("gpt-5-nano", "minimal"),
+    ("gpt-4.1", None),  # doesn't reason
+    ("gpt-4.1-mini", None),
+    ("gpt-4o", None),
+    ("gpt-4o-mini", None),
     ("o3", "low"),  # can't stop reasoning
 ]
 
 
 @pytest.mark.parametrize(("name", "effort"), GPT_REASONING)
-def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str) -> None:
-    body, usage = gpt(name)
-    assert body["reasoning"]["effort"] == effort
+def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str | None) -> None:
+    lab = Lab(OPENAI)
+    provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
+    body, usage = one_request(OpenAIResponsesModel(name, provider=provider), lab)
+    assert body.get("reasoning", {}).get("effort") == effort
     answer = body["text"]["format"]
     assert (answer["type"], answer["strict"]) == ("json_schema", True)
     assert answer["schema"]["properties"]["ranking"]["items"]["enum"] == QUESTION.shown

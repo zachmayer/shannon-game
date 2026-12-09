@@ -86,14 +86,65 @@ api = "openai:gpt-5.2"
 released = 2025-12-11
 usd = { input = 1.75, cache_read = 0.175, cache_write = 1.75, output = 14 }
 
-# OpenAI's retirement date for both is 2026-12-11 (https://developers.openai.com/api/docs/deprecations).
-# Prices read 2026-12-07;
-# released is the date in each model's snapshot id (gpt-5-2025-08-07, o3-2025-04-16).
+# The rest are deprecated, and OpenAI gives each a retirement date
+# (https://developers.openai.com/api/docs/deprecations). released is the date in a model's snapshot id, or in
+# the changelog for GPT-5.3 Codex, which has none. Prices read 2026-12-08.
+
+# Retires 2027-04-01:
+
+["gpt-5.4-nano"]
+api = "openai:gpt-5.4-nano"
+released = 2026-03-17
+usd = { input = 0.2, cache_read = 0.02, cache_write = 0.2, output = 1.25 }
+
+["gpt-5.3-codex"]
+api = "openai:gpt-5.3-codex"
+released = 2026-02-24
+usd = { input = 1.75, cache_read = 0.175, cache_write = 1.75, output = 14 }
+
+["gpt-5.1"]
+api = "openai:gpt-5.1"
+released = 2025-11-13
+usd = { input = 1.25, cache_read = 0.125, cache_write = 1.25, output = 10 }
+
+# Retires 2027-01-14:
+
+["gpt-4.1"]
+api = "openai:gpt-4.1"
+released = 2025-04-14
+usd = { input = 2, cache_read = 0.5, cache_write = 2, output = 8 }
+
+["gpt-4.1-mini"]
+api = "openai:gpt-4.1-mini"
+released = 2025-04-14
+usd = { input = 0.4, cache_read = 0.1, cache_write = 0.4, output = 1.6 }
+
+["gpt-4o"]
+api = "openai:gpt-4o"
+released = 2024-08-06
+usd = { input = 2.5, cache_read = 1.25, cache_write = 2.5, output = 10 }
+
+["gpt-4o-mini"]
+api = "openai:gpt-4o-mini"
+released = 2024-07-18
+usd = { input = 0.15, cache_read = 0.075, cache_write = 0.15, output = 0.6 }
+
+# Retires 2026-12-11:
 
 ["gpt-5"]
 api = "openai:gpt-5"
 released = 2025-08-07
 usd = { input = 1.25, cache_read = 0.125, cache_write = 1.25, output = 10 }
+
+["gpt-5-mini"]
+api = "openai:gpt-5-mini"
+released = 2025-08-07
+usd = { input = 0.25, cache_read = 0.025, cache_write = 0.25, output = 2 }
+
+["gpt-5-nano"]
+api = "openai:gpt-5-nano"
+released = 2025-08-07
+usd = { input = 0.05, cache_read = 0.005, cache_write = 0.05, output = 0.4 }
 
 ["o3"]
 api = "openai:o3"
@@ -168,6 +219,12 @@ usd = { input = 5, cache_read = 0.5, cache_write = 6.25, output = 25 }
 api = "anthropic:claude-haiku-4-5-20251001"
 released = 2025-10-15
 usd = { input = 1, cache_read = 0.1, cache_write = 1.25, output = 5 }
+
+# Deprecated: it retires 2027-01-22. Price read 2026-12-08.
+["claude-opus-4-5"]
+api = "anthropic:claude-opus-4-5-20251101"
+released = 2025-11-24
+usd = { input = 5, cache_read = 0.5, cache_write = 6.25, output = 25 }
 
 # Google: https://aistudio.google.com/docs/pricing; release dates from its deprecations page
 

@@ -22,11 +22,11 @@
   - The game strips their links: a link's text stays, and its address goes.
   - This repo's license doesn't cover them. [Zvi's terms](https://thezvi.substack.com/about) let anyone republish a post that names its author and links back to it, and each file does both.
 - **Open model:** Gemma 4 31B, which writes the decoys. It's the best of Everything is Tokens' 64 open models on these posts, with a score of 0.774 on a scale of 0 to 1.
-- **Closed models:** [`inputs/models.toml`](inputs/models.toml), the general text models the OpenAI, Anthropic and Gemini APIs list as current, each with its release date and list prices, and its training cutoff where it needs one: 38 models. Four kinds are left out:
+- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every general text model the OpenAI, Anthropic and Gemini APIs list, each with its release date and list prices, and its training cutoff where it needs one: 48 models. Four kinds are left out:
   - Specialised models (cyber, life sciences, law, healthcare), and Claude Mythos, whose access is limited.
-  - OpenAI's Pro tier (Zach, 2026-12-07): its two models would cost more than all the others together.
+  - OpenAI's Pro tier (Zach, 2026-12-07): its models would cost more than all the others together.
   - Gemini 2.5 Flash-Lite and Gemini 4 Argon: Google's API answers that each is no longer available to new users (2026-12-07 and 2026-12-08).
-  - Deprecated models, but for GPT-5 and o3, which Zach wanted asked before OpenAI retires them on 2026-12-11.
+  - Names that lead to another model: Gemini 2.5 Pro and Flash, 3.5 Flash and 3.7 Flash, which [Google answers with newer ones](https://aistudio.google.com/docs/deprecations), `chat-latest` and the other `latest` names.
 
 ## Building a month's questions
 
@@ -115,16 +115,17 @@ Its answer:
 ```
 
 - **Models:** a closed model takes part if its training data ends before the documents' month began (Zach, 2026-12-08: "let's cut based on the training data cutoff I'd rather test more models"). That is a model released before the month, as an open model must be, or one whose lab states a training cutoff before it.
-  - Six of the 38 were released in November 2026 and take part on their cutoffs: GPT-6.2 Astra (May 18, 2026), GPT-6.2 Sol (June 1, 2026), Claude Fable 5.2 (June 2026), and Gemini 4 Carbon, Hydrogen and Neon (March 2026). `inputs/models.toml` has each lab's page.
+  - Six were released in November 2026 and take part on their cutoffs: GPT-6.2 Astra (May 18, 2026), GPT-6.2 Sol (June 1, 2026), Claude Fable 5.2 (June 2026), and Gemini 4 Carbon, Hydrogen and Neon (March 2026). `inputs/models.toml` has each lab's page.
   - A cutoff is the lab's own claim. [Results](#results) checks it against the posts' dates.
 - **Thinking:** off, or the least a model allows where it can't be turned off (Pydantic AI's `thinking=False`). What each model is sent:
 
   | Lab | Setting | Models |
   |---|---|---|
-  | OpenAI | `reasoning.effort: none` | GPT-6.1 Terra, GPT-6 Sol and Luna, GPT-5.6 Sol, Terra and Luna, GPT-5.5, 5.4, 5.4 mini and 5.2 |
-  | OpenAI | `reasoning.effort: minimal` | GPT-5 |
+  | OpenAI | `reasoning.effort: none` | GPT-6.1 Terra, GPT-6 Sol and Luna, GPT-5.6 Sol, Terra and Luna, GPT-5.5, 5.4, 5.4 mini, 5.4 nano, 5.3 Codex, 5.2 and 5.1 |
+  | OpenAI | `reasoning.effort: minimal` | GPT-5, 5 mini and 5 nano |
+  | OpenAI | no setting: they don't reason | GPT-4.1, 4.1 mini, 4o and 4o mini |
   | OpenAI | `reasoning.effort: low`, their least | GPT-6.2 Astra and Sol, GPT-6.1 Sol, GPT-6 Astra, o3 |
-  | Anthropic | no thinking: `disabled`, or no setting on the 4.x models | Claude Haiku 5.5, Opus 5, Sonnet 5, Opus 4.8, 4.7 and 4.6, Sonnet 4.6, Haiku 4.5 |
+  | Anthropic | no thinking: `disabled`, or no setting on the 4.x models | Claude Haiku 5.5, Opus 5, Sonnet 5, Opus 4.8, 4.7, 4.6 and 4.5, Sonnet 4.6, Haiku 4.5 |
   | Anthropic | `thinking: between_tools`: none before an answer | Claude Sonnet 5.5 |
   | Anthropic | `thinking: adaptive` at `effort: low`, their least | Claude Fable 5.2, 5.1 and 5, Opus 5.5 |
   | Google | `thinking_level: MINIMAL` | Gemini 3.6 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite, 3 Flash Preview |
@@ -265,6 +266,6 @@ Zach chose these on 2026-12-08, with Claude's tests to go by: twelve closed mode
 
 ## Open
 
-1. **More posts.** The 22 are all of November's. GPT-5 and o3 can't take December's: OpenAI retires both on 2026-12-11.
+1. **More posts.** The 22 are all of November's. GPT-5, 5 mini, 5 nano and o3 can't take December's: OpenAI retires them on 2026-12-11.
 2. **One family of guesses.** Every one is Gemma 4 31B's, a Google model, so the score could mix prediction with how a model takes Gemma's phrases. November shows no sign that it favors Google ([Results](#results)). Guesses from two or three families would test it better.
 3. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.
