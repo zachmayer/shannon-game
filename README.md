@@ -1,12 +1,24 @@
-# Shannon Game Bench
+# Shannon Game Benchmark
 
-Simple, effective benchmark for closed LLMs: GPT, Claude and Gemini.
+I've always wanted a quick, cheap, simple metric to measure and rank the raw intelligence of a model. It would be nice if we could measure such a metric directly, without needing judges and evaluations. OpenAI proposes [Perplexity](https://openai.com/index/perplexity-and-intelligence/) (aka cross-entropy, aka log-loss) as such a measure, and I like their approach. Anthropic has some [valid criticism](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier), chiefly that perplexity does not measure the effect of post training (aka reinforcement learning), which is where models' learn their most valuable capabilities.
 
-I show a model part of a blog post published after it was trained, and have it rank 10 phrases that might come next. The score is the weighted rank correlation between its ranking and the right ranking (I use Spearman's rho, and weight by 1/rank).
+Here is one theory: perplexity is a good measure of a model's raw intelligence (aka "big model smell"), which also measure its ability to learn complex behaivors in RL. GPT 3.5 was smart enough to learn to be a chatbot. Sonnet 3.5 was smart enough to learn to be a coding agent, and so on. Smarter models have more that they can learn in RL, which still makes perplexity a good measure of a models' innate capability. I also like removing thinking from the equation as a free variable, as it makes test easier and cheaper to run.
 
-Scores range from -1 to 1, and random guessing scores 0. Higher = more intelligent.
+Unfortunately, we can't measure perplexity ourselves with the closed models, because no labs expose token-by-token probabilities. But we can infer something very similar to perplexity by:
 
-*Drafted by Claude, reviewed by me.*
+1. Taking a random passage from a text
+2. Removing the last 6 tokens of that passage
+3. Sample ~8 completions from a local LLM (in this case Gemma 4 with a temperature of 1)
+4. Add a random completetion
+5. Ask the model nicely not to think, then have it rank the 10 completions (1 real, 1 fake, 8 samples)
+
+[Measuring Pretraining Perplexity Through a Black Box](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md) shows that this approach correlates pretty well with the perplexity figures published by OpenAI and Anthropic, and we can run it ourselves.
+
+I used Zvi's posts from November 2026 in [Don't Worry About the Vase](https://thezvi.substack.com/) as my texts. I chose 5 random passages per text. For each model from OpenAI/Gemini/Anthripic, I asked it to rank the real passage, sampled passages, and random passages, and then computed rank correllation (specifically Spearman's rho, with parabolic or 1/place weights) of the predicted vs actual rankings.
+
+Claude Shannon had a similar problem in 1951. He wanted to measure the entropy of English, but people don't predict word probabilities. So Shannon measured how many guesses it took a person to guess the next hidden letter of a text— this benchmark bears a strong similarity to Shannon's game.
+
+You can work through some examples of the approach [here](LINK TO HOTED HTML PAGE ON GITHUB PAGES]. It's simpler than it sounds. Scores range from -1 to 1. 0 is random guessing 1 is perfectly ranked, and -1 is the inverse of perfect ranks.
 
 <!-- results:start -->
 |   Rank | Model                  |   Score |   Thought |   Cost per 1,000 documents | Lab       | Released     |
@@ -50,65 +62,20 @@ Scores range from -1 to 1, and random guessing scores 0. Higher = more intellige
 |     37 | gpt-5.6-luna           |   0.312 |        0% |                      $2.04 | OpenAI    | 2026-07-09   |
 |     38 | gemini-3.5-flash-lite  |   0.280 |        0% |                      $4.14 | Google    | 2026-07-21   |
 
-Thought is how often the model thought before answering, even though I told it not to.
+Some models thought some percent of the time, despite being asked not too. The ranking is noisy: models within about 0.04 of each other could swap.
 
-Models within about 0.04 of each other could swap on another month's posts: the ranking is noisy.
-
-\* Came out after some of these posts, but its lab says its training data ends before any of them.
+Additionally, some models technically came out in December, but I included if their labs say their training cutoff ends prior to November 2026. I marked those models with a  \*.
 
 [![Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked](docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg)
 
 Open the chart and hover over a point to see which model it is.
 <!-- results:end -->
 
-## Details
-
-My [Everything is Tokens Benchmark](https://github.com/zachmayer/everything-is-tokens) measures how well open-weight LLMs predict the next token, which is an LLM's core skill. To do that, I need the probabilities the model gives to each token, but closed LLMs don't let you see those.
-
-Claude Shannon had the same problem in 1951. He wanted to measure the entropy of English, but people can't tell you their probabilities either. So he made it a game: hide the next letter of a text, and count how many guesses it takes a person to get it.
-
-That suggests a simple, effective benchmark for closed LLMs: play Shannon's game, but make it multiple choice. The model ranks 10 phrases that might come next.
-
-I use the same texts as Everything is Tokens: the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026, after these models were trained. Zvi quotes a lot of people, which adds an interesting bit of difficulty: sometimes the model has to continue Zvi, and sometimes it has to continue the quote.
-
-## Game
-
-I pick 10 random places in each post. At each place, the model reads the last 900 characters, and then ranks 10 phrases of about 5 words each. The right ranking is:
-- **1st:** the real phrase.
-- **2nd to 9th:** 8 decoys from Gemma 4 31B, sorted by how likely Gemma thinks they are. Gemma's the best open model on Everything is Tokens, and it isn't one of the models I'm testing.
-- **10th:** a random phrase from somewhere else in the post.
-
-## Score
-
-The score is Spearman's rho, which is the correlation between the model's ranks and the right ranks. I used it all the time in undergraduate ecology, and it's always made more sense to me than Kendall's tau.
-
-Getting the first phrase right matters the most, so I use hyperbolic weights, which is a fancy way of saying 1/rank: the real phrase gets a weight of 1, the top decoy gets a weight of 1/2, and so on, down to 1/10 for the random phrase. I still like ranking the full list, because it gives partial credit. For example, a model that puts the real phrase 2nd does a lot better than a model that puts it last:
-
-| Model's ranking | Score |
-|:---|---:|
-| Right order | 1 |
-| Real phrase 2nd, the rest in order | 0.97 |
-| Real phrase 5th, the rest in order | 0.61 |
-| Real phrase last, the rest in order | -0.12 |
-| Random (on average) | 0 |
-| Backwards | -1 |
-
-A model's score is its average over all 220 questions (22 posts x 10 places).
-
-## Thinking
-
-Some models don't let you turn thinking off, and I don't want a model to look better just because it got to think. So I set each model to the least thinking it allows, and tell it not to think. A few think anyway (o3 almost always does), so the table shows how often. I'm suspicious of any model that thinks a lot.
-
-## Compute
-
-I run the closed models through their labs' APIs, and Gemma on [Modal](https://modal.com). Cost is what the lab charges for 1,000 documents (10 questions each), at list prices.
-
 ## Run it yourself
 
-Requirements:
+I run the closed models through their labs' APIs, and Gemma on [Modal](https://modal.com). Cost is what the lab charges for 1,000 documents (10 questions each), at list prices. November's questions are already in this repo. To [build another month's](METHOD_DETAILS.md#building-a-months-questions), you need a Modal account.
 
-- [uv](https://docs.astral.sh/uv/)
-- [API keys](#api-keys) for the models you want to test
+Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `GOOGLE_API_KEY` in your environment (you only need keys for the labs you want to test). Give each key its own project with a spend limit, and make it expire if you can:
 
 ```sh
 make help       # every target
@@ -118,18 +85,14 @@ make report     # the table and chart, for the models you tested
 make check      # lint, types and tests
 ```
 
-November's questions are already in this repo. To [build another month's](METHOD_DETAILS.md#building-a-months-questions), you need a Modal account.
-
 - [Method details](METHOD_DETAILS.md)
 - [Outputs](outputs/README.md)
+- [uv](https://docs.astral.sh/uv/)
+- [API keys](#api-keys) for the models you want to test
 
-### API keys
-
-Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `GOOGLE_API_KEY` in your environment (you only need keys for the labs you want to test). Give each key its own project with a spend limit, and make it expire if you can:
-
-- **Anthropic:** a [workspace](https://platform.claude.com/settings/workspaces) with a monthly [spend limit](https://platform.claude.com/spending/spend-limits), then a [key](https://platform.claude.com/keys/api-keys) scoped to it, with an expiry.
-- **OpenAI:** a project with a monthly spend limit and "Enforce a hard limit" on, then a [key](https://platform.openai.com/api-keys) in it, with an expiration.
-- **Gemini:** an AI Studio project with a monthly [spend cap](https://aistudio.google.com/spend), then a [key](https://aistudio.google.com/api-keys) in it. Gemini keys don't expire: delete it after the run.
+- **Anthropic:** a [workspace](https://platform.claude.com/settings/workspaces) then a [key](https://platform.claude.com/keys/api-keys) scoped to it.
+- **OpenAI:** a [project](LINK NEEDED) then a [key](https://platform.openai.com/api-keys) in it.
+- **Gemini:** an AI Studio [project](LINK NEEDED) then a [key](https://aistudio.google.com/api-keys) in it/
 
 ## References
 
