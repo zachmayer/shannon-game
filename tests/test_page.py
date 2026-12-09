@@ -18,7 +18,8 @@ def test_an_article_links_each_phrase_to_its_candidates_and_the_post_to_the_orig
     )
     assert page.article(post("doc_a", text), [three, fives]) == (
         "<h1>A post</h1>\n"
-        '<p class="muted">By Zvi Mowshowitz, November 17, 2026 '
+        '<p class="muted">By Zvi Mowshowitz, November 17, 2026, on '
+        '<a href="https://thezvi.substack.com/">Don&rsquo;t Worry About the Vase</a> '
         '(<a href="https://example.com/doc_a">original post</a>)</p>\n'
         f"<p>One <strong>two {first}<sup>1</sup>three</a></strong>{first} four,</a> "
         f"{second}<sup>2</sup>“five” or</a> six.</p>\n"

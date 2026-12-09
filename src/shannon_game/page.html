@@ -34,7 +34,8 @@ nav {
 .group > [aria-current] { background: var(--ink); color: var(--page); }
 select { width: 20rem; min-width: 0; border: 0; background: var(--page); font: inherit; text-overflow: ellipsis; }
 
-main { min-height: 100vh; padding: 1.5rem 1.25rem 5rem; }
+main { min-height: 85vh; padding: 1.5rem 1.25rem 3rem; }
+footer { padding: 1rem 1.25rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .92rem; text-align: center; }
 section { max-width: 43rem; margin: 0 auto; }
 #score { max-width: 58rem; } /* a wide table */
 h1 { margin: 0; font-size: 1.7rem; line-height: 1.25; }
@@ -81,11 +82,7 @@ textarea { display: block; width: 100%; height: 9rem; margin-bottom: 1rem; paddi
   <div class="group" id="phrases"><span>Phrase</span></div>
 </nav>
 <main>
-  <section id="article">
-    <p class="muted">How the <a href="https://github.com/zachmayer/shannon-game">Shannon Game Benchmark</a> works:
-      pick a post, click one of its 10 highlighted phrases, give the prompt to any model, and score its answer.</p>
-    <div id="text"></div>
-  </section>
+  <section id="article"></section>
   <section id="continuations">
     <p id="lead" class="muted"></p>
     <table>
@@ -106,7 +103,7 @@ textarea { display: block; width: 100%; height: 9rem; margin-bottom: 1rem; paddi
         <table>
           <thead>
             <tr>
-              <th>Continuation</th><th>Right rank<br>x</th><th>Model’s rank<br>y</th><th>Weight<br>w = 1/x</th>
+              <th>Continuation</th><th>Actual rank<br>x</th><th>Predicted rank<br>y</th><th>Weight<br>w = 1/x</th>
               <th id="xx"></th><th id="yy"></th><th id="xy"></th>
             </tr>
           </thead>
@@ -114,11 +111,14 @@ textarea { display: block; width: 100%; height: 9rem; margin-bottom: 1rem; paddi
           <tfoot id="sums"></tfoot>
         </table>
       </div>
-      <p>The score is Spearman’s rho, weighted by w: <span id="division"></span></p>
-      <p class="muted"><span id="means"></span> are the average x and y, weighted by w.</p>
+      <p>Weighted Spearman’s rho = <span id="division"></span></p>
     </div>
   </section>
 </main>
+<footer>
+  <a href="https://github.com/zachmayer/shannon-game">Shannon Game Benchmark</a> · Posts by Zvi Mowshowitz, from
+  <a href="https://thezvi.substack.com/">Don’t Worry About the Vase</a>
+</footer>
 <script type="application/json" id="posts">{{posts}}</script>
 <script>
 const POSTS = JSON.parse(document.getElementById('posts').textContent);
@@ -168,9 +168,9 @@ function draw() {
   });
   get('phrases').querySelectorAll('a').forEach((link, i) => point(link, address(post, view, i + 1), i + 1 === n));
 
-  if (get('text').dataset.slug !== post.slug) {
-    get('text').innerHTML = post.article;
-    get('text').dataset.slug = post.slug;
+  if (get('article').dataset.slug !== post.slug) {
+    get('article').innerHTML = post.article;
+    get('article').dataset.slug = post.slug;
   }
   for (const link of document.querySelectorAll('.phrase')) link.classList.toggle('chosen', Number(link.dataset.n) === n);
 
@@ -244,9 +244,8 @@ function drawScore() {
   get('yy').textContent = `w(y − ${meanY})²`;
   get('xy').textContent = `w(x − ${meanX})(y − ${meanY})`;
   fill(get('rows'), rows.map((row, i) => [question.official[i], row.x, row.y, ...terms(row)]));
-  fill(get('sums'), [['Sum', '', '', ...terms(sums)]]);
+  fill(get('sums'), [['Average, weighted', meanX, meanY, '', '', '', ''], ['Sum', '', '', ...terms(sums)]]);
   get('division').textContent = `${sumXY} / √(${sumXX} × ${sumYY}) = ${fixed(rho, 2)}`;
-  get('means').textContent = `${meanX} and ${meanY}`;
 
   const all = Array.from(answers, ([question, answer]) => ranks(question, answer)).filter(Boolean);
   const average = all.reduce((total, each) => total + score(each).rho, 0) / all.length;

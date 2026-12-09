@@ -88,7 +88,11 @@ def article(post: Document, questions: list[Question]) -> str:
         else:
             pieces.append(piece)
     date = f"{post.published:%B} {post.published.day}, {post.published.year}"
-    byline = f'By Zvi Mowshowitz, {date} (<a href="{escape(post.url)}">original post</a>)'
+    byline = (
+        f"By Zvi Mowshowitz, {date}, on "
+        '<a href="https://thezvi.substack.com/">Don&rsquo;t Worry About the Vase</a> '
+        f'(<a href="{escape(post.url)}">original post</a>)'
+    )
     return "".join(pieces).replace("</h1>", f'</h1>\n<p class="muted">{byline}</p>', 1)
 
 
