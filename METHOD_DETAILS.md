@@ -115,7 +115,7 @@ Its answer:
 {"ranking": ["(the likeliest)", "(the other nine)"]}
 ```
 
-- **Models:** a closed model takes part if its training data ends before the documents' month began (Zach, 2026-12-08: "let's cut based on the training data cutoff I'd rather test more models"). That is a model released before the month, as an open model must be, or one whose lab states a training cutoff before it.
+- **Models:** a closed model takes part if its training data ends before the documents' month began (Zach's choice, to test more models). That is a model released before the month, as an open model must be, or one whose lab states a training cutoff before it.
   - Six were released in November 2026 and take part on their cutoffs: GPT-6.2 Astra (May 18, 2026), GPT-6.2 Sol (June 1, 2026), Claude Fable 5.2 (June 2026), and Gemini 4 Carbon, Hydrogen and Neon (March 2026). `inputs/models.toml` has each lab's page.
   - A cutoff is the lab's own claim. [Results](#results) checks it against the posts' dates.
 - **Thinking:** off, or the least a model allows where it can't be turned off (Pydantic AI's `thinking=False`). What each model is sent:
