@@ -1,5 +1,28 @@
 # Shannon Game Benchmark
 
+## TL;DR
+
+A quick, cheap, simple metric to measure and rank the raw intelligence of a model: have it rank 10 completions of a passage (1 real, 8 sampled, 1 random). Scores range from -1 to 1: 1 is a perfect ranking, 0 is random guessing, and -1 is exactly backwards.
+
+The Pareto frontier (no other model scores higher for less):
+
+<!-- frontier:start -->
+| Model                  |   Score |   Cost per 1,000 documents |
+|:-----------------------|--------:|---------------------------:|
+| claude-fable-5-2       |   0.570 |                    $122.27 |
+| gpt-6.2-astra          |   0.558 |                     $75.95 |
+| gemini-4-carbon        |   0.541 |                     $49.37 |
+| gemini-4-neon          |   0.531 |                     $39.86 |
+| gpt-6.1-sol            |   0.508 |                     $18.77 |
+| gemini-3.8-flash       |   0.467 |                      $8.08 |
+| gemini-3-flash-preview |   0.383 |                      $4.43 |
+| claude-haiku-5-5       |   0.358 |                      $1.52 |
+| gpt-6-luna             |   0.334 |                      $0.94 |
+| gpt-5-nano             |   0.126 |                      $0.90 |
+<!-- frontier:end -->
+
+## Details
+
 I've always wanted a quick, cheap, simple metric to measure and rank the raw intelligence of a model. It would be nice if we could measure it directly, without needing judges and evaluations. OpenAI proposes [perplexity](https://openai.com/index/perplexity-and-intelligence/) (aka cross-entropy, aka log-loss) as such a measure, and I like their approach. Anthropic has some [valid criticism](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier), chiefly that perplexity doesn't measure the effect of post-training (mostly reinforcement learning, aka RL), which is where models learn many of their most valuable capabilities.
 
 Here's one theory: perplexity is a good measure of a model's raw intelligence (aka "big model smell"), and therefore of its ability to learn complex behaviors in RL. GPT-3.5 was smart enough to learn to be a chatbot, Sonnet 3.5 was smart enough to learn to be a coding agent, and so on. Smarter models can learn more in RL, which still makes perplexity a good measure of a model's innate capability. I also like removing thinking from the equation as a free variable, as it makes the test easier and cheaper to run.
@@ -18,7 +41,7 @@ I used the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](htt
 
 Claude Shannon had a similar problem [in 1951](https://sites.socsci.uci.edu/~rfutrell/teaching/itl-davis/readings/shannon1951prediction.pdf). He wanted to measure the entropy of English, but people can't tell you their probabilities. So Shannon measured how many guesses it took a person to get the next letter of a text. This benchmark bears a strong similarity to Shannon's game.
 
-You can [work through some examples](https://zachmayer.github.io/shannon-game/) of the approach: it's simpler than it sounds. Scores range from -1 to 1: 1 is a perfect ranking, 0 is random guessing, and -1 is exactly backwards.
+You can [work through some examples](https://zachmayer.github.io/shannon-game/) of the approach: it's simpler than it sounds.
 
 <!-- results:start -->
 |   Rank | Model                  |   Score |   Thought |   Cost per 1,000 documents | Lab       | Released     |

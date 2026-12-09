@@ -1,8 +1,9 @@
 """Report: how each closed model ranked each question's candidates, from its cached answers. In git:
 outputs/results/ranks.csv, one row per model and question, from which any measure can be made again;
-outputs/results/models.csv, one row per model; and the README's ranking with its chart of score against
-cost. A model is reported once it has answered every question: models are compared on the same ones. Its
-answers to the no-passage control are reported beside them, and never scored with them."""
+outputs/results/models.csv, one row per model; and the README's table of the Pareto frontier, and its
+ranking with a chart of score against cost. A model is reported once it has answered every question: models
+are compared on the same ones. Its answers to the no-passage control are reported beside them, and never
+scored with them."""
 
 import csv
 from dataclasses import astuple, dataclass, fields
@@ -12,7 +13,7 @@ import pandas as pd
 
 from shannon_game import closed, score
 from shannon_game.answers import cache, control, control_questions
-from shannon_game.chart import cost_chart
+from shannon_game.chart import cost_chart, pareto
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.month import Document
 from shannon_game.questions import Question
@@ -23,7 +24,8 @@ README = Path("README.md")
 CHART = Path("docs/charts/all.svg")
 # Where the chart opens on its own, so a browser names the model under the pointer.
 CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
-START, END = "<!-- results:start -->", "<!-- results:end -->"  # the README's results go between these
+# The README's blocks: each goes between markers of its name, <!-- results:start --> and <!-- results:end -->.
+RESULTS, FRONTIER = "results", "frontier"
 SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's passage column: whether the model read it
 TOKENS = [field.name for field in fields(Usage)]
 RANK_COLUMNS = ["model", "doc_id", "cut", "passage", "ranks", "requests", *TOKENS, "usd"]
@@ -168,6 +170,20 @@ def ranking(table: pd.DataFrame, late: set[str]) -> str:
     return shown.to_markdown(index=False, colalign=aligned, disable_numparse=True)
 
 
+def frontier(table: pd.DataFrame) -> str:
+    """The README's short table: the models on the Pareto frontier, best score first."""
+    points = dict(zip(table.index, zip(table["usd_per_1000"], table["score"], strict=True), strict=True))
+    best = table.loc[pareto(points)[::-1]]
+    shown = pd.DataFrame(
+        {
+            "Model": best.index,
+            "Score": best["score"].map("{:.3f}".format).to_numpy(),
+            "Cost per 1,000 documents": best["usd_per_1000"].map("${:,.2f}".format).to_numpy(),
+        }
+    )
+    return shown.to_markdown(index=False, colalign=("left", "right", "right"), disable_numparse=True)
+
+
 def swap_gap(rows: list[Rank], order: list[str]) -> float:
     """How close in score two models must be for another month's documents to plausibly swap them: twice the
     standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs.
@@ -176,7 +192,7 @@ def swap_gap(rows: list[Rank], order: list[str]) -> float:
 
 
 def block(rows: list[Rank], table: pd.DataFrame, late: set[str]) -> str:
-    """What goes between the README's results markers."""
+    """The README's results: the ranking, its notes and the chart."""
     parts = [ranking(table, late), THOUGHT_NOTE]
     if len(table) > 1 and len({row.doc_id for row in rows}) > 1:
         gap = swap_gap(rows, list(table.index))
@@ -189,17 +205,18 @@ def block(rows: list[Rank], table: pd.DataFrame, late: set[str]) -> str:
     return "\n\n".join(parts)
 
 
-def with_results(readme: str, results: str) -> str:
-    """The README with the text between its results markers replaced."""
-    before, rest = readme.split(START)
-    _, after = rest.split(END)
-    return f"{before}{START}\n{results}\n{END}{after}"
+def with_block(readme: str, name: str, text: str) -> str:
+    """The README with the text between its markers of that name replaced."""
+    start, end = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
+    before, rest = readme.split(start)
+    _, after = rest.split(end)
+    return f"{before}{start}\n{text}\n{end}{after}"
 
 
 def report(
     models: list[ClosedModel], documents: dict[str, Document], questions: list[Question]
 ) -> pd.DataFrame | None:
-    """Write ranks.csv, models.csv, the README's results and its chart. Returns models.csv's table: None if
+    """Write ranks.csv, models.csv, the README's blocks and its chart. Returns models.csv's table: None if
     no model has answered every question yet."""
     hidden_questions = control_questions(questions)
     rows: list[Rank] = []
@@ -215,13 +232,17 @@ def report(
     readme = README.read_text(encoding="utf-8")
     if not rows:
         CLOSED_SCORES.write_text(",".join(["model", *MODEL_COLUMNS]) + "\n")
-        README.write_text(with_results(readme, NOT_YET), encoding="utf-8")
+        for name in (FRONTIER, RESULTS):
+            readme = with_block(readme, name, NOT_YET)
+        README.write_text(readme, encoding="utf-8")
         return None
     table = model_table(rows, hidden_rows, models)
     table.to_csv(CLOSED_SCORES, index_label="model", lineterminator="\n")
     began = closed.month_began(documents.values())
     late = {model.name for model in models if model.released >= began}
-    README.write_text(with_results(readme, block(rows, table, late)), encoding="utf-8")
+    readme = with_block(readme, FRONTIER, frontier(table))
+    readme = with_block(readme, RESULTS, block(rows, table, late))
+    README.write_text(readme, encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)
     cost_chart(table, CHART)
     return table

@@ -21,7 +21,10 @@ QUESTIONS = [FIRST, SECOND, THIRD]
 CLAUDE = ClosedModel("claude", "anthropic:claude", date(2026, 9, 1), 4.0, 0.2, 5.0, 20.0)
 GPT = ClosedModel("gpt", "openai:gpt", date(2026, 10, 1), 2.0, 0.1, 2.5, 10.0)
 GEMINI = ClosedModel("gemini", "google:gemini", date(2026, 8, 1), 1.0, 0.1, 1.0, 5.0)
-README = "# Bench\n\nOne line.\n\n<!-- results:start -->\nold\n<!-- results:end -->\n\n## Details\n"
+README = (
+    "# Bench\n\n<!-- frontier:start -->\nold\n<!-- frontier:end -->\n\n"
+    "One line.\n\n<!-- results:start -->\nold\n<!-- results:end -->\n\n## Details\n"
+)
 Ranks = tuple[int, ...] | None  # the rank an answer gives each candidate, in the official order
 
 
@@ -131,7 +134,9 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
     readme = Path("README.md").read_text()
     before, rest = readme.split("<!-- results:start -->\n")
     block, after = rest.split("\n<!-- results:end -->")
-    assert (before, after) == ("# Bench\n\nOne line.\n\n", "\n\n## Details\n")
+    assert before.startswith("# Bench\n\n<!-- frontier:start -->\n| Model")
+    assert before.endswith(" |\n<!-- frontier:end -->\n\nOne line.\n\n")
+    assert after == "\n\n## Details\n"
     lines = block.splitlines()
     assert cells(lines[0]) == [
         "Rank",
@@ -155,6 +160,19 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
     svg = report.CHART.read_text()
     assert re.search(rf"<title>claude: score {claude:.3f} \(.*?\), \$9.00 per 1,000 documents,", svg)
     assert "<title>gemini" not in svg  # it hasn't answered every question
+
+
+@pytest.mark.usefixtures("run")
+@pytest.mark.parametrize(("price", "names"), [(10.0, ["claude", "gpt"]), (100.0, ["claude"])])
+def test_the_readme_gets_the_models_that_none_beats_on_both_score_and_cost(
+    price: float, names: list[str]
+) -> None:
+    report.report([replace(GPT, output_usd=price), CLAUDE], DOCUMENTS, QUESTIONS)
+    _, rest = Path("README.md").read_text().split("<!-- frontier:start -->\n")
+    heading, _, *rows = rest.split("\n<!-- frontier:end -->")[0].splitlines()
+    assert cells(heading) == ["Model", "Score", "Cost per 1,000 documents"]
+    assert [cells(row)[0] for row in rows] == names
+    assert cells(rows[0]) == ["claude", f"{(1 + score((2, 1, 3, 4))) / 3:.3f}", "$9.00"]
 
 
 def test_a_report_on_no_answers_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

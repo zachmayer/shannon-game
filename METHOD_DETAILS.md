@@ -177,7 +177,7 @@ What `make report` writes:
   - `no_passage`: its score on the control, empty if it wasn't asked
   - `usd`, `usd_per_1000`: what its answers cost in all, and per 1,000 documents
   - `lab`, `released`, and `cutoff`: the training cutoff `inputs/models.toml` records for it, empty if none
-- The README's ranking, between its `results` markers, and `docs/charts/all.svg`. A `*` on a release date marks a model released once the month had begun.
+- The README's ranking, between its `results` markers, its table of the Pareto frontier, between its `frontier` markers, and `docs/charts/all.svg`. A `*` on a release date marks a model released once the month had begun.
 
 Code: `src/shannon_game/score.py`, `report.py` and `chart.py`.
 
