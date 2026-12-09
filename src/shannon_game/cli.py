@@ -5,7 +5,7 @@ import asyncio
 import click
 from pydantic_ai.exceptions import UserError
 
-from shannon_game import closed, month, questions, report
+from shannon_game import closed, month, page, questions, report
 from shannon_game.answers import cache
 from shannon_game.answers.run import Run
 
@@ -26,6 +26,17 @@ def questions_command() -> None:
         raise click.ClickException(str(error)) from error
     questions.write(all_questions)
     click.echo(f"{len(all_questions):,} questions in {questions.CANDIDATES}, with phrases by {model.name}")
+
+
+@main.command("page")
+def page_command() -> None:
+    """Build docs/index.html, the page that walks through every question, from the questions (make questions)
+    and the open model's samples (make samples)."""
+    try:
+        page.write(month.documents(), questions.read(), month.GEMMA)
+    except ValueError as error:  # no samples
+        raise click.ClickException(str(error)) from error
+    click.echo(f"every question is in {page.PAGE}")
 
 
 @main.command("answers")

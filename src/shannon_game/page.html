@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"> <!-- a search should find the original posts -->
+<title>Shannon Game Benchmark</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fff, #191919);
+  --ink: light-dark(#191919, #e6e7ea);
+  --muted: light-dark(#636870, #a0a4ab);
+  --line: light-dark(#dfe3e8, #3a3c42);
+  --link: light-dark(#1d4ed8, #8ab4ff);
+  --phrase: light-dark(#fff3bf, #5b4d18);
+  --chosen: light-dark(#ffe169, #f4c542);
+  --on-chosen: #15130a;
+}
+* { box-sizing: border-box; }
+html { overflow-y: scroll; } /* a scroll bar in every tab, so the header never moves */
+body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.65 system-ui, sans-serif; }
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+
+nav {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1rem; padding: .55rem 1rem;
+  background: var(--page); border-bottom: 1px solid var(--line); font-size: .92rem;
+}
+.group { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.group > * { padding: .2rem .7rem; color: inherit; text-decoration: none; }
+.group > span { color: var(--muted); }
+.group > [aria-current] { background: var(--ink); color: var(--page); }
+select { width: 20rem; min-width: 0; border: 0; background: var(--page); font: inherit; text-overflow: ellipsis; }
+
+main { min-height: 100vh; padding: 1.5rem 1.25rem 5rem; }
+section { max-width: 43rem; margin: 0 auto; }
+#score { max-width: 58rem; } /* a wide table */
+h1 { margin: 0; font-size: 1.7rem; line-height: 1.25; }
+h2, h3, h4, h5, h6 { margin: 2rem 0 .5rem; font-size: 1.25rem; line-height: 1.35; }
+p { margin: 0 0 1rem; overflow-wrap: anywhere; }
+ul, ol { margin: 0 0 1rem; padding-left: 1.5rem; }
+hr { margin: 2rem 0; border: 0; border-top: 1px solid var(--line); }
+blockquote { margin: 0 0 1rem; padding-left: 1rem; border-left: 3px solid var(--line); }
+.muted { color: var(--muted); }
+.phrase { padding: 2px 0; background: var(--phrase); color: inherit; text-decoration: none; }
+.phrase.chosen, #official tr:first-child, #rows tr:first-child { background: var(--chosen); color: var(--on-chosen); }
+.phrase sup { padding: 0 .2em; font-size: .65em; font-weight: 700; line-height: 0; }
+
+#lead { white-space: pre-wrap; }
+.wide { margin-bottom: 1rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: .35rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+th { color: var(--muted); font-size: .8rem; font-weight: 500; line-height: 1.4; vertical-align: bottom; }
+#continuations :is(th, td):last-child, #score :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
+tfoot td { border: 0; font-weight: 700; }
+pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 14.5px/1.6 ui-monospace, Menlo, monospace; }
+button, textarea { border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: inherit; font: inherit; font-size: .92rem; }
+button { margin-bottom: 1rem; padding: .2rem .9rem; cursor: pointer; }
+textarea { display: block; width: 100%; height: 9rem; margin-bottom: 1rem; padding: .6rem .8rem; resize: vertical; }
+#rho { font-size: 1.7rem; font-weight: 700; }
+
+@media (max-width: 40rem) {
+  nav { padding: .5rem; }
+  .group:first-child { width: 100%; }
+  .group > * { padding: .2rem .55rem; }
+  .group > span { display: none; }
+  select { flex: 1; }
+}
+</style>
+</head>
+<body>
+<nav>
+  <div class="group">
+    <a id="previous" aria-label="Previous post">‹</a>
+    <select id="post" aria-label="Post"></select>
+    <a id="next" aria-label="Next post">›</a>
+  </div>
+  <div class="group" id="views"></div>
+  <div class="group" id="phrases"><span>Phrase</span></div>
+</nav>
+<main>
+  <section id="article">
+    <p class="muted">How the <a href="https://github.com/zachmayer/shannon-game">Shannon Game Benchmark</a> works:
+      pick a post, click one of its 10 highlighted phrases, give the prompt to any model, and score its answer.</p>
+    <div id="text"></div>
+  </section>
+  <section id="continuations">
+    <p id="lead" class="muted"></p>
+    <table>
+      <thead><tr><th>Rank</th><th>Continuation</th><th>From</th><th>Log prob</th></tr></thead>
+      <tbody id="official"></tbody>
+    </table>
+  </section>
+  <section id="prompt">
+    <button id="copy">Copy</button>
+    <pre id="asked"></pre>
+  </section>
+  <section id="score">
+    <textarea id="answer" aria-label="A model’s answer" placeholder="Paste a model’s answer to the prompt."></textarea>
+    <p id="problem"></p>
+    <div id="result">
+      <p>Score: <span id="rho"></span> <span id="average" class="muted"></span></p>
+      <div class="wide">
+        <table>
+          <thead>
+            <tr>
+              <th>Continuation</th><th>Right rank<br>x</th><th>Model’s rank<br>y</th><th>Weight<br>w = 1/x</th>
+              <th id="xx"></th><th id="yy"></th><th id="xy"></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+          <tfoot id="sums"></tfoot>
+        </table>
+      </div>
+      <p>The score is Spearman’s rho, weighted by w: <span id="division"></span></p>
+      <p class="muted"><span id="means"></span> are the average x and y, weighted by w.</p>
+    </div>
+  </section>
+</main>
+<script type="application/json" id="posts">{{posts}}</script>
+<script>
+const POSTS = JSON.parse(document.getElementById('posts').textContent);
+const VIEWS = ['article', 'continuations', 'prompt', 'score'];
+const answers = new Map(); // each question's pasted answer
+let post, view, n, question; // what the address shows: #post/view/phrase
+
+const get = id => document.getElementById(id);
+const fixed = (value, digits) => value.toFixed(digits).replace('-', '−');
+const address = (post, view, n) => '#' + [post.slug, view, n].filter(Boolean).join('/');
+const toPost = other => address(other, view, view === 'article' ? null : n); // an article opens at its top
+
+function add(parent, tag, text = '') {
+  const child = document.createElement(tag);
+  child.textContent = text;
+  parent.append(child);
+  return child;
+}
+
+function fill(body, rows) {
+  body.replaceChildren();
+  for (const cells of rows) {
+    const row = add(body, 'tr');
+    for (const cell of cells) add(row, 'td', cell);
+  }
+}
+
+function point(link, href, current) {
+  link.href = href;
+  link.ariaCurrent = current ? 'true' : null;
+}
+
+function draw() {
+  const [slug, asked, phrase] = location.hash.slice(1).split('/');
+  post = POSTS.find(each => each.slug === slug) ?? POSTS[0];
+  view = VIEWS.includes(asked) ? asked : 'article';
+  n = post.questions[phrase - 1] ? Number(phrase) : 1;
+  question = post.questions[n - 1];
+
+  const at = POSTS.indexOf(post);
+  get('post').selectedIndex = at;
+  get('previous').href = toPost(POSTS.at(at - 1));
+  get('next').href = toPost(POSTS[(at + 1) % POSTS.length]);
+  VIEWS.forEach((each, i) => {
+    point(get('views').children[i], address(post, each, n), each === view);
+    get(each).hidden = each !== view;
+  });
+  get('phrases').querySelectorAll('a').forEach((link, i) => point(link, address(post, view, i + 1), i + 1 === n));
+
+  if (get('text').dataset.slug !== post.slug) {
+    get('text').innerHTML = post.article;
+    get('text').dataset.slug = post.slug;
+  }
+  for (const link of document.querySelectorAll('.phrase')) link.classList.toggle('chosen', Number(link.dataset.n) === n);
+
+  get('lead').textContent = `… ${question.lead} …`;
+  const last = question.official.length - 1;
+  fill(get('official'), question.official.map((text, i) => [
+    i + 1, text, i === 0 ? 'Real' : i === last ? 'Random' : 'Gemma',
+    i === 0 || i === last ? '' : fixed(question.logprobs[i - 1], 1),
+  ]));
+  get('asked').textContent = question.prompt;
+  drawScore();
+
+  if (view === 'article' && phrase) document.querySelector('.phrase.chosen').scrollIntoView({block: 'center'});
+  else scrollTo(0, 0);
+}
+
+// Letters and digits, in lower case: what a phrase and a model's copy of it share.
+const plain = text => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+// The question's phrases that an answer holds, in its order, each as its place in the right order, from 0.
+function found(question, answer) {
+  const phrases = question.official.map(plain);
+  const longest = phrases.toSorted((a, b) => b.length - a.length).join('|');
+  const matches = plain(answer).matchAll(new RegExp(`(?:^| )(${longest})(?= |$)`, 'g'));
+  return Array.from(matches, match => phrases.indexOf(match[1]));
+}
+
+// The answer's rank of each phrase, in the right order: null unless it holds each of them once.
+function ranks(question, answer) {
+  const places = found(question, answer), all = question.official.length;
+  if (places.length !== all || new Set(places).size !== all) return null;
+  return question.official.map((_, i) => places.indexOf(i) + 1);
+}
+
+// What keeps an answer from being a ranking.
+function problem(question, answer) {
+  const places = found(question, answer);
+  if (!places.length) return 'None of the ten continuations is in this answer.';
+  const list = phrases => phrases.map(phrase => `“${phrase}”`).join(', ');
+  const missing = question.official.filter((_, i) => !places.includes(i));
+  const repeated = question.official.filter((_, i) => places.indexOf(i) !== places.lastIndexOf(i));
+  return [missing.length && `Missing: ${list(missing)}.`, repeated.length && `More than once: ${list(repeated)}.`]
+    .filter(Boolean).join(' ');
+}
+
+// Spearman's rho of an answer's ranks and the right ones, weighted by 1/the right rank, and its workings.
+function score(ranks) {
+  const rows = ranks.map((y, i) => ({x: i + 1, y, w: 1 / (i + 1)}));
+  const sum = term => rows.reduce((total, row) => total + term(row), 0);
+  const w = sum(row => row.w), x = sum(row => row.w * row.x) / w, y = sum(row => row.w * row.y) / w;
+  for (const row of rows) {
+    row.xx = row.w * (row.x - x) ** 2;
+    row.yy = row.w * (row.y - y) ** 2;
+    row.xy = row.w * (row.x - x) * (row.y - y);
+  }
+  const sums = {w, xx: sum(row => row.xx), yy: sum(row => row.yy), xy: sum(row => row.xy)};
+  return {rows, x, y, sums, rho: sums.xy / Math.sqrt(sums.xx * sums.yy)};
+}
+
+function drawScore() {
+  const answer = answers.get(question) ?? '', given = ranks(question, answer);
+  if (get('answer').value !== answer) get('answer').value = answer;
+  get('problem').textContent = given || !answer.trim() ? '' : problem(question, answer);
+  get('result').hidden = !given;
+  if (!given) return;
+  const {rows, x, y, sums, rho} = score(given);
+  const terms = ({w, xx, yy, xy}) => [w, xx, yy, xy].map(term => fixed(term, 2));
+  const [, sumXX, sumYY, sumXY] = terms(sums), meanX = fixed(x, 2), meanY = fixed(y, 2);
+  get('rho').textContent = fixed(rho, 2);
+  get('xx').textContent = `w(x − ${meanX})²`;
+  get('yy').textContent = `w(y − ${meanY})²`;
+  get('xy').textContent = `w(x − ${meanX})(y − ${meanY})`;
+  fill(get('rows'), rows.map((row, i) => [question.official[i], row.x, row.y, ...terms(row)]));
+  fill(get('sums'), [['Sum', '', '', ...terms(sums)]]);
+  get('division').textContent = `${sumXY} / √(${sumXX} × ${sumYY}) = ${fixed(rho, 2)}`;
+  get('means').textContent = `${meanX} and ${meanY}`;
+
+  const all = Array.from(answers, ([question, answer]) => ranks(question, answer)).filter(Boolean);
+  const average = all.reduce((total, each) => total + score(each).rho, 0) / all.length;
+  get('average').textContent = all.length > 1 ? `(average of your ${all.length} answers: ${fixed(average, 2)})` : '';
+}
+
+// An answer is to the question with the most phrases in it: the one shown, unless another has more.
+function take(answer) {
+  const count = question => new Set(found(question, answer)).size;
+  let best = {post, n, most: count(question)};
+  for (const other of POSTS) {
+    other.questions.forEach((each, i) => {
+      if (count(each) > best.most) best = {post: other, n: i + 1, most: count(each)};
+    });
+  }
+  answers.set(best.post.questions[best.n - 1], answer);
+  if (best.post === post && best.n === n) drawScore();
+  else location.hash = address(best.post, 'score', best.n);
+}
+
+for (const each of POSTS) add(get('post'), 'option', each.title);
+for (const each of VIEWS) add(get('views'), 'a', each[0].toUpperCase() + each.slice(1));
+for (const i of POSTS[0].questions.keys()) add(get('phrases'), 'a', i + 1);
+get('post').addEventListener('change', () => { location.hash = toPost(POSTS[get('post').selectedIndex]); });
+get('answer').addEventListener('input', () => take(get('answer').value));
+get('copy').addEventListener('click', async () => {
+  await navigator.clipboard.writeText(question.prompt);
+  get('copy').textContent = 'Copied';
+  setTimeout(() => { get('copy').textContent = 'Copy'; }, 2000);
+});
+document.querySelector('nav').addEventListener('click', event => {
+  if (event.target.hash === location.hash) draw(); // a link to the phrase shown jumps to it again
+});
+addEventListener('hashchange', draw);
+history.scrollRestoration = 'manual';
+draw();
+</script>
+</body>
+</html>

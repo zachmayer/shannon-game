@@ -2,3 +2,5 @@
 # git never converts a document at all.
 * text=auto eol=lf
 inputs/documents/** -text
+# Made by make page: GitHub folds its diffs, and doesn't count it as the repo's code.
+docs/index.html linguist-generated

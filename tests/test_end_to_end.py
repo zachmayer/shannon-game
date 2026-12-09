@@ -2,6 +2,7 @@
 the place of the open model's tokenizer, the GPU that samples and the labs' APIs."""
 
 import csv
+import json
 import re
 from collections import Counter
 from collections.abc import Iterator
@@ -11,8 +12,8 @@ import pytest
 from click.testing import CliRunner
 from stand_ins import candidates, labs_answer, whitespace_tokenizer
 
-from shannon_game import cli, closed, month, phrases, report
-from shannon_game.answers import EVERY
+from shannon_game import cli, closed, month, page, phrases, questions, report
+from shannon_game.answers import EVERY, engine
 from shannon_game.answers import cache as answers_cache
 from shannon_game.month import GEMMA, OpenModel
 from shannon_game.questions import COUNT
@@ -87,6 +88,11 @@ def test_a_month_runs_from_its_documents_to_its_ranking(monkeypatch: pytest.Monk
     }
     list(cache.run(GEMMA, cache.missing(GEMMA, cuts), sample))
     assert f"{QUESTIONS} questions" in sg("questions")
+    sg("page")
+    (posts,) = re.findall('id="posts">(.*?)</script>', page.PAGE.read_text(), re.DOTALL)
+    assert [question["prompt"] for post in json.loads(posts) for question in post["questions"]] == [
+        engine.prompt(question, month.documents()[question.doc_id].text) for question in questions.read()
+    ]
     assert report.NOT_YET in sg("report")
 
     everyone = ("--model", "reader", "--model", "guesser")

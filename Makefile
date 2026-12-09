@@ -1,6 +1,6 @@
 # Shannon Game Benchmark. `make` lists the targets; each runs through uv.
 .DEFAULT_GOAL := help
-.PHONY: help install samples questions answers report lint test check
+.PHONY: help install samples questions page answers report lint test check
 
 # The closed models to ask, by their names in inputs/models.toml, and the most the run may spend, in
 # dollars at list prices (make answers MODELS='...' CAP=...). NO_PASSAGE=1 asks the control instead: every
@@ -25,6 +25,9 @@ samples: ## Gemma's phrases at random places in every document, into outputs/sam
 ##@ Ask the closed models (their keys: README.md)
 questions: ## Every document's questions, from the samples, into outputs/results/candidates.csv
 	uv run --locked sg questions
+
+page: ## docs/index.html, the page that walks through every question
+	uv run --locked sg page
 
 answers: ## Ask closed models through their APIs, which costs money: make answers MODELS='gpt-6-luna claude-haiku-5-5' CAP=5 (NO_PASSAGE=1 asks the control; ARGS=--again asks unranked questions again)
 	PYDANTIC_AI_NO_BANNER=1 uv run --locked sg answers $(addprefix --model ,$(MODELS)) $(addprefix --cap ,$(CAP)) $(if $(NO_PASSAGE),--no-passage) $(ARGS)

@@ -41,6 +41,7 @@ Then:
 ```sh
 make samples    # Gemma's phrases at random places in every post, on Modal, which costs money
 make questions  # the candidates at each place asked about
+make page       # docs/index.html, the page that walks through every question
 ```
 
 ## 1. Places
