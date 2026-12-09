@@ -1,5 +1,5 @@
 """The chart: each closed model's score against what it cost, with the Pareto frontier (the models no
-other model beats on both) and the three labs marked."""
+other model beats on both), the models whose intervals reach it, and the three labs marked."""
 
 from html import escape
 from io import StringIO
@@ -14,6 +14,8 @@ from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator
 from matplotlib.transforms import Bbox
 from pandas import DataFrame
 
+from shannon_game.score import LEVEL
+
 INK = "#191919"  # text stays in the ink colors, whatever it labels
 MUTED = "#666666"  # and the frontier line, which belongs to no lab
 RULE = "#9c9c9c"
@@ -27,6 +29,8 @@ LAB_STYLES = {
     "OpenAI": ("#00b894", "s", 7.5),
 }
 MOST = 0.5  # a model that thought before more of its answers than this is hollow
+# A white edge around the SVG's text, so a line behind it doesn't cross it out.
+HALO = f"text {{paint-order: stroke; stroke: {SURFACE}; stroke-width: 3px}}"
 
 
 def pareto(points: dict[str, tuple[float, float]]) -> list[str]:
@@ -39,17 +43,25 @@ def pareto(points: dict[str, tuple[float, float]]) -> list[str]:
     return frontier
 
 
+def contenders(models: DataFrame) -> list[str]:
+    """The models on the frontier, and those whose interval reaches as high as it is at their cost, cheapest
+    first."""
+    by_cost = models.sort_values(["usd_per_1000", "score"], ascending=[True, False])
+    return list(by_cost.index[by_cost["high"] >= by_cost["score"].cummax()])
+
+
 def cost_chart(models: DataFrame, path: Path) -> None:
-    """An SVG scatter of score against usd_per_1000, one point per row (index: the model; columns score,
-    thought, usd_per_1000, lab, one of LAB_STYLES, and released), the frontier as a step line with its
-    models named where a label fits; the table names them all. A model that thought before most of its
-    answers is hollow. Each point's title says which model it is: a browser shows it when the pointer is on
-    the point. The log scale spreads out the cheap models. The SVG is byte-identical for the same rows."""
+    """An SVG scatter of score against usd_per_1000, one point per row (index: the model; columns score, low,
+    high, thought, usd_per_1000, lab, one of LAB_STYLES, and released), the frontier as a step line. The
+    contenders have their intervals, low to high, and are named where a label fits; the table names every
+    model. A model that thought before most of its answers is hollow. Each point's title says which model it
+    is: a browser shows it when the pointer is on the point. The log scale spreads out the cheap models. The
+    SVG is byte-identical for the same rows."""
     points = {
         name: (cost, score)
         for name, cost, score in zip(models.index, models["usd_per_1000"], models["score"], strict=True)
     }
-    frontier = pareto(points)
+    frontier, named = pareto(points), contenders(models)
     figure = Figure(figsize=(9, 8), facecolor=SURFACE)
     FigureCanvasAgg(figure)  # adjust_text measures labels with this canvas's renderer
     axes = figure.add_subplot()
@@ -73,9 +85,20 @@ def cost_chart(models: DataFrame, path: Path) -> None:
             gid = f"model_{len(titles) + 1}"
             fill, edge = (SURFACE, color) if row.thought > MOST else (color, SURFACE)
             titles[gid] = (
-                f"{row.Index}: score {row.score:.3f}, ${row.usd_per_1000:,.2f} per 1,000 documents, "
-                f"{lab}, released {row.released}"
+                f"{row.Index}: score {row.score:.3f} ({row.low:.3f} to {row.high:.3f}), "
+                f"${row.usd_per_1000:,.2f} per 1,000 documents, {lab}, released {row.released}"
             )
+            if row.Index in named:
+                at, ends = [row.usd_per_1000] * 2, [row.low, row.high]
+                axes.plot(
+                    at,
+                    ends,
+                    color=color,
+                    linewidth=1.5,
+                    solid_capstyle="butt",
+                    zorder=1.5,
+                    gid=f"interval_{gid}",
+                )
             axes.plot(  # a line of one point: the SVG gives each line a group, which can carry a title
                 row.usd_per_1000,
                 row.score,
@@ -89,6 +112,7 @@ def cost_chart(models: DataFrame, path: Path) -> None:
             )
     hollow = "Hollow: thought before most answers"
     axes.plot([], [], "o", color=SURFACE, markeredgecolor=MUTED, markeredgewidth=2, label=hollow)
+    axes.plot([], [], "|", color=MUTED, markersize=12, label=f"{LEVEL:.0%} confidence interval")
     axes.set_xlabel("Cost per 1,000 documents, at list prices", color=INK)
     axes.set_ylabel("Score (a random ranking gets 0)", color=INK)
     axes.tick_params(colors=MUTED)
@@ -101,9 +125,22 @@ def cost_chart(models: DataFrame, path: Path) -> None:
     axes.margins(x=0.12)  # room for a label left of the cheapest model
     axes.legend(frameon=False, labelcolor=INK, loc="upper left")  # above the frontier, where no point can be
     figure.tight_layout()  # the axes take their final place before the labels are fitted into them
-    # A frontier has nothing cheaper and better than it, so each label starts there, off its point's corner.
+    # A frontier has nothing cheaper and better than it, so its labels start there, left of their intervals'
+    # tops. The other labels start on the other side, below and right of their points.
     texts = [
-        axes.text(*points[name], name, fontsize=8, color=INK, ha="right", va="bottom") for name in frontier
+        axes.text(
+            row.usd_per_1000,
+            row.high,
+            row.Index,
+            fontsize=8,
+            color=INK,
+            weight="bold",
+            ha="right",
+            va="bottom",
+        )
+        if row.Index in frontier
+        else axes.text(row.usd_per_1000, row.score, row.Index, fontsize=8, color=MUTED, ha="left", va="top")
+        for row in models.loc[named].itertuples()
     ]
     placed = list(points.values())
     to_data = axes.transData.inverted()  # adjust_text takes the boxes to avoid in data coordinates
@@ -147,7 +184,7 @@ def save(figure: Figure, path: Path, titles: dict[str, str]) -> None:
     drawn = StringIO()
     with mpl.rc_context({"svg.hashsalt": "shannon-game", "svg.fonttype": "none"}):
         figure.savefig(drawn, format="svg", metadata={"Date": None})
-    svg = drawn.getvalue()
+    svg = drawn.getvalue().replace("</style>", f"{HALO}</style>")
     for gid, title in titles.items():
         opened = f'<g id="{gid}">'
         svg = svg.replace(opened, f"{opened}<title>{escape(title, quote=False)}</title>")

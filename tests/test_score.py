@@ -63,3 +63,18 @@ def test_the_score_is_the_correlation_weighted_by_the_official_ranks_reciprocal(
 @given(st.permutations(OFFICIAL))
 def test_an_order_and_its_reverse_cancel_out_so_a_random_one_scores_0_on_average(ranks: list[int]) -> None:
     assert score.score([11 - rank for rank in ranks]) == pytest.approx(-score.score(ranks))
+
+
+def test_an_interval_is_the_middle_of_a_models_mean_scores_on_documents_drawn_again() -> None:
+    scores = np.random.default_rng(1).normal(0.4, 0.1, size=(400, 1))
+    reach = 1.2816 * scores.std() / 20  # the middle 80% of a normal distribution: the mean of 400 draws
+    (low,), (high,) = score.intervals(scores)
+    assert (low, high) == pytest.approx((scores.mean() - reach, scores.mean() + reach), abs=0.0005)
+
+
+def test_every_model_gets_the_same_draws_every_time() -> None:
+    scores = np.random.default_rng(1).normal(0.4, 0.1, size=(22, 1))
+    low, high = score.intervals(np.hstack([scores, scores + 0.1]))
+    assert (low[1] - low[0], high[1] - high[0]) == pytest.approx((0.1, 0.1))
+    again = score.intervals(scores)
+    assert (low[0], high[0]) == pytest.approx((again[0][0], again[1][0]))

@@ -1,4 +1,5 @@
 import csv
+import re
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -111,6 +112,9 @@ def test_models_has_a_row_for_each_model_best_score_first() -> None:
     assert (claude["lab"], claude["released"]) == ("Anthropic", "2026-09-01")
     # the official order, no ranking (scored as a random one), and the top two swapped
     assert float(claude["score"]) == pytest.approx((1 + 0 + score((2, 1, 3, 4))) / 3)
+    # drawing two documents with replacement gets one of them twice a quarter of the time
+    ends = [float(claude["low"]), float(claude["high"])]
+    assert ends == pytest.approx(sorted([(1 + 0) / 2, score((2, 1, 3, 4))]))
     assert float(claude["no_passage"]) == pytest.approx((score((2, 1, 3, 4)) - 1) / 2)
     # the answers with the passage alone, over the two documents asked about
     assert float(claude["usd"]) == pytest.approx(3 * 0.006)
@@ -149,7 +153,7 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
     )
     assert lines[9] == "Open the chart and hover over a point to see which model it is."
     svg = report.CHART.read_text()
-    assert f"<title>claude: score {claude:.3f}, $9.00 per 1,000 documents, Anthropic, released 2026-" in svg
+    assert re.search(rf"<title>claude: score {claude:.3f} \(.*?\), \$9.00 per 1,000 documents,", svg)
     assert "<title>gemini" not in svg  # it hasn't answered every question
 
 

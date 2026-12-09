@@ -9,6 +9,8 @@ import numpy as np
 from shannon_game.questions import Question
 
 NO_RANKING = 0.0  # the score of an answer that isn't a ranking: a random one's, on average
+LEVEL = 0.8  # the confidence of a score's interval
+DRAWS = 10_000  # sets of documents an interval is drawn from
 
 
 def ranks(question: Question, ranking: list[str] | None) -> tuple[int, ...] | None:
@@ -31,3 +33,13 @@ def score(given: Sequence[int] | None) -> float:
     x = official - np.average(official, weights=weight)
     y = np.array(given) - np.average(given, weights=weight)
     return float(np.sum(weight * x * y) / np.sqrt(np.sum(weight * x**2) * np.sum(weight * y**2)))
+
+
+def intervals(scores: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The low and high ends of each model's interval, from its scores: a row a document, a column a model.
+    It is a bootstrap: the middle LEVEL of the model's mean scores on as many documents, drawn from these with
+    replacement, DRAWS times. Every model gets the same draws, and every run."""
+    count = len(scores)
+    drawn = np.random.default_rng(0).integers(count, size=(DRAWS, count))
+    low, high = np.quantile(scores[drawn].mean(axis=1), [(1 - LEVEL) / 2, (1 + LEVEL) / 2], axis=0)
+    return low, high

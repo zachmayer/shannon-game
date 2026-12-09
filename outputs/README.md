@@ -14,4 +14,4 @@
 - `results/`: in git.
   - `candidates.csv`: each question's ten candidates, from `make questions`: the question's document and place, the candidate's rank in the official order, and the candidate.
   - `ranks.csv`: a row per closed model and question, from `make report`: whether the passage was shown, the place the model gave each candidate, and the requests, tokens and dollars the answer took.
-  - `models.csv`: a row per closed model, from `make report`: its score, the share of its answers it thought before, its score on the control, its cost at list prices, its lab, its release date, and its training cutoff where `inputs/models.toml` records one.
+  - `models.csv`: a row per closed model, from `make report`: its score and its confidence interval, the share of its answers it thought before, its score on the control, its cost at list prices, its lab, its release date, and its training cutoff where `inputs/models.toml` records one.

@@ -31,6 +31,8 @@ MODEL_COLUMNS = [
     "questions",
     "unranked",
     "score",
+    "low",
+    "high",
     "thought",
     "no_passage",
     "usd",
@@ -119,6 +121,11 @@ def scored(rows: list[Rank]) -> pd.DataFrame:
     )
 
 
+def document_scores(rows: list[Rank]) -> pd.DataFrame:
+    """Each model's mean score on each document: a row a document, a column a model."""
+    return scored(rows).groupby(["doc_id", "model"])["score"].mean().unstack()
+
+
 def model_table(rows: list[Rank], hidden_rows: list[Rank], models: list[ClosedModel]) -> pd.DataFrame:
     """models.csv: a row per model, best score first, from its answers with the passage (rows) and to the
     control (hidden_rows), if it was asked. METHOD_DETAILS.md says what each column is."""
@@ -133,6 +140,7 @@ def model_table(rows: list[Rank], hidden_rows: list[Rank], models: list[ClosedMo
             "usd_per_1000": 1000 * by_model["usd"].sum() / by_model["doc_id"].nunique(),
         }
     )
+    table["low"], table["high"] = score.intervals(document_scores(rows)[table.index].to_numpy())
     table["no_passage"] = scored(hidden_rows).groupby("model")["score"].mean()
     by_name = {model.name: model for model in models}
     table["lab"] = [by_name[name].lab for name in table.index]
@@ -164,8 +172,7 @@ def swap_gap(rows: list[Rank], order: list[str]) -> float:
     """How close in score two models must be for another month's documents to plausibly swap them: twice the
     standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs.
     order is the models, best first."""
-    by_document = scored(rows).groupby(["doc_id", "model"])["score"].mean().unstack()[order]
-    return float(2 * by_document.diff(axis=1).sem().median())
+    return float(2 * document_scores(rows)[order].diff(axis=1).sem().median())
 
 
 def block(rows: list[Rank], table: pd.DataFrame, late: set[str]) -> str:

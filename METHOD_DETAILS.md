@@ -158,8 +158,9 @@ What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 - **Thought** is the share of a model's answers that its lab's API counted thinking tokens for.
 - **Who is reported:** a model that has answered every question, so models are compared on the same ones. Its control answers are reported once it has answered every control question.
 - **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The control's cost isn't in it.
+- **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on 22 posts drawn from the 22 with replacement, 10,000 times.
 - **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
-- **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. Each lab has its own color and marker, hollow for a model that thought before most of its answers. Opened on its own, the chart names the model under the pointer.
+- **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. Each lab has its own color and marker, hollow for a model that thought before most of its answers. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray. Opened on its own, the chart names the model under the pointer.
 
 What `make report` writes:
 
@@ -171,7 +172,7 @@ What `make report` writes:
   - `input_tokens`, `cache_read_tokens`, `cache_write_tokens`, `output_tokens`, `reasoning_tokens` (the part of `output_tokens` that is thinking) and `usd`: what the answer took
 - [`outputs/results/models.csv`](outputs/results/models.csv): a row per model, best score first.
   - `questions`, `unranked`: how many it answered, and how many of those with no ranking
-  - `score`
+  - `score`, and `low` and `high`, the ends of its confidence interval
   - `thought`: the share of its answers it thought before
   - `no_passage`: its score on the control, empty if it wasn't asked
   - `usd`, `usd_per_1000`: what its answers cost in all, and per 1,000 documents
@@ -182,35 +183,35 @@ Code: `src/shannon_game/score.py`, `report.py` and `chart.py`.
 
 ## Results
 
-November 2026: 38 closed models answered the 220 questions, and the control's 44, on 2026-12-08. The ranking is in the [README](README.md), and every figure here is made from `outputs/results/ranks.csv` and `models.csv`.
+November 2026: 48 closed models answered the 220 questions, and the control's 44, on 2026-12-08. The ranking is in the [README](README.md), and every figure here is made from `outputs/results/ranks.csv` and `models.csv`.
 
 **The run**
 
-- **Answers:** 8,360. Twelve have no ranking:
-  - Eleven are refusals: three by Claude Opus 4.8, and two each by Fable 5, Opus 4.7, Sonnet 5 and Sonnet 4.6.
-  - GPT-5.6 Terra listed one question's candidate twice on all three tries.
-- **Cost:** $39.41 at list prices, $5.28 of it the control: Anthropic $22.48, OpenAI $12.59 and Google $4.34. Gemma's guesses cost $0.85 on Modal.
+- **Answers:** 10,560. 57 have no ranking:
+  - On 45, the model gave no full ranking in three tries: GPT-5 nano on 24, GPT-5.4 nano on 10, GPT-5 mini on six, GPT-4.1 mini and 4o mini on two each, and GPT-5.6 Terra on one.
+  - Twelve are refusals: three by Claude Opus 4.8, two each by Fable 5, Opus 4.7, Sonnet 5 and Sonnet 4.6, and one by Opus 4.5.
+- **Cost:** $43 at list prices, $5.77 of it the control: Anthropic $23.91, OpenAI $14.79 and Google $4.34. Gemma's guesses cost $0.85 on Modal.
 - **Thinking:** o3 thought before 218 of its 220 answers, Gemini 3.1 Pro before 80, Gemini 3.8 Flash before 15, and Gemini 4 Carbon and Hydrogen before one each. No other model did.
 
 **The control: the questions without the passage**
 
-- **Without the passage** the 38 models average 0.236 on the control's 44 questions, from -0.029 (Gemini 4 Carbon) to 0.390 (Claude Fable 5.1). **With it** they average 0.407 on the same questions. 37 of the 38 score higher with it: Claude Sonnet 5.5 scores 0.029 lower.
-- **So the ten phrases alone give more than half of a score.** Models can tell which of Gemma's guesses are likelier without the passage: they rank the likeliest 4.2 on average, the eighth 6.5, the random phrase 7.3 and the real one 4.8. With it, those are 3.4, 6.6, 9.4 and 4.2.
+- **Without the passage** the 48 models average 0.211 on the control's 44 questions, from -0.029 (Gemini 4 Carbon) to 0.390 (Claude Fable 5.1). **With it** they average 0.372 on the same questions. 45 of the 48 score higher with it: GPT-5 nano scores 0.056 lower, Claude Sonnet 5.5 0.029 lower and GPT-5.4 nano 0.025 lower.
+- **So the ten phrases alone give more than half of a score.** Models can tell which of Gemma's guesses are likelier without the passage: they rank the likeliest 4.3 on average, the eighth 6.4, the random phrase 7.3 and the real one 4.9. With it, those are 3.5, 6.5, 9.3 and 4.4.
 - **Playing the odd one out loses,** since that is the random phrase. Without the passage, Gemini 4 Carbon ranks it first on 18 of the 44.
 - **Precision:** a model's score on 44 questions has a standard error of about 0.06.
 
 **November's releases**
 
-Six models were released in November and take part on their labs' training cutoffs. A model whose cutoff was wrong could have read only the posts published before its release, and would score higher on those than on the later ones. The 32 models released before November give the same split with no leak possible: their mean difference, and its standard deviation.
+Six models were released in November and take part on their labs' training cutoffs. A model whose cutoff was wrong could have read only the posts published before its release, and would score higher on those than on the later ones. The 42 models released before November give the same split with no leak possible: their mean difference, and its standard deviation.
 
-| Model | Released | Posts before | Score on them | On the later posts | Difference | The 32 earlier models' difference |
+| Model | Released | Posts before | Score on them | On the later posts | Difference | The 42 earlier models' difference |
 |---|---|---:|---:|---:|---:|---:|
-| Claude Fable 5.2 | 2026-11-09 | 4 | 0.631 | 0.556 | +0.075 | +0.049 ± 0.039 |
-| Gemini 4 Carbon | 2026-11-10 | 5 | 0.575 | 0.531 | +0.044 | +0.030 ± 0.044 |
-| Gemini 4 Hydrogen | 2026-11-12 | 7 | 0.481 | 0.453 | +0.028 | +0.030 ± 0.046 |
-| GPT-6.2 Astra | 2026-11-17 | 10 | 0.598 | 0.525 | +0.073 | +0.051 ± 0.038 |
-| GPT-6.2 Sol | 2026-11-17 | 10 | 0.509 | 0.470 | +0.038 | +0.051 ± 0.038 |
-| Gemini 4 Neon | 2026-11-18 | 11 | 0.571 | 0.491 | +0.080 | +0.046 ± 0.037 |
+| Claude Fable 5.2 | 2026-11-09 | 4 | 0.631 | 0.556 | +0.075 | +0.053 ± 0.041 |
+| Gemini 4 Carbon | 2026-11-10 | 5 | 0.575 | 0.531 | +0.044 | +0.036 ± 0.046 |
+| Gemini 4 Hydrogen | 2026-11-12 | 7 | 0.481 | 0.453 | +0.028 | +0.034 ± 0.045 |
+| GPT-6.2 Astra | 2026-11-17 | 10 | 0.598 | 0.525 | +0.073 | +0.052 ± 0.038 |
+| GPT-6.2 Sol | 2026-11-17 | 10 | 0.509 | 0.470 | +0.038 | +0.052 ± 0.038 |
+| Gemini 4 Neon | 2026-11-18 | 11 | 0.571 | 0.491 | +0.080 | +0.048 ± 0.038 |
 
 - **Each of the six differences is within one standard deviation** of the earlier models'.
 - **What the check can't see:** a leak too small to move a score on 4 to 11 posts.
@@ -219,24 +220,24 @@ Six models were released in November and take part on their labs' training cutof
 
 | Measure | Models | Rank correlation with the score |
 |---|---:|---:|
-| Anpaure's index | 38 | 0.93 |
-| Anthropic's published pretraining losses | 8 | 0.93 |
-| OpenAI's published pretraining losses | 8 | 0.90 |
+| Anpaure's index | 45 | 0.94 |
+| Anthropic's published pretraining losses | 9 | 0.86 |
+| OpenAI's published pretraining losses | 12 | 0.90 |
 
-- **Anpaure's index** has the same 38 models rank a real continuation, six words of prose or a line of code, against seven that Mistral Small 24B sampled, at 954 places in other documents of November 2026. Its measure is the share of the seven a model ranks below the real one.
-- **Anthropic's losses** are on its own code, read from the labels of a chart in [Measuring Model Capabilities for Pacing the Frontier](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier): Fable 5.2, Opus 5.5, Fable 5.1, Fable 5, Opus 5, 4.8, 4.7 and 4.6, best first. This ranking has the same order, but puts Opus 4.6 sixth.
-- **OpenAI's losses** are per token on its own code, from [Perplexity and Intelligence](https://openai.com/index/perplexity-and-intelligence/): GPT-6.2 Astra, GPT-6 Astra, GPT-5.6 Sol, GPT-5.5, 5.4, 5.2, GPT-5 and o3, best first. This ranking reverses the last three. o3's loss is read from the copy of OpenAI's chart in Anthropic's post, where it shares a point with GPT-4.1.
-- **Google and Gemma:** against the line through all 38 models' scores here and on Anpaure's index, Google's nine models average 0.029 below it, Anthropic's thirteen 0.013 above and OpenAI's sixteen 0.006 above. Gemini 4 Neon and Carbon are within 0.01 of it.
+- **Anpaure's index** has 45 of the 48 models rank a real continuation, six words of prose or a line of code, against seven that Mistral Small 24B sampled, at 954 places in other documents of November 2026. Its measure is the share of the seven a model ranks below the real one.
+- **Anthropic's losses** are on its own code, read from the labels of a chart in [Measuring Model Capabilities for Pacing the Frontier](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier): Fable 5.2, Opus 5.5, Fable 5.1, Fable 5, Opus 5, 4.8 and 4.7, and then 4.6 and 4.5, which share a point, best first. This ranking has the same order, but puts Opus 4.5 sixth and 4.6 seventh.
+- **OpenAI's losses** are per token on its own code, from [Perplexity and Intelligence](https://openai.com/index/perplexity-and-intelligence/): GPT-6.2 Astra, GPT-6 Astra, GPT-5.6 Sol, GPT-5.5, 5.4 and 5.3 Codex (a tie), 5.2, GPT-5 and 5.1 (a tie), o3 and GPT-4.1 (a tie), and GPT-4o, best first. This ranking has the same order but for two: it puts o3 before GPT-5, and GPT-5.2 after GPT-4.1. The losses of o3 and GPT-5.3 Codex are read from the copy of OpenAI's chart in Anthropic's post, where they share points with GPT-4.1 and GPT-5.4.
+- **Google and Gemma:** against the line through the 45 models' scores here and on Anpaure's index, Google's nine models average 0.030 below it, Anthropic's fourteen 0.014 above and OpenAI's twenty-two 0.003 above. Gemini 4 Neon and Carbon are within 0.02 of it.
 
 **Repeatability**
 
-- **Half against half:** the posts split in two at random, 2,000 times: the models' order on one half correlates 0.92 with their order on the other.
-- **Pairs of models told apart,** as [below](#why-these-choices): 498 of 703.
+- **Half against half:** the posts split in two at random, 2,000 times: the models' order on one half correlates 0.94 with their order on the other.
+- **Pairs of models told apart,** as [below](#why-these-choices): 841 of 1,128.
 
 **Other ways to score it**
 
-- **The real phrase alone:** by the share of Gemma's eight guesses a model ranks below the real phrase, the models' order correlates 0.96 with the ranking. It agrees about as well with the other measures: 0.93 with Anpaure's index, 1.00 with Anthropic's losses and 0.83 with OpenAI's. A model ranks the real phrase first on 22% of the questions on average, from 10% (GPT-5.2) to 39% (Claude Fable 5.2).
-- **Quotes:** 120 of the 220 phrases are in text that Zvi quotes. The models' order on those correlates 0.95 with their order on the other 100.
+- **The real phrase alone:** by the share of Gemma's eight guesses a model ranks below the real phrase, the models' order correlates 0.97 with the ranking. It agrees about as well with the other measures: 0.93 with Anpaure's index, 1.00 with Anthropic's losses and 0.82 with OpenAI's. A model ranks the real phrase first on 20% of the questions on average, from 10% (GPT-5.2) to 39% (Claude Fable 5.2).
+- **Quotes:** 120 of the 220 phrases are in text that Zvi quotes. The models' order on those correlates 0.96 with their order on the other 100.
 
 ## Why these choices
 
