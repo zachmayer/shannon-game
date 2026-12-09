@@ -1,4 +1,4 @@
-# Shannon Game Bench. `make` lists the targets; each runs through uv.
+# Shannon Game Benchmark. `make` lists the targets; each runs through uv.
 .DEFAULT_GOAL := help
 .PHONY: help install samples questions answers report lint test check
 

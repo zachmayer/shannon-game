@@ -143,12 +143,11 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
         ["1", "claude", f"{claude:.3f}", "0%", "$9.00", "Anthropic", "2026-09-01"],
         ["2", "gpt", f"{score((2, 3, 1, 4)) / 3:.3f}", "33%", "$4.50", "OpenAI", "2026-10-01"],
     ]
-    assert lines[5] == report.THOUGHT_NOTE
-    assert lines[7].endswith("could swap on another month's posts: the ranking is noisy.")
-    assert lines[9].endswith(
+    assert lines[5].startswith(f"{report.THOUGHT_NOTE} The ranking is noisy: models within about ")
+    assert lines[7].endswith(
         "(docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg)"
     )
-    assert lines[11] == "Open the chart and hover over a point to see which model it is."
+    assert lines[9] == "Open the chart and hover over a point to see which model it is."
     svg = report.CHART.read_text()
     assert f"<title>claude: score {claude:.3f}, $9.00 per 1,000 documents, Anthropic, released 2026-" in svg
     assert "<title>gemini" not in svg  # it hasn't answered every question

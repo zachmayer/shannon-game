@@ -40,11 +40,12 @@ MODEL_COLUMNS = [
     "cutoff",
 ]
 NOT_YET = "No closed model has answered every question yet."
-THOUGHT_NOTE = "Thought is how often the model thought before answering, even though I told it not to."
+THOUGHT_NOTE = "Some models thought some of the time, despite being asked not to."
 # The README's mark on a model released once the documents' month had begun, and what it means.
 LATE = "\\*"
 LATE_NOTE = (
-    f"{LATE} Came out after some of these posts, but its lab says its training data ends before any of them."
+    f"Some models (marked with a {LATE}) technically came out after some of these posts, but I included them "
+    "because their labs say their training data ends before the first one."
 )
 
 
@@ -172,10 +173,7 @@ def block(rows: list[Rank], table: pd.DataFrame, late: set[str]) -> str:
     parts = [ranking(table, late), THOUGHT_NOTE]
     if len(table) > 1 and len({row.doc_id for row in rows}) > 1:
         gap = swap_gap(rows, list(table.index))
-        parts.append(
-            f"Models within about {gap:.1g} of each other could swap on another month's posts: "
-            "the ranking is noisy."
-        )
+        parts[-1] += f" The ranking is noisy: models within about {gap:.1g} of each other could swap."
     if late & set(table.index):
         parts.append(LATE_NOTE)
     alt = "Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked"

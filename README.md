@@ -1,24 +1,24 @@
 # Shannon Game Benchmark
 
-I've always wanted a quick, cheap, simple metric to measure and rank the raw intelligence of a model. It would be nice if we could measure such a metric directly, without needing judges and evaluations. OpenAI proposes [Perplexity](https://openai.com/index/perplexity-and-intelligence/) (aka cross-entropy, aka log-loss) as such a measure, and I like their approach. Anthropic has some [valid criticism](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier), chiefly that perplexity does not measure the effect of post training (aka reinforcement learning), which is where models' learn their most valuable capabilities.
+I've always wanted a quick, cheap, simple metric to measure and rank the raw intelligence of a model. It would be nice if we could measure it directly, without needing judges and evaluations. OpenAI proposes [perplexity](https://openai.com/index/perplexity-and-intelligence/) (aka cross-entropy, aka log-loss) as such a measure, and I like their approach. Anthropic has some [valid criticism](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier), chiefly that perplexity doesn't measure the effect of post-training (mostly reinforcement learning, aka RL), which is where models learn many of their most valuable capabilities.
 
-Here is one theory: perplexity is a good measure of a model's raw intelligence (aka "big model smell"), which also measure its ability to learn complex behaivors in RL. GPT 3.5 was smart enough to learn to be a chatbot. Sonnet 3.5 was smart enough to learn to be a coding agent, and so on. Smarter models have more that they can learn in RL, which still makes perplexity a good measure of a models' innate capability. I also like removing thinking from the equation as a free variable, as it makes test easier and cheaper to run.
+Here's one theory: perplexity is a good measure of a model's raw intelligence (aka "big model smell"), and therefore of its ability to learn complex behaviors in RL. GPT-3.5 was smart enough to learn to be a chatbot, Sonnet 3.5 was smart enough to learn to be a coding agent, and so on. Smarter models can learn more in RL, which still makes perplexity a good measure of a model's innate capability. I also like removing thinking from the equation as a free variable, as it makes the test easier and cheaper to run.
 
-Unfortunately, we can't measure perplexity ourselves with the closed models, because no labs expose token-by-token probabilities. But we can infer something very similar to perplexity by:
+Unfortunately, we can't measure the perplexity of closed models ourselves, because no lab exposes the probability of each token in a text. But we can infer something very similar:
 
-1. Taking a random passage from a text
-2. Removing the last 6 tokens of that passage
-3. Sample ~8 completions from a local LLM (in this case Gemma 4 with a temperature of 1)
-4. Add a random completetion
-5. Ask the model nicely not to think, then have it rank the 10 completions (1 real, 1 fake, 8 samples)
+1. Take a random passage from a text.
+2. Remove the last 6 tokens of that passage.
+3. Sample 8 completions from an open LLM (in this case, [Gemma 4 31B](https://huggingface.co/google/gemma-4-31B) with a temperature of 1).
+4. Add a random completion from somewhere else in the text.
+5. Ask the model nicely not to think, then have it rank the 10 completions (1 real, 8 sampled, 1 random).
 
-[Measuring Pretraining Perplexity Through a Black Box](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md) shows that this approach correlates pretty well with the perplexity figures published by OpenAI and Anthropic, and we can run it ourselves.
+[Measuring Pretraining Perplexity Through a Black Box](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md) shows that a similar approach correlates pretty well with the perplexity figures published by OpenAI and Anthropic, and we can run it ourselves.
 
-I used Zvi's posts from November 2026 in [Don't Worry About the Vase](https://thezvi.substack.com/) as my texts. I chose 5 random passages per text. For each model from OpenAI/Gemini/Anthripic, I asked it to rank the real passage, sampled passages, and random passages, and then computed rank correllation (specifically Spearman's rho, with parabolic or 1/place weights) of the predicted vs actual rankings.
+I used the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026 as my texts, with 10 random passages per text. I asked each model from OpenAI, Google and Anthropic to rank the completions, and then computed the rank correlation of the predicted vs. actual rankings (specifically [Spearman's rho](https://en.wikipedia.org/wiki/Spearman%27s_rank_correlation_coefficient), with hyperbolic, or 1/rank, weights). The actual ranking is the real completion, then Gemma's 8 from most to least likely, then the random one.
 
-Claude Shannon had a similar problem in 1951. He wanted to measure the entropy of English, but people don't predict word probabilities. So Shannon measured how many guesses it took a person to guess the next hidden letter of a text— this benchmark bears a strong similarity to Shannon's game.
+Claude Shannon had a similar problem [in 1951](https://sites.socsci.uci.edu/~rfutrell/teaching/itl-davis/readings/shannon1951prediction.pdf). He wanted to measure the entropy of English, but people can't tell you their probabilities. So Shannon measured how many guesses it took a person to get the next letter of a text. This benchmark bears a strong similarity to Shannon's game.
 
-You can work through some examples of the approach [here](LINK TO HOTED HTML PAGE ON GITHUB PAGES]. It's simpler than it sounds. Scores range from -1 to 1. 0 is random guessing 1 is perfectly ranked, and -1 is the inverse of perfect ranks.
+You can [work through some examples](https://zachmayer.github.io/shannon-game/) of the approach: it's simpler than it sounds. Scores range from -1 to 1: 1 is a perfect ranking, 0 is random guessing, and -1 is exactly backwards.
 
 <!-- results:start -->
 |   Rank | Model                  |   Score |   Thought |   Cost per 1,000 documents | Lab       | Released     |
@@ -62,9 +62,9 @@ You can work through some examples of the approach [here](LINK TO HOTED HTML PAG
 |     37 | gpt-5.6-luna           |   0.312 |        0% |                      $2.04 | OpenAI    | 2026-07-09   |
 |     38 | gemini-3.5-flash-lite  |   0.280 |        0% |                      $4.14 | Google    | 2026-07-21   |
 
-Some models thought some percent of the time, despite being asked not too. The ranking is noisy: models within about 0.04 of each other could swap.
+Some models thought some of the time, despite being asked not to. The ranking is noisy: models within about 0.04 of each other could swap.
 
-Additionally, some models technically came out in December, but I included if their labs say their training cutoff ends prior to November 2026. I marked those models with a  \*.
+Some models (marked with a \*) technically came out after some of these posts, but I included them because their labs say their training data ends before the first one.
 
 [![Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked](docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg)
 
@@ -75,24 +75,23 @@ Open the chart and hover over a point to see which model it is.
 
 I run the closed models through their labs' APIs, and Gemma on [Modal](https://modal.com). Cost is what the lab charges for 1,000 documents (10 questions each), at list prices. November's questions are already in this repo. To [build another month's](METHOD_DETAILS.md#building-a-months-questions), you need a Modal account.
 
-Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `GOOGLE_API_KEY` in your environment (you only need keys for the labs you want to test). Give each key its own project with a spend limit, and make it expire if you can:
+Install [uv](https://docs.astral.sh/uv/), and get an API key for each lab you want to test:
+
+- **Anthropic:** a [workspace](https://platform.claude.com/settings/workspaces), then a [key](https://platform.claude.com/keys/api-keys) scoped to it.
+- **OpenAI:** a [project](https://platform.openai.com/settings/organization/projects), then a [key](https://platform.openai.com/api-keys) in it.
+- **Gemini:** an AI Studio [project](https://aistudio.google.com/projects), then a [key](https://aistudio.google.com/api-keys) in it.
+
+Give each project a spend limit, and make its key expire if you can. Then set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `GOOGLE_API_KEY` in your environment, and run:
 
 ```sh
 make help       # every target
-make install    # the everything-is-tokens submodule and the Python packages
+make install    # the Python packages
 make answers MODELS='gpt-6-luna claude-haiku-5-5' CAP=5   # test 2 models, and stop after spending $5
 make report     # the table and chart, for the models you tested
 make check      # lint, types and tests
 ```
 
-- [Method details](METHOD_DETAILS.md)
-- [Outputs](outputs/README.md)
-- [uv](https://docs.astral.sh/uv/)
-- [API keys](#api-keys) for the models you want to test
-
-- **Anthropic:** a [workspace](https://platform.claude.com/settings/workspaces) then a [key](https://platform.claude.com/keys/api-keys) scoped to it.
-- **OpenAI:** a [project](LINK NEEDED) then a [key](https://platform.openai.com/api-keys) in it.
-- **Gemini:** an AI Studio [project](LINK NEEDED) then a [key](https://aistudio.google.com/api-keys) in it/
+There's more in the [method details](METHOD_DETAILS.md) and the [outputs](outputs/README.md).
 
 ## References
 

@@ -12,7 +12,7 @@ from shannon_game.answers.run import Run
 
 @click.group()
 def main() -> None:
-    """Shannon Game Bench: how well closed LLMs rank what comes next in text published after training."""
+    """Shannon Game Benchmark: how well closed LLMs rank what comes next in text published after training."""
 
 
 @main.command("questions")
