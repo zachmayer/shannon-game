@@ -36,8 +36,8 @@ def one_short(model: OpenModel, documents: list[Cuts]) -> Iterator[list[list[Sam
 
 def test_the_settings_that_samples_are_paid_for_under() -> None:
     assert SAMPLING == (
-        "vllm 0.34.0, transformers 5.22.2, bfloat16, sampler 2, 4000 tokens before, 7 new, 48 samples, "
-        "temperature 1.0, seed 0"
+        "vllm 0.35.0rc1.dev588+g5c0925c5b, transformers 5.26.0, bfloat16, sampler 2, 4000 tokens before, "
+        "7 new, 48 samples, temperature 1.0, seed 0"
     )
 
 

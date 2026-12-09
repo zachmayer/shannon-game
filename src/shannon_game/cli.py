@@ -19,7 +19,7 @@ def main() -> None:
 def questions_command() -> None:
     """Build every document's questions from the open model's samples (make samples), into
     outputs/results/candidates.csv."""
-    model = month.GEMMA
+    model = month.QWEN
     try:
         all_questions = questions.build(month.documents().values(), model)
     except ValueError as error:  # too few samples
@@ -33,7 +33,7 @@ def page_command() -> None:
     """Build docs/index.html, the page that walks through every question, from the questions (make questions)
     and the open model's samples (make samples)."""
     try:
-        page.write(month.documents(), questions.read(), month.GEMMA)
+        page.write(month.documents(), questions.read(), month.QWEN)
     except ValueError as error:  # no samples
         raise click.ClickException(str(error)) from error
     click.echo(f"every question is in {page.PAGE}")

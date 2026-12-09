@@ -15,7 +15,7 @@ from stand_ins import candidates, labs_answer, whitespace_tokenizer
 from shannon_game import cli, closed, month, page, phrases, questions, report
 from shannon_game.answers import EVERY, engine
 from shannon_game.answers import cache as answers_cache
-from shannon_game.month import GEMMA, OpenModel
+from shannon_game.month import QWEN, OpenModel
 from shannon_game.questions import COUNT
 from shannon_game.samples import SAMPLES_PER_CUT, Cuts, Sample, cache
 
@@ -82,12 +82,12 @@ def rank(api: str, prompt: str) -> list[str]:
 
 def test_a_month_runs_from_its_documents_to_its_ranking(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "make samples" in sg("questions", fails=True)
-    tokenizer = month.tokenizer(GEMMA.hf, GEMMA.revision)
+    tokenizer = month.tokenizer(QWEN.hf, QWEN.revision)
     cuts = {
         document: [place.start for place in phrases.pick(doc_id, phrases.find(document.text, tokenizer))]
         for doc_id, document in month.documents().items()
     }
-    list(cache.run(GEMMA, cache.missing(GEMMA, cuts), sample))
+    list(cache.run(QWEN, cache.missing(QWEN, cuts), sample))
     assert f"{QUESTIONS} questions" in sg("questions")
     sg("page")
     (posts,) = re.findall('id="posts">(.*?)</script>', page.PAGE.read_text(), re.DOTALL)

@@ -94,6 +94,18 @@ def test_a_place_without_eight_phrases_gives_way_to_the_documents_next() -> None
         questions.build([DOCUMENT], OPEN_MODEL)
 
 
+def test_the_places_asked_about_before_come_first() -> None:
+    listed = places(DOCUMENT)
+    cache.save(OPEN_MODEL, DOCUMENT, {place.start: EIGHT for place in listed})
+    asked = sorted(place.start for place in listed[-COUNT:])
+    questions.write([Question(DOCUMENT.doc_id, cut, ("real",)) for cut in asked])
+    built = questions.build([DOCUMENT], OPEN_MODEL)
+    assert [question.cut for question in built] == asked
+    cache.save(OPEN_MODEL, DOCUMENT, {listed[-1].start: EIGHT[:-1]})  # one lacks eight phrases
+    asked = sorted(place.start for place in [listed[0], *listed[-COUNT:-1]])
+    assert [question.cut for question in questions.build([DOCUMENT], OPEN_MODEL)] == asked
+
+
 def test_a_place_the_open_model_hasnt_sampled_at_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     listed = places(DOCUMENT)
     cache.save(OPEN_MODEL, DOCUMENT, {place.start: EIGHT for place in listed[1:]})

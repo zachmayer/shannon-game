@@ -23,7 +23,7 @@ CLOSED_SCORES = Path("outputs/results/models.csv")
 README = Path("README.md")
 CHART = Path("docs/charts/all.svg")
 # Where the chart opens on its own, so a browser names the model under the pointer.
-CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
+CHART_URL = "https://github.com/zachmayer/shannon-game/raw/qwen/docs/charts/all.svg"
 # The README's blocks: each goes between markers of its name, <!-- results:start --> and <!-- results:end -->.
 RESULTS, FRONTIER = "results", "frontier"
 SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's passage column: whether the model read it

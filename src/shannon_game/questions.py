@@ -91,12 +91,15 @@ def elsewhere(document: Document, place: Phrase, found: list[Phrase], others: li
     return next(text for text in texts if same(text) not in used)
 
 
-def in_document(document: Document, model: OpenModel, tokenizer: Tokenizer) -> list[Question]:
+def in_document(
+    document: Document, model: OpenModel, tokenizer: Tokenizer, asked: set[tuple[str, int]]
+) -> list[Question]:
     """The document's questions, in the text's order: at the first COUNT of its places where the open model's
-    samples (make samples) hold enough different phrases."""
+    samples (make samples) hold enough different phrases, those asked about before coming first."""
     samples = cache.cached(document, model)
     found = phrases.find(document.text, tokenizer)
     places = phrases.pick(document.doc_id, found)
+    places.sort(key=lambda place: (document.doc_id, place.start) not in asked)
     questions: list[Question] = []
     for place in places:
         if place.start not in samples:
@@ -117,9 +120,11 @@ def in_document(document: Document, model: OpenModel, tokenizer: Tokenizer) -> l
 
 
 def build(documents: Iterable[Document], model: OpenModel) -> list[Question]:
-    """Every document's questions, with candidates by the open model."""
-    tokenizer = month.tokenizer(model.hf, model.revision)
-    return [question for document in documents for question in in_document(document, model, tokenizer)]
+    """Every document's questions, with candidates by the open model, at Gemma's places: those that
+    candidates.csv asks at already, as far as it can."""
+    tokenizer = month.tokenizer(month.GEMMA.hf, month.GEMMA.revision)
+    asked = {(question.doc_id, question.cut) for question in read()} if CANDIDATES.exists() else set()
+    return [question for document in documents for question in in_document(document, model, tokenizer, asked)]
 
 
 def write(questions: list[Question]) -> None:

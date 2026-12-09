@@ -39,6 +39,8 @@ def sampled_continuations(model: OpenModel, documents: list[Cuts]) -> Iterator[l
         language_model_only=True,  # text only: no vision or audio encoder, which would need bigger batches
         enable_prefix_caching=True,
         enforce_eager=True,
+        skip_tokenizer_init=True,  # Qwen's would run its repo's code, and we send and read tokens
+        engram_config={"cpu_offload": False},  # Qwen's n-gram table fits on the GPU with the rest
     )
     tokenizer = month.tokenizer(model.hf, model.revision)
     start = tokenizer.token_to_id(model.start_token)
@@ -56,6 +58,7 @@ def sampled_continuations(model: OpenModel, documents: list[Cuts]) -> Iterator[l
                 seed=cut_seed(text, cut),
                 max_tokens=NEW_TOKENS,
                 logprobs=1,
+                detokenize=False,
             )
             for cut in cuts
         ]

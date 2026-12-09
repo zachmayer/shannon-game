@@ -154,7 +154,7 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
     ]
     assert lines[5].startswith(f"{report.THOUGHT_NOTE} The ranking is noisy: models within about ")
     assert lines[7].endswith(
-        "(docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg)"
+        "(docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/qwen/docs/charts/all.svg)"
     )
     assert lines[9] == "Open the chart and hover over a point to see which model it is."
     svg = report.CHART.read_text()

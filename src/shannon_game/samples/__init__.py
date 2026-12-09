@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from shannon_game.month import OpenModel
 from shannon_game.phrases import TOKENS
 
-VLLM, TRANSFORMERS = "0.34.0", "5.22.2"  # the versions modal/app.py installs
+# the versions modal/app.py installs
+VLLM, TRANSFORMERS = "0.35.0rc1.dev588+g5c0925c5b", "5.26.0"
 SAMPLER_VERSION = 2  # bump when a change alters what models sample, so every cached sample is redone
 CONTEXT = 4000  # tokens of the text before a cut that a model reads
 NEW_TOKENS = TOKENS + 1  # in a sample: a phrase, and the token after it

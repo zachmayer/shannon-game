@@ -43,6 +43,16 @@ class OpenModel:
 GEMMA = OpenModel(
     "gemma-4-31b", "google/gemma-4-31B", "5bbc2fb1c1b2c611d06e3d9f23c170ba21659d89", "H100!", "<bos>"
 )
+# This branch's experiment: Qwen writes the decoys, at Gemma's places.
+QWEN = OpenModel(
+    "qwen4-35b-a3b",
+    "Qwen/Qwen4-35B-A3B",
+    "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "H200",
+    "<|endoftext|>",
+)
+# Where a repo keeps its tokenizer, if not in tokenizer.json.
+TOKENIZERS = {QWEN.hf: "tokenizer-compat/tokenizer.json"}
 
 
 def documents() -> dict[str, Document]:
@@ -67,7 +77,7 @@ def without_links(text: str) -> str:
 def tokenizer(hf: str, revision: str) -> Tokenizer:
     """The model's tokenizer as its samples are drawn: the whole text, no special tokens added, and a special
     token's name written in the text read as plain text."""
-    loaded = Tokenizer.from_file(hf_hub_download(hf, "tokenizer.json", revision=revision))
+    loaded = Tokenizer.from_file(hf_hub_download(hf, TOKENIZERS.get(hf, "tokenizer.json"), revision=revision))
     loaded.no_padding()
     loaded.no_truncation()
     loaded.encode_special_tokens = True
