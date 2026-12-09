@@ -1,5 +1,5 @@
 """Phrases: where in a document the closed models are asked what comes next. A phrase is six tokens in a row,
-as the month's best open model splits the text, that make whole words. A document's places are phrases of its
+as the open model splits the text, that make whole words. A document's places are phrases of its
 text picked at random."""
 
 import random

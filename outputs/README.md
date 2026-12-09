@@ -2,7 +2,7 @@
 
 - `samples/`: one `<doc_id>/<model>.json` per document and open model, from `make samples`. Not in git, and paid for.
   - Each holds the model's samples at each of the document's places, 48 at each, keyed by the character offset where the phrase starts in the text without its links. A sample is the phrase, what the model wrote right after it, and the phrase's log-probability.
-  - A file's samples are out of date when its document's text, the model's entry in the submodule's `inputs/models.toml`, the submodule's `SCORING`, or the settings in `SAMPLING` (`src/shannon_game/samples/__init__.py`) change. `make samples` stops at such a file rather than replace it. A place a file doesn't cover is added to it.
+  - A file's samples are out of date when its document's text, the model (`src/shannon_game/month.py`) or the settings in `SAMPLING` (`src/shannon_game/samples/__init__.py`) change. `make samples` stops at such a file rather than replace it. A place a file doesn't cover is added to it.
 - `answers/`: one `<doc_id>/<model>.json` per document and closed model, from `make answers`. Not in git, and paid for.
   - Each holds, for each of the document's questions, the candidates as shown, the model's ranking of them (or why it gave none), the API calls it took, the tokens the API reported, thinking apart, and every message in full, sent and received: the text, the model version that wrote it and how long it took.
   - `<doc_id>/<model>.no-passage.json` holds the model's answers to the no-passage control, in the same form.

@@ -1,10 +1,10 @@
 from pathlib import Path
 
 import pytest
-from everything_is_tokens.inputs import Document
 from stand_ins import OPEN_MODEL, post, whitespace_tokenizer
 
 from shannon_game import month, phrases, questions
+from shannon_game.month import Document
 from shannon_game.phrases import Phrase
 from shannon_game.questions import COUNT, WRITTEN, Question
 from shannon_game.samples import Sample, cache

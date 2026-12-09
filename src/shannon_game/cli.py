@@ -17,9 +17,9 @@ def main() -> None:
 
 @main.command("questions")
 def questions_command() -> None:
-    """Build every document's questions from the best open model's samples (make samples), into
+    """Build every document's questions from the open model's samples (make samples), into
     outputs/results/candidates.csv."""
-    model = month.best_open_model()
+    model = month.GEMMA
     try:
         all_questions = questions.build(month.documents().values(), model)
     except ValueError as error:  # too few samples

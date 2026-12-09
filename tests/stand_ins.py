@@ -6,7 +6,6 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 import pytest
-from everything_is_tokens import inputs
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -14,26 +13,14 @@ from tokenizers import Tokenizer, models, pre_tokenizers
 
 from shannon_game.answers import engine
 from shannon_game.answers.engine import make_agent
+from shannon_game.month import Document, OpenModel
 
-# An open model, as the submodule's inputs/models.toml lists one.
-OPEN_MODEL = inputs.Model(
-    name="tiny",
-    hf="org/tiny",
-    revision="0" * 40,
-    gpu="L4",
-    start_token="<s>",
-    trust_remote_code=False,
-    base=True,
-    gated=False,
-    size_gb=1.0,
-    precision="bfloat16",
-    moe=False,
-)
+OPEN_MODEL = OpenModel("tiny", "org/tiny", "0" * 40, "L4", "<s>")
 
 
-def post(doc_id: str, text: str) -> inputs.Document:
+def post(doc_id: str, text: str) -> Document:
     """A document of November 2026."""
-    return inputs.Document(doc_id, text, datetime(2026, 11, 17, tzinfo=UTC), "commentary")
+    return Document(doc_id, f"https://example.com/{doc_id}", datetime(2026, 11, 17, tzinfo=UTC), text)
 
 
 def whitespace_tokenizer(_hf: str, _revision: str) -> Tokenizer:

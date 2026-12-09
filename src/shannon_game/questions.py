@@ -1,5 +1,5 @@
 """Questions: ten candidates for the phrase at each of a document's places: the real phrase, eight that the
-month's best open model wrote there, and one from elsewhere in the document.
+open model wrote there, and one from elsewhere in the document.
 outputs/results/candidates.csv lists them, in git: the closed models' test needs nothing else but the
 documents."""
 
@@ -10,10 +10,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from everything_is_tokens.inputs import Document, Model
 from tokenizers import Tokenizer
 
 from shannon_game import month, phrases
+from shannon_game.month import Document, OpenModel
 from shannon_game.phrases import PASSAGE, Phrase
 from shannon_game.samples import Sample, cache
 
@@ -91,7 +91,7 @@ def elsewhere(document: Document, place: Phrase, found: list[Phrase], others: li
     return next(text for text in texts if same(text) not in used)
 
 
-def in_document(document: Document, model: Model, tokenizer: Tokenizer) -> list[Question]:
+def in_document(document: Document, model: OpenModel, tokenizer: Tokenizer) -> list[Question]:
     """The document's questions, in the text's order: at the first COUNT of its places where the open model's
     samples (make samples) hold enough different phrases."""
     samples = cache.cached(document, model)
@@ -116,7 +116,7 @@ def in_document(document: Document, model: Model, tokenizer: Tokenizer) -> list[
     return sorted(questions[:COUNT], key=lambda question: question.cut)
 
 
-def build(documents: Iterable[Document], model: Model) -> list[Question]:
+def build(documents: Iterable[Document], model: OpenModel) -> list[Question]:
     """Every document's questions, with candidates by the open model."""
     tokenizer = month.tokenizer(model.hf, model.revision)
     return [question for document in documents for question in in_document(document, model, tokenizer)]

@@ -3,8 +3,18 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+from matplotlib.transforms import Bbox
 
-from shannon_game.chart import LAB_STYLES, SURFACE, cost_chart
+from shannon_game.chart import LAB_STYLES, SURFACE, cost_chart, fitting, pareto
+
+COSTS_AND_SCORES = st.dictionaries(
+    st.text(alphabet="abcdefgh", min_size=1, max_size=3),
+    st.tuples(st.integers(1, 20).map(float), st.integers(1, 20).map(float)),
+    min_size=1,
+    max_size=12,
+)
 
 ROWS = pd.DataFrame(
     {
@@ -55,3 +65,28 @@ def test_a_model_that_thought_before_most_of_its_answers_is_hollow(
     color, _marker, _size = LAB_STYLES["OpenAI"]
     fill, edge = (SURFACE, color) if hollow else (color, SURFACE)
     assert f"fill: {fill}; stroke: {edge}" in point
+
+
+def beats(a: tuple[float, float], b: tuple[float, float]) -> bool:
+    return a[0] <= b[0] and a[1] >= b[1] and a != b
+
+
+@given(COSTS_AND_SCORES)
+def test_the_frontier_is_exactly_the_unbeaten_points(points: dict[str, tuple[float, float]]) -> None:
+    frontier = pareto(points)
+    for name in frontier:
+        assert not any(beats(other, points[name]) for other in points.values())
+    for name in set(points) - set(frontier):
+        assert any(beats(points[best], points[name]) or points[best] == points[name] for best in frontier)
+    costs = [points[name][0] for name in frontier]
+    assert costs == sorted(costs)
+
+
+def test_a_label_left_on_a_marker_or_on_a_kept_label_does_not_fit() -> None:
+    marker = Bbox([[0, 0], [8, 8]])
+    on_marker = Bbox([[6, 6], [40, 16]])
+    clear = Bbox([[10, 20], [50, 30]])
+    on_clear = Bbox([[45, 25], [90, 35]])
+    on_the_dropped_one_only = Bbox([[20, 9], [60, 18]])
+    labels = [on_marker, clear, on_clear, on_the_dropped_one_only]
+    assert fitting(labels, [marker]) == [False, True, False, True]

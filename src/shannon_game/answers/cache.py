@@ -9,11 +9,10 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from everything_is_tokens import atomic
-from everything_is_tokens.inputs import Document
-
+from shannon_game import atomic
 from shannon_game.answers import ASKING, Answer
 from shannon_game.closed import ClosedModel, Usage
+from shannon_game.month import Document
 from shannon_game.questions import Question, by_document
 
 ANSWERS = Path("outputs/answers")

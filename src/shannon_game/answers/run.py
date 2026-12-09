@@ -4,12 +4,12 @@ spent its cap."""
 import asyncio
 from dataclasses import dataclass, replace
 
-from everything_is_tokens.inputs import Document
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import ModelAPIError
 
 from shannon_game.answers import cache, control, control_questions, engine
 from shannon_game.closed import ClosedModel, Usage
+from shannon_game.month import Document
 from shannon_game.questions import Question, by_document
 
 ROUGH_OUTPUT = 200  # tokens an answer is taken to write, reasoning included, when a run's cost is guessed

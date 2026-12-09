@@ -17,13 +17,11 @@
 
 ## Inputs
 
-From [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens), the submodule in `everything-is-tokens/`, at the commit pinned here:
-
-- **Documents:** `inputs/documents/`: the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026, as Markdown. The game strips their links: a link's text stays, and its address goes. Zach, the benchmark's author, chose one writer he is confident doesn't write with AI (2026-12-07).
-- **Open models:** `inputs/models.toml`, 64 models that fit one GPU, and each one's score in `outputs/results/models.csv`. The game uses the month's best: Gemma 4 31B for November 2026, which scores 0.774 there on a scale of 0 to 1.
-
-From this repo:
-
+- **Documents:** [`inputs/documents/`](inputs/documents), the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026, as [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens) collected them.
+  - Zach, the benchmark's author, chose one writer he is confident doesn't write with AI (2026-12-07).
+  - The game strips their links: a link's text stays, and its address goes.
+  - This repo's license doesn't cover them. [Zvi's terms](https://thezvi.substack.com/about) let anyone republish a post that names its author and links back to it, and each file does both.
+- **Open model:** Gemma 4 31B, which writes the decoys. It's the best of Everything is Tokens' 64 open models on these posts, with a score of 0.774 on a scale of 0 to 1.
 - **Closed models:** [`inputs/models.toml`](inputs/models.toml), the general text models the OpenAI, Anthropic and Gemini APIs list as current, each with its release date and list prices, and its training cutoff where it needs one: 38 models. Four kinds are left out:
   - Specialised models (cyber, life sciences, law, healthcare), and Claude Mythos, whose access is limited.
   - OpenAI's Pro tier (Zach, 2026-12-07): its two models would cost more than all the others together.
@@ -32,10 +30,16 @@ From this repo:
 
 ## Building a month's questions
 
-November's questions are in git. Another month's need a [Modal](https://modal.com) account, set up as [Everything is Tokens' Modal page](https://github.com/zachmayer/everything-is-tokens/blob/main/modal/README.md) says. First move the submodule to the commit with that month's posts and scores, and bring [`inputs/models.toml`](inputs/models.toml) up to date. Then:
+November's questions are in git. Another month's need a [Modal](https://modal.com) account, set up as [Everything is Tokens' Modal page](https://github.com/zachmayer/everything-is-tokens/blob/main/modal/README.md) says. First:
+
+- Replace the posts in `inputs/documents/` with the month's, from Everything is Tokens.
+- Bring [`inputs/models.toml`](inputs/models.toml) up to date.
+- If another open model now scores best on Everything is Tokens, put its settings in `GEMMA`'s place (`src/shannon_game/month.py`).
+
+Then:
 
 ```sh
-make samples    # the best open model's phrases at random places in every post, on Modal, which costs money
+make samples    # Gemma's phrases at random places in every post, on Modal, which costs money
 make questions  # the candidates at each place asked about
 ```
 
@@ -43,7 +47,7 @@ make questions  # the candidates at each place asked about
 
 Where in a post the closed models are asked what comes next.
 
-- **A phrase** is six tokens in a row, as the month's best open model splits the text, that make whole words on one line: it starts with a space, and a space or the line's end comes after it.
+- **A phrase** is six tokens in a row, as Gemma splits the text, that make whole words on one line: it starts with a space, and a space or the line's end comes after it.
 - **Left out:** a phrase with no letter or digit, one that holds a handle (`@name`), a link, an angle bracket or a broken character, and one with fewer than 900 characters of the post before it.
 - **A post's places** are fifteen phrases at random, none overlapping another: ten to ask about, and five spares for [step 3](#3-questions).
 - **In the 22 posts** there are 111,586 phrases. The median one is five words.
@@ -52,15 +56,15 @@ Code: `src/shannon_game/phrases.py`.
 
 ## 2. Samples
 
-What the month's best open model writes at each place.
+What Gemma writes at each place.
 
-- **Prompt:** the post up to the phrase, or its last 4,000 tokens, after the model's start token.
+- **Prompt:** the post up to the phrase, or its last 4,000 tokens, after Gemma's start token.
 - **Samples:** 48 at each place, each drawn from the model's whole distribution at temperature 1: no top-p or top-k cut.
 - **Length:** seven tokens. The first six are the phrase, and the seventh shows whether a word ended there.
-- **Stack:** the one Everything is Tokens scored the model on.
+- **Stack:** vLLM 0.34.0, in bfloat16, on one H100.
 - **Seed:** a place's first sample is seeded by a hash of the settings' seed and the text before the place, and the rest count up from it. A place's samples are the same whichever other places are sampled.
 
-Code: `src/shannon_game/samples/` and `modal/app.py`. `make samples` is one model's GPU pass on Modal. It writes one file per post to `outputs/samples/`, and samples only the places a file doesn't hold.
+Code: `src/shannon_game/samples/` and `modal/app.py`. `make samples` runs it on Modal. It writes one file per post to `outputs/samples/`, and samples only the places a file doesn't hold.
 
 ## 3. Questions
 
@@ -152,7 +156,7 @@ What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 - **Thought** is the share of a model's answers that its lab's API counted thinking tokens for.
 - **Who is reported:** a model that has answered every question, so models are compared on the same ones. Its control answers are reported once it has answered every control question.
 - **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The control's cost isn't in it.
-- **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them: Everything is Tokens' swap gap. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
+- **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
 - **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. Each lab has its own color and marker, hollow for a model that thought before most of its answers. Opened on its own, the chart names the model under the pointer.
 
 What `make report` writes:

@@ -1,21 +1,22 @@
-from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from stand_ins import OPEN_MODEL
 
 from shannon_game import month
+from shannon_game.month import Document
 
 
-def test_the_best_open_model_has_the_top_score_on_everything_is_tokens(
+def test_a_document_is_its_files_text_without_its_front_matter_or_links(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    big = replace(OPEN_MODEL, name="big")
-    monkeypatch.setattr(month, "open_models", lambda: [OPEN_MODEL, big])
-    month.OPEN_SCORES.parent.mkdir(parents=True)
-    month.OPEN_SCORES.write_text("model,score,size_gb\ntiny,0.8711106,1.0\nbig,0.8711107,60.0\n")
-    assert month.best_open_model() is big
+    month.DOCUMENTS.mkdir(parents=True)
+    front = "---\nurl: https://a.io/b: c\npublished: 2026-11-05T09:30:00+00:00\nauthors: A\n---\n\n"
+    (month.DOCUMENTS / "doc_a.md").write_text(f"{front}# A\n\nOne [link](https://b.io).\n\n---\n\nMore.\n")
+    published = datetime(2026, 11, 5, 9, 30, tzinfo=UTC)
+    text = "# A\n\nOne link.\n\n---\n\nMore.\n"
+    assert month.documents() == {"doc_a": Document("doc_a", "https://a.io/b: c", published, text)}
 
 
 def test_a_links_text_is_kept_and_its_address_and_brackets_go() -> None:

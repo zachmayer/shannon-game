@@ -8,9 +8,9 @@ requires-python = "==3.12.*"
 dependencies = [
     "adjusttext==1.4.0",
     "click==8.5.1",
-    "everything-is-tokens",
     "huggingface-hub==2.6.0",
     "matplotlib==3.11.2",
+    "modal==1.6.4",
     "numpy==2.3.5",
     "pandas==3.1.2",
     "pydantic-ai-slim[anthropic,google,openai]==2.79.0",
@@ -25,14 +25,6 @@ sg = "shannon_game.cli:main"
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-[tool.uv]
-# everything-is-tokens pins tenacity 9.2.1 for its own downloads, which nothing here runs: its Modal image
-# is built from its own lock. Pydantic AI's Google client needs an earlier one.
-override-dependencies = ["tenacity==9.1.4"]
-
-[tool.uv.sources]
-everything-is-tokens = { path = "everything-is-tokens", editable = true }
-
 [dependency-groups]
 dev = [
     "hypothesis==6.170.28",
@@ -43,7 +35,8 @@ dev = [
 
 [tool.ruff]
 line-length = 110
-extend-exclude = ["everything-is-tokens"]  # the submodule lints itself
+# Collected text: ruff formats code blocks inside Markdown, and a document's text must never change.
+extend-exclude = ["inputs/documents"]
 src = ["src"]  # first-party code; modal/ at the root is the Modal app, not the modal package
 target-version = "py312"
 
@@ -60,12 +53,9 @@ select = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]  # not the submodule's, which it runs itself
+testpaths = ["tests"]
 filterwarnings = ["error"]
 
-[tool.ty.src]
-exclude = ["everything-is-tokens/"]  # the submodule type-checks itself
-
 [tool.ty.analysis]
-# The submodule's gpu extra, as Any: ty checks the same whether or not the extra is installed.
-replace-imports-with-any = ["vllm", "vllm.**", "transformers", "transformers.**"]
+# Installed only on Modal.
+replace-imports-with-any = ["vllm", "vllm.**"]

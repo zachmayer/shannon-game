@@ -9,13 +9,12 @@ from dataclasses import astuple, dataclass, fields
 from pathlib import Path
 
 import pandas as pd
-from everything_is_tokens.inputs import Document
-from everything_is_tokens.report import replace_table, swap_gap, swap_note
 
 from shannon_game import closed, score
 from shannon_game.answers import cache, control, control_questions
 from shannon_game.chart import cost_chart
 from shannon_game.closed import ClosedModel, Usage
+from shannon_game.month import Document
 from shannon_game.questions import Question
 
 RANKS = Path("outputs/results/ranks.csv")
@@ -24,6 +23,7 @@ README = Path("README.md")
 CHART = Path("docs/charts/all.svg")
 # Where the chart opens on its own, so a browser names the model under the pointer.
 CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
+START, END = "<!-- results:start -->", "<!-- results:end -->"  # the README's results go between these
 SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's passage column: whether the model read it
 TOKENS = [field.name for field in fields(Usage)]
 RANK_COLUMNS = ["model", "doc_id", "cut", "passage", "ranks", "requests", *TOKENS, "usd"]
@@ -159,24 +159,36 @@ def ranking(table: pd.DataFrame, late: set[str]) -> str:
     return shown.to_markdown(index=False, colalign=aligned, disable_numparse=True)
 
 
-def swap(rows: list[Rank], order: list[str]) -> float:
-    """everything-is-tokens' swap gap for the score, a mean over questions: the models, in order, best
-    first."""
-    by_document = scored(rows).groupby(["doc_id", "model"])["score"]
-    return swap_gap(by_document.sum().unstack()[order], by_document.size().unstack()[order[0]])
+def swap_gap(rows: list[Rank], order: list[str]) -> float:
+    """How close in score two models must be for another month's documents to plausibly swap them: twice the
+    standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs.
+    order is the models, best first."""
+    by_document = scored(rows).groupby(["doc_id", "model"])["score"].mean().unstack()[order]
+    return float(2 * by_document.diff(axis=1).sem().median())
 
 
 def block(rows: list[Rank], table: pd.DataFrame, late: set[str]) -> str:
     """What goes between the README's results markers."""
     parts = [ranking(table, late), THOUGHT_NOTE]
     if len(table) > 1 and len({row.doc_id for row in rows}) > 1:
-        parts.append(swap_note(swap(rows, list(table.index))))
+        gap = swap_gap(rows, list(table.index))
+        parts.append(
+            f"Models within about {gap:.1g} of each other could swap on another month's posts: "
+            "the ranking is noisy."
+        )
     if late & set(table.index):
         parts.append(LATE_NOTE)
     alt = "Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked"
     parts.append(f"[![{alt}]({CHART})]({CHART_URL})")
     parts.append("Open the chart and hover over a point to see which model it is.")
     return "\n\n".join(parts)
+
+
+def with_results(readme: str, results: str) -> str:
+    """The README with the text between its results markers replaced."""
+    before, rest = readme.split(START)
+    _, after = rest.split(END)
+    return f"{before}{START}\n{results}\n{END}{after}"
 
 
 def report(
@@ -198,13 +210,13 @@ def report(
     readme = README.read_text(encoding="utf-8")
     if not rows:
         CLOSED_SCORES.write_text(",".join(["model", *MODEL_COLUMNS]) + "\n")
-        README.write_text(replace_table(readme, NOT_YET), encoding="utf-8")
+        README.write_text(with_results(readme, NOT_YET), encoding="utf-8")
         return None
     table = model_table(rows, hidden_rows, models)
     table.to_csv(CLOSED_SCORES, index_label="model", lineterminator="\n")
     began = closed.month_began(documents.values())
     late = {model.name for model in models if model.released >= began}
-    README.write_text(replace_table(readme, block(rows, table, late)), encoding="utf-8")
+    README.write_text(with_results(readme, block(rows, table, late)), encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)
     cost_chart(table, CHART)
     return table

@@ -1,22 +1,20 @@
-"""A month of two documents, from the open models' scores to the README's ranking, through every sg command.
-Stand-ins take the place of the best open model's tokenizer, the GPU that samples and the labs' APIs."""
+"""A month of two documents, from their text to the README's ranking, through every sg command. Stand-ins take
+the place of the open model's tokenizer, the GPU that samples and the labs' APIs."""
 
 import csv
-import json
 import re
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
-from everything_is_tokens.score import ModelSpec
-from stand_ins import OPEN_MODEL, candidates, labs_answer, whitespace_tokenizer
+from stand_ins import candidates, labs_answer, whitespace_tokenizer
 
 from shannon_game import cli, closed, month, phrases, report
 from shannon_game.answers import EVERY
 from shannon_game.answers import cache as answers_cache
+from shannon_game.month import GEMMA, OpenModel
 from shannon_game.questions import COUNT
 from shannon_game.samples import SAMPLES_PER_CUT, Cuts, Sample, cache
 
@@ -27,7 +25,7 @@ TEXTS = {
 }
 QUESTIONS = len(TEXTS) * COUNT
 CONTROL = len(TEXTS) * len(range(0, COUNT, EVERY))
-FRONT_MATTER = "---\npublished: 2026-11-17T00:00:00+00:00\ndomain: commentary\n---\n\n"
+FRONT_MATTER = "---\nurl: https://example.com\npublished: 2026-11-17T00:00:00+00:00\n---\n\n"
 CLOSED_MODELS = """
 [reader]
 api = "anthropic:reader"
@@ -43,18 +41,12 @@ usd = { input = 2, cache_read = 0.1, cache_write = 2.5, output = 10 }
 
 @pytest.fixture(autouse=True)
 def _month(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A folder with all a month starts from: this repo's inputs, and everything-is-tokens' results."""
+    """A folder with all a month starts from."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(month, "tokenizer", whitespace_tokenizer)
-    for folder in (month.DOCUMENTS, month.OPEN_SCORES.parent, closed.CLOSED_MODELS.parent):
-        folder.mkdir(parents=True)
+    month.DOCUMENTS.mkdir(parents=True)
     for doc_id, text in TEXTS.items():
         (month.DOCUMENTS / f"{doc_id}.md").write_text(FRONT_MATTER + text)
-    for model in (OPEN_MODEL, replace(OPEN_MODEL, name="big")):
-        entry = [f"{key} = {json.dumps(value)}\n" for key, value in asdict(model).items() if key != "name"]
-        with month.OPEN_MODELS.open("a") as file:
-            file.write(f"[{model.name}]\n{''.join(entry)}")
-    month.OPEN_SCORES.write_text("model,score\ntiny,0.2\nbig,0.8\n")
     closed.CLOSED_MODELS.write_text(CLOSED_MODELS)
     report.README.write_text("# Bench\n\n<!-- results:start -->\n<!-- results:end -->\n")
 
@@ -66,7 +58,7 @@ def sg(*arguments: str, fails: bool = False) -> str:
     return result.output
 
 
-def sample(_spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[Sample]]]:
+def sample(_model: OpenModel, documents: list[Cuts]) -> Iterator[list[list[Sample]]]:
     """A GPU's samples at every cut, each less likely than the one before."""
     drawn = [Sample(f" wrong{number:02} and so on", " ", -float(number)) for number in range(SAMPLES_PER_CUT)]
     for _, cuts in documents:
@@ -86,15 +78,14 @@ def rank(api: str, prompt: str) -> list[str]:
     return sorted(shown, key=lambda candidate: (candidate != real, "wrong" not in candidate, candidate))
 
 
-def test_a_month_runs_from_its_scores_to_its_ranking(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_month_runs_from_its_documents_to_its_ranking(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "make samples" in sg("questions", fails=True)
-    model = month.best_open_model()
-    tokenizer = month.tokenizer(model.hf, model.revision)
+    tokenizer = month.tokenizer(GEMMA.hf, GEMMA.revision)
     cuts = {
         document: [place.start for place in phrases.pick(doc_id, phrases.find(document.text, tokenizer))]
         for doc_id, document in month.documents().items()
     }
-    list(cache.run(model, cache.missing(model, cuts), sample))
+    list(cache.run(GEMMA, cache.missing(GEMMA, cuts), sample))
     assert f"{QUESTIONS} questions" in sg("questions")
     assert report.NOT_YET in sg("report")
 

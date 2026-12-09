@@ -1,6 +1,6 @@
 # Shannon Game Bench. `make` lists the targets; each runs through uv.
 .DEFAULT_GOAL := help
-.PHONY: help install samples prune questions answers report lint test check
+.PHONY: help install samples questions answers report lint test check
 
 # The closed models to ask, by their names in inputs/models.toml, and the most the run may spend, in
 # dollars at list prices (make answers MODELS='...' CAP=...). NO_PASSAGE=1 asks the control instead: every
@@ -15,16 +15,12 @@ help: ## This list
 	@awk 'BEGIN {FS = ":.*## "} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-z-]+:.*## / {printf "  make %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ##@ Run
-install: ## The everything-is-tokens submodule and the Python packages (needs uv)
-	git submodule update --init
+install: ## The Python packages (needs uv)
 	uv sync --locked
 
-##@ Run on Modal, which costs money (set it up first: everything-is-tokens/modal/README.md)
-samples: ## The best open model's phrases at random places in every document, into outputs/samples/
+##@ Run on Modal, which costs money (set it up first: METHOD_DETAILS.md)
+samples: ## Gemma's phrases at random places in every document, into outputs/samples/
 	uv run --locked modal run modal/app.py::sample
-
-prune: ## After a run, delete the models' weights on Modal: the Volume everything-is-tokens shares
-	uv run --locked modal volume delete everything-is-tokens-weights --yes --allow-missing
 
 ##@ Ask the closed models (their keys: README.md)
 questions: ## Every document's questions, from the samples, into outputs/results/candidates.csv

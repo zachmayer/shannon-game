@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from everything_is_tokens.inputs import Document
+from shannon_game.month import Document
 
 CLOSED_MODELS = Path("inputs/models.toml")
 LABS = {"anthropic": "Anthropic", "google": "Google", "openai": "OpenAI"}  # by Pydantic AI's provider

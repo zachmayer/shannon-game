@@ -1,16 +1,24 @@
 """The chart: each closed model's score against what it cost, with the Pareto frontier (the models no
-other model beats on both) and the three labs marked. It is drawn as everything-is-tokens draws its chart
-of score against size, with that chart's own frontier, label fitting and SVG writer."""
+other model beats on both) and the three labs marked."""
 
+from html import escape
+from io import StringIO
 from pathlib import Path
 
+import matplotlib as mpl
 from adjustText import adjust_text
-from everything_is_tokens.chart import INK, MARKER, MUTED, RULE, SURFACE, fitting, marker_boxes, pareto, save
+from matplotlib.axes import Axes
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator
+from matplotlib.transforms import Bbox
 from pandas import DataFrame
 
+INK = "#191919"  # text stays in the ink colors, whatever it labels
+MUTED = "#666666"  # and the frontier line, which belongs to no lab
+RULE = "#9c9c9c"
+SURFACE = "#ffffff"
+MARKER = 4  # half a marker, in points; its ring reaches a point further
 # The labs: each has its own color and its own marker, so neither carries the lab alone. The diamond and
 # the square are sized to cover what the circle does.
 LAB_STYLES = {
@@ -19,6 +27,16 @@ LAB_STYLES = {
     "OpenAI": ("#00b894", "s", 7.5),
 }
 MOST = 0.5  # a model that thought before more of its answers than this is hollow
+
+
+def pareto(points: dict[str, tuple[float, float]]) -> list[str]:
+    """The names of the (cost, score) points that no other point matches or beats on both, cheapest first."""
+    frontier, best = [], float("-inf")
+    for name, (_, score) in sorted(points.items(), key=lambda item: (item[1][0], -item[1][1])):
+        if score > best:
+            frontier.append(name)
+            best = score
+    return frontier
 
 
 def cost_chart(models: DataFrame, path: Path) -> None:
@@ -31,8 +49,7 @@ def cost_chart(models: DataFrame, path: Path) -> None:
         name: (cost, score)
         for name, cost, score in zip(models.index, models["usd_per_1000"], models["score"], strict=True)
     }
-    # pareto takes points where lower is better on both
-    frontier = pareto({name: (cost, -score) for name, (cost, score) in points.items()})
+    frontier = pareto(points)
     figure = Figure(figsize=(9, 8), facecolor=SURFACE)
     FigureCanvasAgg(figure)  # adjust_text measures labels with this canvas's renderer
     axes = figure.add_subplot()
@@ -105,3 +122,33 @@ def cost_chart(models: DataFrame, path: Path) -> None:
     for artist in [*dropped, *(leader for leader in leaders if leader.patchA in dropped)]:
         artist.remove()
     save(figure, path, titles)
+
+
+def marker_boxes(axes: Axes, points: list[tuple[float, float]], reach: float) -> list[Bbox]:
+    """The square reaching this many points (1/72 inch) each way from each point, in pixels."""
+    pixels = reach * axes.figure.dpi / 72
+    return [Bbox([centre - pixels, centre + pixels]) for centre in axes.transData.transform(points)]
+
+
+def fitting(labels: list[Bbox], markers: list[Bbox]) -> list[bool]:
+    """Whether each label's box fits, in order: it overlaps no marker and no label that fit before it.
+    adjust_text gets most labels clear; one it leaves on a marker or on another label isn't drawn."""
+    taken, fits = list(markers), []
+    for box in labels:
+        fits.append(not any(box.overlaps(other) for other in taken))
+        if fits[-1]:
+            taken.append(box)
+    return fits
+
+
+def save(figure: Figure, path: Path, titles: dict[str, str]) -> None:
+    """The same SVG bytes for the same figure and titles. The group with each id gets its title, which a
+    browser shows as a tooltip when the pointer is on what the group draws."""
+    drawn = StringIO()
+    with mpl.rc_context({"svg.hashsalt": "shannon-game", "svg.fonttype": "none"}):
+        figure.savefig(drawn, format="svg", metadata={"Date": None})
+    svg = drawn.getvalue()
+    for gid, title in titles.items():
+        opened = f'<g id="{gid}">'
+        svg = svg.replace(opened, f"{opened}<title>{escape(title, quote=False)}</title>")
+    path.write_text(svg, encoding="utf-8")

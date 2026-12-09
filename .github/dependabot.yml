@@ -2,7 +2,6 @@
 # version bump would change what a run measures with no one deciding it.
 # open-pull-requests-limit: 0 turns version updates off; Dependabot still opens a pull
 # request when a pinned package has a security advisory.
-# The everything-is-tokens submodule is pinned on purpose too, and has no entry here.
 version: 2
 updates:
   - package-ecosystem: "uv"

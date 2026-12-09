@@ -7,11 +7,11 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
-from everything_is_tokens.score import SCORING, ModelSpec
 from stand_ins import OPEN_MODEL, post
 from tokenizers import Tokenizer, decoders, models
 
 from shannon_game import samples
+from shannon_game.month import OpenModel
 from shannon_game.samples import SAMPLES_PER_CUT, SAMPLING, SEED_BYTES, Cuts, Sample, cache, cut_seed
 
 DOCUMENT = post("web_a", "# T\nhi there")
@@ -23,20 +23,22 @@ def seeded(text: str, cut: int) -> list[Sample]:
     return [Sample(f" {cut_seed(text, cut) + n}", " and", -1.5) for n in range(SAMPLES_PER_CUT)]
 
 
-def seeds(_spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[Sample]]]:
+def seeds(_model: OpenModel, documents: list[Cuts]) -> Iterator[list[list[Sample]]]:
     for text, cuts in documents:
         yield [seeded(text, cut) for cut in cuts]
 
 
-def one_short(spec: ModelSpec, documents: list[Cuts]) -> Iterator[list[list[Sample]]]:
+def one_short(model: OpenModel, documents: list[Cuts]) -> Iterator[list[list[Sample]]]:
     """seeds, without each cut's last sample."""
-    for written in seeds(spec, documents):
+    for written in seeds(model, documents):
         yield [drawn[:-1] for drawn in written]
 
 
 def test_the_settings_that_samples_are_paid_for_under() -> None:
-    sampler = "sampler 2, 4000 tokens before, 7 new, 48 samples, temperature 1.0, seed 0"
-    assert f"{SCORING}; {sampler}" == SAMPLING
+    assert SAMPLING == (
+        "vllm 0.34.0, transformers 5.22.2, bfloat16, sampler 2, 4000 tokens before, 7 new, 48 samples, "
+        "temperature 1.0, seed 0"
+    )
 
 
 def test_a_cuts_seed_comes_from_the_seed_and_the_text_before_the_cut(monkeypatch: pytest.MonkeyPatch) -> None:

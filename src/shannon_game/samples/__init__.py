@@ -6,10 +6,10 @@ import hashlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
-from everything_is_tokens.score import SCORING, ModelSpec
-
+from shannon_game.month import OpenModel
 from shannon_game.phrases import TOKENS
 
+VLLM, TRANSFORMERS = "0.34.0", "5.22.2"  # the versions modal/app.py installs
 SAMPLER_VERSION = 2  # bump when a change alters what models sample, so every cached sample is redone
 CONTEXT = 4000  # tokens of the text before a cut that a model reads
 NEW_TOKENS = TOKENS + 1  # in a sample: a phrase, and the token after it
@@ -18,8 +18,9 @@ TEMPERATURE = 1.0  # the model's own distribution
 SEED = 0
 # Part of every sample's cache key, so a change to it draws every sample again, on Modal.
 SAMPLING = (
-    f"{SCORING}; sampler {SAMPLER_VERSION}, {CONTEXT} tokens before, {NEW_TOKENS} new, "
-    f"{SAMPLES_PER_CUT} samples, temperature {TEMPERATURE}, seed {SEED}"
+    f"vllm {VLLM}, transformers {TRANSFORMERS}, bfloat16, sampler {SAMPLER_VERSION}, "
+    f"{CONTEXT} tokens before, {NEW_TOKENS} new, {SAMPLES_PER_CUT} samples, temperature {TEMPERATURE}, "
+    f"seed {SEED}"
 )
 SEED_BYTES = 7  # of a cut's hash: its samples' seeds, counted up from it, fit the int64 vLLM keeps seeds in
 
@@ -34,7 +35,7 @@ class Sample:
 # A document's text and the character offsets to cut it at: a model continues the text before each cut.
 Cuts = tuple[str, list[int]]
 # The engine, on this machine's GPU or on Modal: for each document in turn, the samples at each of its cuts.
-Sampler = Callable[[ModelSpec, list[Cuts]], Iterator[list[list[Sample]]]]
+Sampler = Callable[[OpenModel, list[Cuts]], Iterator[list[list[Sample]]]]
 
 
 def cut_seed(text: str, cut: int) -> int:
