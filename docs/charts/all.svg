@@ -376,77 +376,77 @@ Q 571.815563 31.101204 560.619743 34.052113
    <g id="interval_model_1">
     <path d="M 558.686716 85.94557 
 L 558.686716 34.561605 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #f47230; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #f47230; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_2">
     <path d="M 494.654869 130.330194 
 L 494.654869 64.594612 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #f47230; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #f47230; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_13">
     <path d="M 153.553495 286.099709 
 L 153.553495 232.292835 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #f47230; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #f47230; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_15">
     <path d="M 474.909127 122.52672 
 L 474.909127 53.756899 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #257de0; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #257de0; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_16">
     <path d="M 455.158036 128.071031 
 L 455.158036 64.951391 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #257de0; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #257de0; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_17">
     <path d="M 307.727042 187.151032 
 L 307.727042 125.282055 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #257de0; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #257de0; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_20">
     <path d="M 252.271515 260.928756 
 L 252.271515 208.818641 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #257de0; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #257de0; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_22">
     <path d="M 208.135452 314.524687 
 L 208.135452 255.478811 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #257de0; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #257de0; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_24">
     <path d="M 514.707166 101.531531 
 L 514.707166 41.402856 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_26">
     <path d="M 385.558501 143.803369 
 L 385.558501 93.304709 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_27">
     <path d="M 396.146744 167.197867 
 L 396.146744 106.614192 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_29">
     <path d="M 321.528027 202.087526 
 L 321.528027 137.776479 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_37">
     <path d="M 108.879317 312.180636 
 L 108.879317 249.239807 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="interval_model_47">
     <path d="M 104.694194 509.793707 
 L 104.694194 442.150009 
-" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-width: 1.5"/>
+" clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
    <g id="line2d_32"/>
    <g id="model_1"><title>claude-fable-5-2: score 0.570 (0.542 to 0.597), $122.27 per 1,000 documents, Anthropic, released 2026-11-09</title>
     <defs>
-     <path id="m1dc01d62b9" d="M 0 4 
+     <path id="mb22cd38475" d="M 0 4 
 C 1.060812 4 2.078319 3.578535 2.828427 2.828427 
 C 3.578535 2.078319 4 1.060812 4 0 
 C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427 
@@ -456,263 +456,263 @@ C -3.578535 -2.078319 -4 -1.060812 -4 0
 C -4 1.060812 -3.578535 2.078319 -2.828427 2.828427 
 C -2.078319 3.578535 -1.060812 4 0 4 
 z
-" style="stroke: #ffffff; stroke-width: 2"/>
+"/>
     </defs>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="558.686716" y="59.919915" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="558.686716" y="59.919915" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_2"><title>claude-opus-5-5: score 0.531 (0.495 to 0.565), $61.13 per 1,000 documents, Anthropic, released 2026-09-22</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="494.654869" y="96.464611" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="494.654869" y="96.464611" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_3"><title>claude-fable-5-1: score 0.526 (0.492 to 0.558), $154.24 per 1,000 documents, Anthropic, released 2026-09-01</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="580.145806" y="100.970113" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="580.145806" y="100.970113" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_4"><title>claude-fable-5: score 0.493 (0.463 to 0.522), $152.55 per 1,000 documents, Anthropic, released 2026-06-09</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="579.130806" y="131.813566" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="579.130806" y="131.813566" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_5"><title>claude-opus-5: score 0.487 (0.451 to 0.524), $76.22 per 1,000 documents, Anthropic, released 2026-07-24</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="515.035627" y="137.14041" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="515.035627" y="137.14041" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_6"><title>claude-opus-4-5: score 0.478 (0.446 to 0.512), $55.92 per 1,000 documents, Anthropic, released 2025-11-24</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="486.429577" y="145.577695" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="486.429577" y="145.577695" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_7"><title>claude-opus-4-6: score 0.460 (0.431 to 0.489), $56.07 per 1,000 documents, Anthropic, released 2026-02-05</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="486.667656" y="163.044339" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="486.667656" y="163.044339" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_8"><title>claude-opus-4-8: score 0.447 (0.417 to 0.476), $75.67 per 1,000 documents, Anthropic, released 2026-05-28</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="514.365271" y="175.084512" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="514.365271" y="175.084512" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_9"><title>claude-opus-4-7: score 0.444 (0.409 to 0.477), $76.81 per 1,000 documents, Anthropic, released 2026-04-16</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="515.748996" y="178.068725" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="515.748996" y="178.068725" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_10"><title>claude-sonnet-5-5: score 0.434 (0.401 to 0.467), $30.45 per 1,000 documents, Anthropic, released 2026-09-28</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="430.258262" y="187.395503" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="430.258262" y="187.395503" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_11"><title>claude-sonnet-4-6: score 0.425 (0.398 to 0.452), $33.54 per 1,000 documents, Anthropic, released 2026-02-17</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="439.194383" y="195.492278" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="439.194383" y="195.492278" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_12"><title>claude-sonnet-5: score 0.378 (0.342 to 0.414), $30.49 per 1,000 documents, Anthropic, released 2026-06-30</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="430.382855" y="239.790208" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="430.382855" y="239.790208" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_13"><title>claude-haiku-5-5: score 0.358 (0.328 to 0.386), $1.52 per 1,000 documents, Anthropic, released 2026-10-07</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="153.553495" y="258.679867" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="153.553495" y="258.679867" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_14"><title>claude-haiku-4-5: score 0.316 (0.286 to 0.346), $11.63 per 1,000 documents, Anthropic, released 2025-10-15</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1dc01d62b9" x="341.335988" y="297.202671" style="fill: #f47230; stroke: #ffffff; stroke-width: 2"/>
+     <use xlink:href="#mb22cd38475" x="341.335988" y="297.202671" style="fill: #f47230; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="line2d_33"/>
    <g id="model_15"><title>gemini-4-carbon: score 0.541 (0.503 to 0.576), $49.37 per 1,000 documents, Google, released 2026-11-10</title>
     <defs>
-     <path id="m1625b851aa" d="M -0 4.949747 
+     <path id="m9c4e84fe2b" d="M -0 4.949747 
 L 4.949747 0 
 L 0 -4.949747 
 L -4.949747 -0 
 z
-" style="stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+"/>
     </defs>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1625b851aa" x="474.909127" y="87.037148" style="fill: #257de0; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m9c4e84fe2b" x="474.909127" y="87.037148" style="fill: #257de0; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_16"><title>gemini-4-neon: score 0.531 (0.497 to 0.564), $39.86 per 1,000 documents, Google, released 2026-11-18</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1625b851aa" x="455.158036" y="96.167272" style="fill: #257de0; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m9c4e84fe2b" x="455.158036" y="96.167272" style="fill: #257de0; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_17"><title>gemini-3.8-flash: score 0.467 (0.434 to 0.500), $8.08 per 1,000 documents, Google, released 2026-09-02</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1625b851aa" x="307.727042" y="155.80661" style="fill: #257de0; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m9c4e84fe2b" x="307.727042" y="155.80661" style="fill: #257de0; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_18"><title>gemini-4-hydrogen: score 0.462 (0.425 to 0.498), $19.98 per 1,000 documents, Google, released 2026-11-12</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1625b851aa" x="391.350069" y="161.225948" style="fill: #257de0; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m9c4e84fe2b" x="391.350069" y="161.225948" style="fill: #257de0; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_19"><title>gemini-3.1-pro-preview: score 0.416 (0.388 to 0.444), $35.44 per 1,000 documents, Google, released 2026-02-19</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1625b851aa" x="444.291877" y="204.079745" style="fill: #257de0; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m9c4e84fe2b" x="444.291877" y="204.079745" style="fill: #257de0; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_20"><title>gemini-3-flash-preview: score 0.383 (0.355 to 0.411), $4.43 per 1,000 documents, Google, released 2025-12-17</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1625b851aa" x="252.271515" y="234.675769" style="fill: #257de0; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m9c4e84fe2b" x="252.271515" y="234.675769" style="fill: #257de0; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_21"><title>gemini-3.6-flash: score 0.333 (0.304 to 0.360), $7.52 per 1,000 documents, Google, released 2026-07-21</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1625b851aa" x="301.028554" y="281.792334" style="fill: #257de0; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m9c4e84fe2b" x="301.028554" y="281.792334" style="fill: #257de0; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_22"><title>gemini-3.1-flash-lite: score 0.330 (0.298 to 0.361), $2.75 per 1,000 documents, Google, released 2026-05-07</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1625b851aa" x="208.135452" y="284.748726" style="fill: #257de0; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m9c4e84fe2b" x="208.135452" y="284.748726" style="fill: #257de0; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_23"><title>gemini-3.5-flash-lite: score 0.280 (0.244 to 0.317), $4.14 per 1,000 documents, Google, released 2026-07-21</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#m1625b851aa" x="245.869476" y="331.071976" style="fill: #257de0; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m9c4e84fe2b" x="245.869476" y="331.071976" style="fill: #257de0; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="line2d_34"/>
    <g id="model_24"><title>gpt-6.2-astra: score 0.558 (0.525 to 0.590), $75.95 per 1,000 documents, OpenAI, released 2026-11-17</title>
     <defs>
-     <path id="ma4a597fbf5" d="M -3.75 3.75 
+     <path id="m41cacb01cd" d="M -3.75 3.75 
 L 3.75 3.75 
 L 3.75 -3.75 
 L -3.75 -3.75 
 z
-" style="stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+"/>
     </defs>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="514.707166" y="70.702647" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="514.707166" y="70.702647" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_25"><title>gpt-6-astra: score 0.510 (0.480 to 0.539), $94.83 per 1,000 documents, OpenAI, released 2026-09-03</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="535.211956" y="116.278113" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="535.211956" y="116.278113" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_26"><title>gpt-6.1-sol: score 0.508 (0.480 to 0.534), $18.77 per 1,000 documents, OpenAI, released 2026-09-29</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="385.558501" y="118.14512" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="385.558501" y="118.14512" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_27"><title>gpt-6.2-sol: score 0.488 (0.455 to 0.520), $21.05 per 1,000 documents, OpenAI, released 2026-11-17</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="396.146744" y="136.763434" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="396.146744" y="136.763434" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_28"><title>gpt-6-sol: score 0.473 (0.443 to 0.502), $18.77 per 1,000 documents, OpenAI, released 2026-09-22</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="385.558501" y="150.48722" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="385.558501" y="150.48722" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_29"><title>gpt-6.1-terra: score 0.452 (0.418 to 0.487), $9.38 per 1,000 documents, OpenAI, released 2026-10-26</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="321.528027" y="169.797148" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="321.528027" y="169.797148" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_30"><title>gpt-5.6-sol: score 0.438 (0.407 to 0.468), $51.31 per 1,000 documents, OpenAI, released 2026-07-09</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="478.482921" y="183.636264" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="478.482921" y="183.636264" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_31"><title>gpt-5.5: score 0.430 (0.400 to 0.460), $51.30 per 1,000 documents, OpenAI, released 2026-04-24</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="478.451003" y="190.616732" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="478.451003" y="190.616732" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_32"><title>gpt-5.3-codex: score 0.402 (0.377 to 0.427), $20.73 per 1,000 documents, OpenAI, released 2026-02-24</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="394.742321" y="217.002396" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="394.742321" y="217.002396" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_33"><title>gpt-5.4: score 0.376 (0.341 to 0.410), $25.51 per 1,000 documents, OpenAI, released 2026-03-05</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="413.914097" y="241.468993" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="413.914097" y="241.468993" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_34"><title>gpt-5.6-terra: score 0.375 (0.343 to 0.407), $20.81 per 1,000 documents, OpenAI, released 2026-07-09</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="395.090754" y="242.472899" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="395.090754" y="242.472899" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_35"><title>o3: score 0.370 (0.344 to 0.396), $61.62 per 1,000 documents, OpenAI, released 2025-04-16</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="495.384171" y="246.924607" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="495.384171" y="246.924607" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_36"><title>gpt-5: score 0.351 (0.312 to 0.389), $16.29 per 1,000 documents, OpenAI, released 2025-08-07</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="372.498944" y="264.883606" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="372.498944" y="264.883606" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_37"><title>gpt-6-luna: score 0.334 (0.300 to 0.368), $0.94 per 1,000 documents, OpenAI, released 2026-09-22</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="108.879317" y="280.772695" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="108.879317" y="280.772695" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_38"><title>gpt-5.4-mini: score 0.327 (0.293 to 0.361), $7.93 per 1,000 documents, OpenAI, released 2026-03-17</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="306.010895" y="287.101499" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="306.010895" y="287.101499" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_39"><title>gpt-5.1: score 0.324 (0.294 to 0.355), $15.40 per 1,000 documents, OpenAI, released 2025-11-13</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="367.305436" y="289.64648" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="367.305436" y="289.64648" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_40"><title>gpt-4.1: score 0.323 (0.290 to 0.356), $16.69 per 1,000 documents, OpenAI, released 2025-04-14</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="374.721017" y="290.57158" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="374.721017" y="290.57158" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_41"><title>gpt-5.2: score 0.313 (0.285 to 0.340), $20.84 per 1,000 documents, OpenAI, released 2025-12-11</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="395.230254" y="300.605122" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="395.230254" y="300.605122" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_42"><title>gpt-5.6-luna: score 0.312 (0.276 to 0.347), $2.04 per 1,000 documents, OpenAI, released 2026-07-09</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="180.603665" y="301.395716" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="180.603665" y="301.395716" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_43"><title>gpt-4.1-mini: score 0.284 (0.254 to 0.314), $3.52 per 1,000 documents, OpenAI, released 2025-04-14</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="230.911824" y="327.871133" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="230.911824" y="327.871133" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_44"><title>gpt-4o: score 0.275 (0.239 to 0.311), $21.46 per 1,000 documents, OpenAI, released 2024-08-06</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="397.959052" y="336.022977" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="397.959052" y="336.022977" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_45"><title>gpt-5-mini: score 0.252 (0.217 to 0.287), $3.57 per 1,000 documents, OpenAI, released 2025-08-07</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="232.260942" y="357.2919" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="232.260942" y="357.2919" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_46"><title>gpt-4o-mini: score 0.252 (0.222 to 0.280), $1.32 per 1,000 documents, OpenAI, released 2024-07-18</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="140.133802" y="357.861723" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="140.133802" y="357.861723" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_47"><title>gpt-5-nano: score 0.126 (0.089 to 0.162), $0.90 per 1,000 documents, OpenAI, released 2025-08-07</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="104.694194" y="475.391259" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="104.694194" y="475.391259" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="model_48"><title>gpt-5.4-nano: score 0.114 (0.075 to 0.151), $2.57 per 1,000 documents, OpenAI, released 2026-03-17</title>
     <g clip-path="url(#p3b12a10333)">
-     <use xlink:href="#ma4a597fbf5" x="201.969873" y="486.799234" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#m41cacb01cd" x="201.969873" y="486.799234" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
    <g id="patch_17">
@@ -770,7 +770,7 @@ L 637.2 533.555312
    <g id="legend_1">
     <g id="line2d_35">
      <defs>
-      <path id="m39f92c5f13" d="M 0 4 
+      <path id="m51cfc283a1" d="M 0 4 
 C 1.060812 4 2.078319 3.578535 2.828427 2.828427 
 C 3.578535 2.078319 4 1.060812 4 0 
 C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427 
@@ -780,10 +780,10 @@ C -3.578535 -2.078319 -4 -1.060812 -4 0
 C -4 1.060812 -3.578535 2.078319 -2.828427 2.828427 
 C -2.078319 3.578535 -1.060812 4 0 4 
 z
-" style="stroke: #f47230"/>
+" style="stroke: #f47230; stroke-opacity: 0.8"/>
      </defs>
      <g>
-      <use xlink:href="#m39f92c5f13" x="66.64" y="23.898438" style="fill: #f47230; stroke: #f47230"/>
+      <use xlink:href="#m51cfc283a1" x="66.64" y="23.898438" style="fill: #f47230; fill-opacity: 0.8; stroke: #f47230; stroke-opacity: 0.8"/>
      </g>
     </g>
     <g id="text_32">
@@ -791,15 +791,15 @@ z
     </g>
     <g id="line2d_36">
      <defs>
-      <path id="m0689f01b1d" d="M -0 4.949747 
+      <path id="mbd1f0bcda5" d="M -0 4.949747 
 L 4.949747 0 
 L 0 -4.949747 
 L -4.949747 -0 
 z
-" style="stroke: #257de0; stroke-linejoin: miter"/>
+" style="stroke: #257de0; stroke-opacity: 0.8; stroke-linejoin: miter"/>
      </defs>
      <g>
-      <use xlink:href="#m0689f01b1d" x="66.64" y="38.899219" style="fill: #257de0; stroke: #257de0; stroke-linejoin: miter"/>
+      <use xlink:href="#mbd1f0bcda5" x="66.64" y="38.899219" style="fill: #257de0; fill-opacity: 0.8; stroke: #257de0; stroke-opacity: 0.8; stroke-linejoin: miter"/>
      </g>
     </g>
     <g id="text_33">
@@ -807,15 +807,15 @@ z
     </g>
     <g id="line2d_37">
      <defs>
-      <path id="m662484823a" d="M -3.75 3.75 
+      <path id="mc1812a21a1" d="M -3.75 3.75 
 L 3.75 3.75 
 L 3.75 -3.75 
 L -3.75 -3.75 
 z
-" style="stroke: #00b894; stroke-linejoin: miter"/>
+" style="stroke: #00b894; stroke-opacity: 0.8; stroke-linejoin: miter"/>
      </defs>
      <g>
-      <use xlink:href="#m662484823a" x="66.64" y="53.9" style="fill: #00b894; stroke: #00b894; stroke-linejoin: miter"/>
+      <use xlink:href="#mc1812a21a1" x="66.64" y="53.9" style="fill: #00b894; fill-opacity: 0.8; stroke: #00b894; stroke-opacity: 0.8; stroke-linejoin: miter"/>
      </g>
     </g>
     <g id="text_34">

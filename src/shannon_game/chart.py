@@ -18,7 +18,8 @@ INK = "#191919"  # text stays in the ink colors, whatever it labels
 MUTED = "#666666"  # and the frontier line, which belongs to no lab
 RULE = "#9c9c9c"
 SURFACE = "#ffffff"
-MARKER = 4  # half a marker, in points; its ring reaches a point further
+MARKER = 4  # half a marker, in points; labels keep a point further off
+ALPHA = 0.8  # points and intervals, so where two overlap both show
 # The labs: each has its own color and its own marker, so neither carries the lab alone. The diamond and
 # the square are sized to cover what the circle does.
 LAB_STYLES = {
@@ -76,7 +77,7 @@ def cost_chart(models: DataFrame, path: Path) -> None:
     )
     titles: dict[str, str] = {}  # each point's group in the SVG, and its title
     for lab, (color, marker, size) in LAB_STYLES.items():
-        axes.plot([], [], marker, markersize=size, color=color, label=lab)  # for the legend
+        axes.plot([], [], marker, markersize=size, color=color, alpha=ALPHA, label=lab)  # for the legend
         for row in models[models["lab"] == lab].itertuples():
             gid = f"model_{len(titles) + 1}"
             titles[gid] = (
@@ -90,6 +91,7 @@ def cost_chart(models: DataFrame, path: Path) -> None:
                     ends,
                     color=color,
                     linewidth=1.5,
+                    alpha=ALPHA,
                     solid_capstyle="butt",
                     zorder=1.5,
                     gid=f"interval_{gid}",
@@ -100,8 +102,8 @@ def cost_chart(models: DataFrame, path: Path) -> None:
                 marker,
                 markersize=size,
                 markerfacecolor=color,
-                markeredgecolor=SURFACE,
-                markeredgewidth=2,
+                markeredgewidth=0,
+                alpha=ALPHA,
                 zorder=2,
                 gid=gid,
             )
@@ -136,7 +138,7 @@ def cost_chart(models: DataFrame, path: Path) -> None:
     ]
     placed = list(points.values())
     to_data = axes.transData.inverted()  # adjust_text takes the boxes to avoid in data coordinates
-    labels, leaders = adjust_text(  # labels move off each other and off every marker and its ring
+    labels, leaders = adjust_text(  # labels move off each other and off every marker
         texts,
         objects=[box.transformed(to_data) for box in marker_boxes(axes, placed, MARKER + 1)],
         ax=axes,
