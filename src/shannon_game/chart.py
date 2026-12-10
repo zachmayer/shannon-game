@@ -28,7 +28,6 @@ LAB_STYLES = {
     "Google": ("#257de0", "D", 7),
     "OpenAI": ("#00b894", "s", 7.5),
 }
-MOST = 0.5  # a model that thought before more of its answers than this is hollow
 # A white edge around the SVG's text, so a line behind it doesn't cross it out.
 HALO = f"text {{paint-order: stroke; stroke: {SURFACE}; stroke-width: 3px}}"
 
@@ -52,9 +51,9 @@ def contenders(models: DataFrame) -> list[str]:
 
 def cost_chart(models: DataFrame, path: Path) -> None:
     """An SVG scatter of score against usd_per_1000, one point per row (index: the model; columns score, low,
-    high, thought, usd_per_1000, lab, one of LAB_STYLES, and released), the frontier as a step line. The
+    high, usd_per_1000, lab, one of LAB_STYLES, and released), the frontier as a step line. The
     contenders have their intervals, low to high, and are named where a label fits; the table names every
-    model. A model that thought before most of its answers is hollow. Each point's title says which model it
+    model. Each point's title says which model it
     is: a browser shows it when the pointer is on the point. The log scale spreads out the cheap models. The
     SVG is byte-identical for the same rows."""
     points = {
@@ -83,7 +82,6 @@ def cost_chart(models: DataFrame, path: Path) -> None:
         axes.plot([], [], marker, markersize=size, color=color, label=lab)  # for the legend
         for row in models[models["lab"] == lab].itertuples():
             gid = f"model_{len(titles) + 1}"
-            fill, edge = (SURFACE, color) if row.thought > MOST else (color, SURFACE)
             titles[gid] = (
                 f"{row.Index}: score {row.score:.3f} ({row.low:.3f} to {row.high:.3f}), "
                 f"${row.usd_per_1000:,.2f} per 1,000 documents, {lab}, released {row.released}"
@@ -104,14 +102,12 @@ def cost_chart(models: DataFrame, path: Path) -> None:
                 row.score,
                 marker,
                 markersize=size,
-                markerfacecolor=fill,
-                markeredgecolor=edge,
+                markerfacecolor=color,
+                markeredgecolor=SURFACE,
                 markeredgewidth=2,
                 zorder=2,
                 gid=gid,
             )
-    hollow = "Hollow: thought before most answers"
-    axes.plot([], [], "o", color=SURFACE, markeredgecolor=MUTED, markeredgewidth=2, label=hollow)
     axes.plot([], [], "|", color=MUTED, markersize=12, label=f"{LEVEL:.0%} confidence interval")
     axes.set_xlabel("Cost per 1,000 documents, at list prices", color=INK)
     axes.set_ylabel("Score (a random ranking gets 0)", color=INK)

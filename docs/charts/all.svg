@@ -646,16 +646,8 @@ z
     </g>
    </g>
    <g id="model_35"><title>o3: score 0.370 (0.344 to 0.396), $61.62 per 1,000 documents, OpenAI, released 2025-04-16</title>
-    <defs>
-     <path id="md662457dc3" d="M -3.75 3.75 
-L 3.75 3.75 
-L 3.75 -3.75 
-L -3.75 -3.75 
-z
-" style="stroke: #00b894; stroke-width: 2; stroke-linejoin: miter"/>
-    </defs>
     <g clip-path="url(#p0a3bacb7ea)">
-     <use xlink:href="#md662457dc3" x="495.46171" y="246.924607" style="fill: #ffffff; stroke: #00b894; stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#ma4a597fbf5" x="495.46171" y="246.924607" style="fill: #00b894; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
     </g>
    </g>
    <g id="model_36"><title>gpt-5: score 0.351 (0.312 to 0.389), $16.29 per 1,000 documents, OpenAI, released 2025-08-07</title>
@@ -724,7 +716,6 @@ z
     </g>
    </g>
    <g id="line2d_35"/>
-   <g id="line2d_36"/>
    <g id="patch_17">
     <path d="M 47.962344 533.555313 
 L 47.962344 10.8 
@@ -778,7 +769,7 @@ L 637.2 533.555312
     <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #191919" x="600.12" y="25.719375" transform="rotate(-0 600.12 25.719375)">claude-fable-5-2</text>
    </g>
    <g id="legend_1">
-    <g id="line2d_37">
+    <g id="line2d_36">
      <path d="M 56.962344 23.898438 
 L 66.962344 23.898438 
 L 66.962344 23.898438 
@@ -789,7 +780,7 @@ L 76.962344 23.898438
     <g id="text_32">
      <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="84.962344" y="27.398438" transform="rotate(-0 84.962344 27.398438)">Pareto frontier</text>
     </g>
-    <g id="line2d_38">
+    <g id="line2d_37">
      <defs>
       <path id="m39f92c5f13" d="M 0 4 
 C 1.060812 4 2.078319 3.578535 2.828427 2.828427 
@@ -810,7 +801,7 @@ z
     <g id="text_33">
      <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="84.962344" y="42.399219" transform="rotate(-0 84.962344 42.399219)">Anthropic</text>
     </g>
-    <g id="line2d_39">
+    <g id="line2d_38">
      <defs>
       <path id="m0689f01b1d" d="M -0 4.949747 
 L 4.949747 0 
@@ -826,7 +817,7 @@ z
     <g id="text_34">
      <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="84.962344" y="57.4" transform="rotate(-0 84.962344 57.4)">Google</text>
     </g>
-    <g id="line2d_40">
+    <g id="line2d_39">
      <defs>
       <path id="m662484823a" d="M -3.75 3.75 
 L 3.75 3.75 
@@ -842,39 +833,18 @@ z
     <g id="text_35">
      <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="84.962344" y="72.400781" transform="rotate(-0 84.962344 72.400781)">OpenAI</text>
     </g>
-    <g id="line2d_41">
-     <defs>
-      <path id="mb8e0b2fc7e" d="M 0 3 
-C 0.795609 3 1.55874 2.683901 2.12132 2.12132 
-C 2.683901 1.55874 3 0.795609 3 0 
-C 3 -0.795609 2.683901 -1.55874 2.12132 -2.12132 
-C 1.55874 -2.683901 0.795609 -3 0 -3 
-C -0.795609 -3 -1.55874 -2.683901 -2.12132 -2.12132 
-C -2.683901 -1.55874 -3 -0.795609 -3 0 
-C -3 0.795609 -2.683901 1.55874 -2.12132 2.12132 
-C -1.55874 2.683901 -0.795609 3 0 3 
-z
-" style="stroke: #666666; stroke-width: 2"/>
-     </defs>
-     <g>
-      <use xlink:href="#mb8e0b2fc7e" x="66.962344" y="83.901563" style="fill: #ffffff; stroke: #666666; stroke-width: 2"/>
-     </g>
-    </g>
-    <g id="text_36">
-     <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="84.962344" y="87.401563" transform="rotate(-0 84.962344 87.401563)">Hollow: thought before most answers</text>
-    </g>
-    <g id="line2d_42">
+    <g id="line2d_40">
      <defs>
       <path id="m60dcff4076" d="M 0 6 
 L 0 -6 
 " style="stroke: #666666"/>
      </defs>
      <g>
-      <use xlink:href="#m60dcff4076" x="66.962344" y="98.902344" style="fill: #666666; stroke: #666666"/>
+      <use xlink:href="#m60dcff4076" x="66.962344" y="83.901563" style="fill: #666666; stroke: #666666"/>
      </g>
     </g>
-    <g id="text_37">
-     <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="84.962344" y="102.402344" transform="rotate(-0 84.962344 102.402344)">80% confidence interval</text>
+    <g id="text_36">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #191919" x="84.962344" y="87.401563" transform="rotate(-0 84.962344 87.401563)">80% confidence interval</text>
     </g>
    </g>
   </g>

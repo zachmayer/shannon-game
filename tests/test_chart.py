@@ -2,12 +2,11 @@ import re
 from pathlib import Path
 
 import pandas as pd
-import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from matplotlib.transforms import Bbox
 
-from shannon_game.chart import LAB_STYLES, SURFACE, contenders, cost_chart, fitting, pareto
+from shannon_game.chart import LAB_STYLES, contenders, cost_chart, fitting, pareto
 
 COSTS_AND_SCORES = st.dictionaries(
     st.text(alphabet="abcdefgh", min_size=1, max_size=3),
@@ -22,7 +21,6 @@ ROWS = pd.DataFrame(
         "score": [0.60, 0.85, 0.70, 0.65],
         "low": [0.57, 0.82, 0.67, 0.62],
         "high": [0.63, 0.88, 0.73, 0.68],
-        "thought": [0.0, 0.5, 0.0, 0.0],
         "lab": ["Anthropic", "Anthropic", "OpenAI", "Google"],
         "released": ["2026-10-01", "2026-09-01", "2026-08-01", "2026-07-01"],
     },
@@ -66,18 +64,6 @@ def test_every_point_has_one_title_saying_which_model_it_is(tmp_path: Path) -> N
         "cheap: score 0.600 (0.570 to 0.630), $2.00 per 1,000 documents, Anthropic, released 2026-10-01",
         "middle: score 0.700 (0.670 to 0.730), $40.00 per 1,000 documents, OpenAI, released 2026-08-01",
     ]
-
-
-@pytest.mark.parametrize(("thought", "hollow"), [(0.0, False), (0.5, False), (0.51, True), (1.0, True)])
-def test_a_model_that_thought_before_most_of_its_answers_is_hollow(
-    tmp_path: Path, *, thought: float, hollow: bool
-) -> None:
-    cost_chart(ROWS.assign(thought=[0.0, 0.0, thought, 0.0]), tmp_path / "a.svg")
-    svg = (tmp_path / "a.svg").read_text()
-    (point,) = re.findall(r'<g id="model_\d">\s*<title>middle:.*?</g>\s*</g>', svg, re.DOTALL)
-    color, _marker, _size = LAB_STYLES["OpenAI"]
-    fill, edge = (SURFACE, color) if hollow else (color, SURFACE)
-    assert f"fill: {fill}; stroke: {edge}" in point
 
 
 def beats(a: tuple[float, float], b: tuple[float, float]) -> bool:
