@@ -10,6 +10,8 @@ from adjustText import adjust_text
 from matplotlib.axes import Axes
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
+from matplotlib.markers import MarkerStyle
 from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator
 from matplotlib.transforms import Bbox
 from pandas import DataFrame
@@ -76,6 +78,8 @@ def cost_chart(models: DataFrame, path: Path) -> None:
         zorder=1,
     )
     titles: dict[str, str] = {}  # each point's group in the SVG, and its title
+    # each interval, its point, its ends, and how far its point's marker reaches, in points
+    intervals: list[tuple[Line2D, tuple[float, float], tuple[float, float], float]] = []
     for lab, (color, marker, size) in LAB_STYLES.items():
         axes.plot([], [], marker, markersize=size, color=color, alpha=ALPHA, label=lab)  # for the legend
         for row in models[models["lab"] == lab].itertuples():
@@ -86,7 +90,7 @@ def cost_chart(models: DataFrame, path: Path) -> None:
             )
             if row.Index in named:
                 at, ends = [row.usd_per_1000] * 2, [row.low, row.high]
-                axes.plot(
+                (interval,) = axes.plot(
                     at,
                     ends,
                     color=color,
@@ -95,6 +99,9 @@ def cost_chart(models: DataFrame, path: Path) -> None:
                     solid_capstyle="butt",
                     zorder=1.5,
                     gid=f"interval_{gid}",
+                )
+                intervals.append(
+                    (interval, (row.usd_per_1000, row.score), (row.low, row.high), size * reach(marker))
                 )
             axes.plot(  # a line of one point: the SVG gives each line a group, which can carry a title
                 row.usd_per_1000,
@@ -119,6 +126,10 @@ def cost_chart(models: DataFrame, path: Path) -> None:
     axes.margins(x=0.12)  # room for a label left of the cheapest model
     axes.legend(frameon=False, labelcolor=INK, loc="upper left")  # above the frontier, where no point can be
     figure.tight_layout()  # the axes take their final place before the labels are fitted into them
+    axes.set_xlim(axes.get_xlim())  # and their scales stay put, so a marker's edge stays where it is
+    axes.set_ylim(axes.get_ylim())
+    for interval, point, ends, marker_reach in intervals:
+        to_marker(axes, interval, point, ends, marker_reach)
     # A frontier has nothing cheaper and better than it, so its labels start there, left of their intervals'
     # tops. The other labels start on the other side, below and right of their points.
     texts = [
@@ -153,6 +164,25 @@ def cost_chart(models: DataFrame, path: Path) -> None:
     for artist in [*dropped, *(leader for leader in leaders if leader.patchA in dropped)]:
         artist.remove()
     save(figure, path, titles)
+
+
+def reach(marker: str) -> float:
+    """How far above its centre a marker of size 1 reaches, in points."""
+    style = MarkerStyle(marker)
+    return float(style.get_path().transformed(style.get_transform()).get_extents().y1)
+
+
+def to_marker(
+    axes: Axes, interval: Line2D, point: tuple[float, float], ends: tuple[float, float], marker_reach: float
+) -> None:
+    """The interval, low to high, stopped at the edges of its point's marker, which reaches this many points
+    above and below the point, so it meets the marker rather than showing through it."""
+    (x, _), (low, high) = point, ends
+    pixels = marker_reach * axes.figure.dpi / 72
+    _, centre = axes.transData.transform(point)
+    to_data = axes.transData.inverted()
+    below, above = (float(to_data.transform((0.0, centre + way * pixels))[1]) for way in (-1, 1))
+    interval.set_data([x] * 5, [min(low, below), below, float("nan"), above, max(high, above)])
 
 
 def marker_boxes(axes: Axes, points: list[tuple[float, float]], reach: float) -> list[Bbox]:
