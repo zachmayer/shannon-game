@@ -38,11 +38,11 @@ def test_the_chart_is_the_same_svg_every_time(tmp_path: Path) -> None:
         assert f">{name}</text>" in svg
     assert ">beaten &amp; co</text>" not in svg  # only the frontier is named and has intervals
     assert svg.count('<g id="interval_') == len(frontier)
-    assert "Cost per 1,000 documents, at list prices" in svg
-    assert "a random ranking gets 0" in svg
-    assert "Pareto frontier" in svg
-    assert "80% confidence interval" in svg
-    for lab, (color, _marker, _size) in LAB_STYLES.items():  # the legend names each lab, in its own color
+    assert "Cost per 1,000 documents, at API list prices" in svg
+    assert ">Score</text>" in svg
+    assert "Pareto frontier" not in svg  # the legend names the labs and nothing else
+    assert "confidence interval" not in svg
+    for lab, (color, _marker, _size) in LAB_STYLES.items():  # each in its own color
         assert f">{lab}</text>" in svg
         assert color in svg
 

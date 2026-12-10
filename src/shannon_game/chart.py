@@ -14,8 +14,6 @@ from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator
 from matplotlib.transforms import Bbox
 from pandas import DataFrame
 
-from shannon_game.score import LEVEL
-
 INK = "#191919"  # text stays in the ink colors, whatever it labels
 MUTED = "#666666"  # and the frontier line, which belongs to no lab
 RULE = "#9c9c9c"
@@ -75,7 +73,6 @@ def cost_chart(models: DataFrame, path: Path) -> None:
         color=MUTED,
         linewidth=2,
         zorder=1,
-        label="Pareto frontier",
     )
     titles: dict[str, str] = {}  # each point's group in the SVG, and its title
     for lab, (color, marker, size) in LAB_STYLES.items():
@@ -108,9 +105,8 @@ def cost_chart(models: DataFrame, path: Path) -> None:
                 zorder=2,
                 gid=gid,
             )
-    axes.plot([], [], "|", color=MUTED, markersize=12, label=f"{LEVEL:.0%} confidence interval")
-    axes.set_xlabel("Cost per 1,000 documents, at list prices", color=INK)
-    axes.set_ylabel("Score (a random ranking gets 0)", color=INK)
+    axes.set_xlabel("Cost per 1,000 documents, at API list prices", color=INK)
+    axes.set_ylabel("Score", color=INK)
     axes.tick_params(colors=MUTED)
     axes.grid(color="#e5e5e5", linewidth=0.5)
     axes.set_axisbelow(True)
