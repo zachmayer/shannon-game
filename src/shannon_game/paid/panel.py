@@ -1,6 +1,7 @@
 """The panel: the closed models a customer's chart compares, from the month's results. It is every model in
 them but the old flagships, those that are off the frontier, dear, and replaced: a newer model of their own
-lab scores higher for at most a tenth more. Nor a model its lab has shut down, which no run could ask."""
+lab scores higher for at most a tenth more. Nor a model its lab has shut down, or will within a week, which a
+run could fail to ask."""
 
 import pandas as pd
 
@@ -15,9 +16,18 @@ MONTH = "2026-11"
 QUESTIONS = 200  # in a customer's run
 DEAR = 1.0  # dollars, for a run of QUESTIONS questions
 MORE = 1.1  # the most a replacement may cost, as a multiple of what it replaces
-# Shut down on 2026-12-11, by https://developers.openai.com/api/docs/deprecations. GPT-4o, GPT-4o mini,
-# GPT-4.1 and GPT-4.1 mini follow on 2027-01-14: they go a week before, since a payment reruns for a week.
-RETIRED = {"gpt-5", "gpt-5-mini", "gpt-5-nano"}
+# Shut down by OpenAI (https://developers.openai.com/api/docs/deprecations): GPT-5, 5 mini and 5 nano on
+# 2026-12-11, and GPT-4.1, 4.1 mini, 4o and 4o mini on 2027-01-14, which go now: a payment reruns for a week.
+RETIRED = {
+    "gpt-5",
+    "gpt-5-mini",
+    "gpt-5-nano",
+    "gpt-4.1",
+    "gpt-4.1-mini",
+    "gpt-4o",
+    "gpt-4o-2024-11-20",
+    "gpt-4o-mini",
+}
 
 
 def old_flagships(table: pd.DataFrame) -> list[str]:
