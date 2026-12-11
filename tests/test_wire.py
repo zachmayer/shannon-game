@@ -190,6 +190,7 @@ def test_claude_reasons_as_little_as_it_allows(
 # Each GPT model's reasoning effort.
 GPT_REASONING = [
     ("chat-latest", None),  # ChatGPT's Instant model, which doesn't reason
+    ("gpt-6.3-astra", "low"),
     ("gpt-6.2-astra", "low"),
     ("gpt-6.2-sol", "low"),
     ("gpt-6-astra", "low"),
@@ -223,7 +224,7 @@ GPT_REASONING = [
 def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str | None) -> None:
     lab = Lab(OPENAI)
     provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
-    body, usage = one_request(OpenAIResponsesModel(name, provider=provider), lab)
+    body, usage = one_request(engine.openai_model(name, provider), lab)
     assert body.get("reasoning", {}).get("effort") == effort
     answer = body["text"]["format"]
     assert (answer["type"], answer["strict"]) == ("json_schema", True)
@@ -234,6 +235,16 @@ def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str | None) -> No
     assert message["content"] == PROMPT
     # every token read, the cache's included: those read from it and those written to it
     assert usage == Usage(2000, 1500, 400, 300, 256)
+
+
+@pytest.mark.parametrize("name", engine.REASONS_LIKE)
+def test_pydantic_ai_still_needs_told_how_a_newer_gpt_reasons(name: str) -> None:
+    """Pydantic AI sends a model it doesn't know no reasoning effort. Once it sends one, the model's entry in
+    REASONS_LIKE can go."""
+    lab = Lab(OPENAI)
+    provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
+    body, _ = one_request(OpenAIResponsesModel(name, provider=provider), lab)
+    assert "reasoning" not in body
 
 
 # Each Gemini model's thinking level.
