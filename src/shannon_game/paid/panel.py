@@ -1,7 +1,7 @@
 """The panel: the closed models a customer's chart compares, from the month's results. It is every model in
 them but the old flagships, those that are off the frontier, dear, and replaced: a newer model of their own
 lab scores higher for at most a tenth more. Nor a model its lab has shut down, or will within a week, which a
-run could fail to ask."""
+run could fail to ask, nor ChatGPT's alias."""
 
 import pandas as pd
 
@@ -28,6 +28,9 @@ RETIRED = {
     "gpt-4o-2024-11-20",
     "gpt-4o-mini",
 }
+# ChatGPT's Instant model, under a name that OpenAI moves to each new model, and doesn't recommend for
+# production use. November's run scores it level with GPT-6.2 Sol, at 2.6 times the price.
+ALIAS = "chat-latest"
 
 
 def old_flagships(table: pd.DataFrame) -> list[str]:
@@ -53,5 +56,5 @@ def models() -> list[ClosedModel]:
     """The panel, best score first, with each model's list prices."""
     table = pd.read_csv(CLOSED_SCORES, index_col="model")
     by_name = {model.name: model for model in closed.read()}
-    dropped = set(old_flagships(table)) | RETIRED
+    dropped = set(old_flagships(table)) | RETIRED | {ALIAS}
     return [by_name[name] for name in table.index if name not in dropped]

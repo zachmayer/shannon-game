@@ -189,6 +189,7 @@ def test_claude_reasons_as_little_as_it_allows(
 
 # Each GPT model's reasoning effort.
 GPT_REASONING = [
+    ("chat-latest", None),  # ChatGPT's Instant model, which doesn't reason
     ("gpt-6.2-astra", "low"),
     ("gpt-6.2-sol", "low"),
     ("gpt-6-astra", "low"),

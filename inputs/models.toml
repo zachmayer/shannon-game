@@ -12,6 +12,16 @@
 
 # OpenAI: https://developers.openai.com/api/docs/pricing; release dates from its changelog
 
+# ChatGPT's current Instant model, which OpenAI's API serves only under this name:
+# https://developers.openai.com/api/docs/models/chat-latest. It follows ChatGPT: released is the date of its
+# current snapshot in OpenAI's changelog, with the cutoff its page gives. Read 2026-12-11.
+["chat-latest"]
+api = "openai:chat-latest"
+released = 2026-11-24
+# "Apr 20, 2026 knowledge cutoff"
+cutoff = 2026-04-20
+usd = { input = 5, cache_read = 0.5, cache_write = 5, output = 30 }
+
 ["gpt-6.2-astra"]
 api = "openai:gpt-6.2-astra"
 released = 2026-11-17

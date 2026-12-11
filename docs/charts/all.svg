@@ -359,8 +359,8 @@ Q 471.238004 53.408612 472.920003 53.568187
 " clip-path="url(#p3b12a10333)" style="fill: none; stroke: #9c9c9c; stroke-width: 0.5; stroke-linecap: round"/>
    </g>
    <g id="patch_14">
-    <path d="M 505.392205 101.56905 
-Q 500.926616 99.446146 496.461027 97.323243 
+    <path d="M 504.309597 100.87415 
+Q 500.390899 99.084389 496.472202 97.294629 
 " clip-path="url(#p3b12a10333)" style="fill: none; stroke: #9c9c9c; stroke-width: 0.5; stroke-linecap: round"/>
    </g>
    <g id="patch_15">
@@ -450,21 +450,21 @@ M 396.146744 133.013434
 L 396.146744 106.614192 
 " clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
-   <g id="interval_model_31">
+   <g id="interval_model_32">
     <path d="M 321.528027 202.087526 
 L 321.528027 173.547148 
 M 321.528027 166.047148 
 L 321.528027 137.776479 
 " clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
-   <g id="interval_model_39">
+   <g id="interval_model_40">
     <path d="M 108.879317 312.180636 
 L 108.879317 284.522695 
 M 108.879317 277.022695 
 L 108.879317 249.239807 
 " clip-path="url(#p3b12a10333)" style="fill: none; stroke: #00b894; stroke-opacity: 0.8; stroke-width: 1.5"/>
    </g>
-   <g id="interval_model_50">
+   <g id="interval_model_51">
     <path d="M 104.694194 509.793707 
 L 104.694194 479.141259 
 M 104.694194 471.641259 
@@ -648,112 +648,117 @@ z
      <use xlink:href="#m41cacb01cd" x="396.146744" y="136.763434" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_30"><title>gpt-6-sol: score 0.473 (0.443 to 0.502), $18.77 per 1,000 documents, OpenAI, released 2026-09-22</title>
+   <g id="model_30"><title>chat-latest: score 0.487 (0.456 to 0.518), $54.32 per 1,000 documents, OpenAI, released 2026-11-24</title>
+    <g clip-path="url(#p3b12a10333)">
+     <use xlink:href="#m41cacb01cd" x="483.736937" y="137.440358" style="fill: #00b894; fill-opacity: 0.8"/>
+    </g>
+   </g>
+   <g id="model_31"><title>gpt-6-sol: score 0.473 (0.443 to 0.502), $18.77 per 1,000 documents, OpenAI, released 2026-09-22</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="385.558501" y="150.48722" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_31"><title>gpt-6.1-terra: score 0.452 (0.418 to 0.487), $9.38 per 1,000 documents, OpenAI, released 2026-10-26</title>
+   <g id="model_32"><title>gpt-6.1-terra: score 0.452 (0.418 to 0.487), $9.38 per 1,000 documents, OpenAI, released 2026-10-26</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="321.528027" y="169.797148" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_32"><title>gpt-5.6-sol: score 0.438 (0.407 to 0.468), $51.31 per 1,000 documents, OpenAI, released 2026-07-09</title>
+   <g id="model_33"><title>gpt-5.6-sol: score 0.438 (0.407 to 0.468), $51.31 per 1,000 documents, OpenAI, released 2026-07-09</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="478.482921" y="183.636264" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_33"><title>gpt-5.5: score 0.430 (0.400 to 0.460), $51.30 per 1,000 documents, OpenAI, released 2026-04-24</title>
+   <g id="model_34"><title>gpt-5.5: score 0.430 (0.400 to 0.460), $51.30 per 1,000 documents, OpenAI, released 2026-04-24</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="478.451003" y="190.616732" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_34"><title>gpt-5.3-codex: score 0.402 (0.377 to 0.427), $20.73 per 1,000 documents, OpenAI, released 2026-02-24</title>
+   <g id="model_35"><title>gpt-5.3-codex: score 0.402 (0.377 to 0.427), $20.73 per 1,000 documents, OpenAI, released 2026-02-24</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="394.742321" y="217.002396" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_35"><title>gpt-5.4: score 0.376 (0.341 to 0.410), $25.51 per 1,000 documents, OpenAI, released 2026-03-05</title>
+   <g id="model_36"><title>gpt-5.4: score 0.376 (0.341 to 0.410), $25.51 per 1,000 documents, OpenAI, released 2026-03-05</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="413.914097" y="241.468993" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_36"><title>gpt-5.6-terra: score 0.375 (0.343 to 0.407), $20.81 per 1,000 documents, OpenAI, released 2026-07-09</title>
+   <g id="model_37"><title>gpt-5.6-terra: score 0.375 (0.343 to 0.407), $20.81 per 1,000 documents, OpenAI, released 2026-07-09</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="395.090754" y="242.472899" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_37"><title>o3: score 0.370 (0.344 to 0.396), $61.62 per 1,000 documents, OpenAI, released 2025-04-16</title>
+   <g id="model_38"><title>o3: score 0.370 (0.344 to 0.396), $61.62 per 1,000 documents, OpenAI, released 2025-04-16</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="495.384171" y="246.924607" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_38"><title>gpt-5: score 0.351 (0.312 to 0.389), $16.29 per 1,000 documents, OpenAI, released 2025-08-07</title>
+   <g id="model_39"><title>gpt-5: score 0.351 (0.312 to 0.389), $16.29 per 1,000 documents, OpenAI, released 2025-08-07</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="372.498944" y="264.883606" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_39"><title>gpt-6-luna: score 0.334 (0.300 to 0.368), $0.94 per 1,000 documents, OpenAI, released 2026-09-22</title>
+   <g id="model_40"><title>gpt-6-luna: score 0.334 (0.300 to 0.368), $0.94 per 1,000 documents, OpenAI, released 2026-09-22</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="108.879317" y="280.772695" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_40"><title>gpt-5.4-mini: score 0.327 (0.293 to 0.361), $7.93 per 1,000 documents, OpenAI, released 2026-03-17</title>
+   <g id="model_41"><title>gpt-5.4-mini: score 0.327 (0.293 to 0.361), $7.93 per 1,000 documents, OpenAI, released 2026-03-17</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="306.010895" y="287.101499" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_41"><title>gpt-5.1: score 0.324 (0.294 to 0.355), $15.40 per 1,000 documents, OpenAI, released 2025-11-13</title>
+   <g id="model_42"><title>gpt-5.1: score 0.324 (0.294 to 0.355), $15.40 per 1,000 documents, OpenAI, released 2025-11-13</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="367.305436" y="289.64648" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_42"><title>gpt-4.1: score 0.323 (0.290 to 0.356), $16.69 per 1,000 documents, OpenAI, released 2025-04-14</title>
+   <g id="model_43"><title>gpt-4.1: score 0.323 (0.290 to 0.356), $16.69 per 1,000 documents, OpenAI, released 2025-04-14</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="374.721017" y="290.57158" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_43"><title>gpt-5.2: score 0.313 (0.285 to 0.340), $20.84 per 1,000 documents, OpenAI, released 2025-12-11</title>
+   <g id="model_44"><title>gpt-5.2: score 0.313 (0.285 to 0.340), $20.84 per 1,000 documents, OpenAI, released 2025-12-11</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="395.230254" y="300.605122" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_44"><title>gpt-5.6-luna: score 0.312 (0.276 to 0.347), $2.04 per 1,000 documents, OpenAI, released 2026-07-09</title>
+   <g id="model_45"><title>gpt-5.6-luna: score 0.312 (0.276 to 0.347), $2.04 per 1,000 documents, OpenAI, released 2026-07-09</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="180.603665" y="301.395716" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_45"><title>gpt-4.1-mini: score 0.284 (0.254 to 0.314), $3.52 per 1,000 documents, OpenAI, released 2025-04-14</title>
+   <g id="model_46"><title>gpt-4.1-mini: score 0.284 (0.254 to 0.314), $3.52 per 1,000 documents, OpenAI, released 2025-04-14</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="230.911824" y="327.871133" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_46"><title>gpt-4o: score 0.275 (0.239 to 0.311), $21.46 per 1,000 documents, OpenAI, released 2024-08-06</title>
+   <g id="model_47"><title>gpt-4o: score 0.275 (0.239 to 0.311), $21.46 per 1,000 documents, OpenAI, released 2024-08-06</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="397.959052" y="336.022977" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_47"><title>gpt-5-mini: score 0.252 (0.217 to 0.287), $3.57 per 1,000 documents, OpenAI, released 2025-08-07</title>
+   <g id="model_48"><title>gpt-5-mini: score 0.252 (0.217 to 0.287), $3.57 per 1,000 documents, OpenAI, released 2025-08-07</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="232.260942" y="357.2919" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_48"><title>gpt-4o-mini: score 0.252 (0.222 to 0.280), $1.32 per 1,000 documents, OpenAI, released 2024-07-18</title>
+   <g id="model_49"><title>gpt-4o-mini: score 0.252 (0.222 to 0.280), $1.32 per 1,000 documents, OpenAI, released 2024-07-18</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="140.133802" y="357.861723" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_49"><title>gpt-4o-2024-11-20: score 0.200 (0.161 to 0.237), $21.09 per 1,000 documents, OpenAI, released 2024-11-20</title>
+   <g id="model_50"><title>gpt-4o-2024-11-20: score 0.200 (0.161 to 0.237), $21.09 per 1,000 documents, OpenAI, released 2024-11-20</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="396.36307" y="406.346176" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_50"><title>gpt-5-nano: score 0.126 (0.089 to 0.162), $0.90 per 1,000 documents, OpenAI, released 2025-08-07</title>
+   <g id="model_51"><title>gpt-5-nano: score 0.126 (0.089 to 0.162), $0.90 per 1,000 documents, OpenAI, released 2025-08-07</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="104.694194" y="475.391259" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
    </g>
-   <g id="model_51"><title>gpt-5.4-nano: score 0.114 (0.075 to 0.151), $2.57 per 1,000 documents, OpenAI, released 2026-03-17</title>
+   <g id="model_52"><title>gpt-5.4-nano: score 0.114 (0.075 to 0.151), $2.57 per 1,000 documents, OpenAI, released 2026-03-17</title>
     <g clip-path="url(#p3b12a10333)">
      <use xlink:href="#m41cacb01cd" x="201.969873" y="486.799234" style="fill: #00b894; fill-opacity: 0.8"/>
     </g>
@@ -802,7 +807,7 @@ L 637.2 533.555312
     <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #191919" x="430.629127" y="51.634399" transform="rotate(-0 430.629127 51.634399)">gemini-4-carbon</text>
    </g>
    <g id="text_29">
-    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #666666" x="515.607994" y="108.503986" transform="rotate(-0 515.607994 108.503986)">claude-opus-5-5</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #666666" x="514.887994" y="107.783986" transform="rotate(-0 514.887994 107.783986)">claude-opus-5-5</text>
    </g>
    <g id="text_30">
     <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #191919" x="516.867166" y="34.440981" transform="rotate(-0 516.867166 34.440981)">gpt-6.2-astra</text>
