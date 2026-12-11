@@ -7,8 +7,8 @@
 # 2026-12-08 from the page above it.
 # usd: list prices per million tokens, at the standard tier and the shortest cache lifetime. cache_write
 # equals input where a lab charges nothing extra to write its cache. They were read on 2026-12-04 and hadn't
-# changed on 2026-12-08: check them again before a run. Two rise: Gemini 3.8 Flash and 3.6 Flash cost twice as
-# much from 2027-01-01. Several models charge more for a prompt over 100,000 tokens, which none here is.
+# changed on 2026-12-08: check them again before a run. Three rise: Gemini 3.8 Flash, 3.6 Flash and Robotics-ER 2
+# Preview cost twice as much from 2027-01-01. Several models charge more for a prompt over 100,000 tokens, which none here is.
 
 # OpenAI: https://developers.openai.com/api/docs/pricing; release dates from its changelog
 
@@ -122,6 +122,12 @@ usd = { input = 0.4, cache_read = 0.1, cache_write = 0.4, output = 1.6 }
 ["gpt-4o"]
 api = "openai:gpt-4o"
 released = 2024-08-06
+usd = { input = 2.5, cache_read = 1.25, cache_write = 2.5, output = 10 }
+
+# GPT-4o's other snapshot: `gpt-4o` answers as gpt-4o-2024-08-06. Price read 2026-12-11.
+["gpt-4o-2024-11-20"]
+api = "openai:gpt-4o-2024-11-20"
+released = 2024-11-20
 usd = { input = 2.5, cache_read = 1.25, cache_write = 2.5, output = 10 }
 
 ["gpt-4o-mini"]
@@ -277,7 +283,21 @@ api = "google:gemini-3.1-pro-preview"
 released = 2026-02-19
 usd = { input = 2, cache_read = 0.2, cache_write = 2, output = 12 }
 
+# A separate endpoint of Gemini 3.1 Pro Preview, tuned to prefer custom tools: launched with it on 2026-02-19
+# (https://aistudio.google.com/docs/changelog), and priced as it. Read 2026-12-11.
+["gemini-3.1-pro-preview-customtools"]
+api = "google:gemini-3.1-pro-preview-customtools"
+released = 2026-02-19
+usd = { input = 2, cache_read = 0.2, cache_write = 2, output = 12 }
+
 ["gemini-3-flash-preview"]
 api = "google:gemini-3-flash-preview"
 released = 2025-12-17
 usd = { input = 0.5, cache_read = 0.05, cache_write = 0.5, output = 3 }
+
+# Gemini's model for robots' reasoning: https://aistudio.google.com/docs/models/gemini-robotics-er-2-preview.
+# Price read 2026-12-11.
+["gemini-robotics-er-2-preview"]
+api = "google:gemini-robotics-er-2-preview"
+released = 2026-07-30
+usd = { input = 1, cache_read = 0.1, cache_write = 1, output = 5 }

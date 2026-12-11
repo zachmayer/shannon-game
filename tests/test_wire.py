@@ -212,6 +212,7 @@ GPT_REASONING = [
     ("gpt-4.1", None),  # doesn't reason
     ("gpt-4.1-mini", None),
     ("gpt-4o", None),
+    ("gpt-4o-2024-11-20", None),
     ("gpt-4o-mini", None),
     ("o3", "low"),  # can't stop reasoning
 ]
@@ -240,11 +241,13 @@ GEMINI_REASONING = [
     ("gemini-4-hydrogen", "LOW"),
     ("gemini-4-carbon", "LOW"),
     ("gemini-3.1-pro-preview", "LOW"),
+    ("gemini-3.1-pro-preview-customtools", "LOW"),
     ("gemini-3.8-flash", "LOW"),
     ("gemini-3.6-flash", "MINIMAL"),
     ("gemini-3.5-flash-lite", "MINIMAL"),
     ("gemini-3.1-flash-lite", "MINIMAL"),
     ("gemini-3-flash-preview", "MINIMAL"),
+    ("gemini-robotics-er-2-preview", "MINIMAL"),
 ]
 
 
