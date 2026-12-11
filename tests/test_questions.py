@@ -64,9 +64,12 @@ def test_the_phrase_from_elsewhere_is_out_of_the_passage_and_unlike_the_others()
     shown = [Phrase(1080, 1110), Phrase(1970, 2000)]  # the first starts before the passage and ends in it
     texts = [questions.normalized(DOCUMENT.text[phrase.start : phrase.stop]) for phrase in (before, after)]
     for phrase, text in zip((before, after), texts, strict=True):
-        assert questions.elsewhere(DOCUMENT, place, [*shown, phrase], ["another"]) == text
+        assert (
+            questions.elsewhere(DOCUMENT.doc_id, DOCUMENT.text, place, [*shown, phrase], ["another"]) == text
+        )
     others = [f"{texts[0].upper()}."]  # the same as one of the two: the other is taken
-    assert questions.elsewhere(DOCUMENT, place, [before, after], others) == texts[1]
+    assert questions.elsewhere(DOCUMENT.doc_id, DOCUMENT.text, place, [before, after], others) == texts[1]
+    assert questions.elsewhere(DOCUMENT.doc_id, DOCUMENT.text, place, shown, []) is None  # all near it
 
 
 def test_a_document_has_a_question_at_each_of_its_first_places_and_ten_different_candidates() -> None:

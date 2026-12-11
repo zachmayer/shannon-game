@@ -3,11 +3,14 @@
 import asyncio
 
 import click
+import httpx2
+import modal
 from pydantic_ai.exceptions import UserError
 
 from shannon_game import closed, month, page, questions, report
 from shannon_game.answers import cache
 from shannon_game.answers.run import Run
+from shannon_game.paid import APP
 
 
 @click.group()
@@ -105,3 +108,21 @@ def report_command() -> None:
         click.echo(report.NOT_YET)
     else:
         click.echo(table.to_string(float_format=lambda value: f"{value:.3f}"))
+
+
+@main.command("paid-idle")
+def paid_idle_command() -> None:
+    """Fail if the paid service is running a job, which a deploy would cut off. MODAL_PROFILE picks its
+    workspace. It asks the service over HTTP: reading its Dict here would unpickle what a hijacked container
+    could have written there."""
+    try:
+        url = modal.Server.from_name(APP, "Site").get_url()
+    except modal.exception.NotFoundError:  # no deploy yet
+        url = None
+    if url is None:
+        click.echo("The service isn't deployed.")
+        return
+    if httpx2.get(f"{url}/status", timeout=30).raise_for_status().text != "idle":
+        msg = "A job is running. Deploy once it's done: its page shows its progress."
+        raise click.ClickException(msg)
+    click.echo("No job is running.")

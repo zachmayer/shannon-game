@@ -1,12 +1,11 @@
 import re
-from pathlib import Path
 
 import pandas as pd
 from hypothesis import given
 from hypothesis import strategies as st
 from matplotlib.transforms import Bbox
 
-from shannon_game.chart import LAB_STYLES, contenders, cost_chart, fitting, pareto
+from shannon_game.chart import LAB_STYLES, contenders, cost_chart, dollars, fitting, pareto
 
 COSTS_AND_SCORES = st.dictionaries(
     st.text(alphabet="abcdefgh", min_size=1, max_size=3),
@@ -28,11 +27,20 @@ ROWS = pd.DataFrame(
 )
 
 
-def test_the_chart_is_the_same_svg_every_time(tmp_path: Path) -> None:
-    cost_chart(ROWS, tmp_path / "a.svg")
-    cost_chart(ROWS, tmp_path / "b.svg")
-    assert (tmp_path / "a.svg").read_bytes() == (tmp_path / "b.svg").read_bytes()
-    svg = (tmp_path / "a.svg").read_text()
+def drawn(rows: pd.DataFrame, source: str | None = None) -> str:
+    """The month's chart of the rows."""
+    return cost_chart(
+        rows,
+        unit="documents",
+        x_label="Cost per 1,000 documents, at API list prices",
+        y_label="Score",
+        source=source,
+    )
+
+
+def test_the_chart_is_the_same_svg_every_time() -> None:
+    svg = drawn(ROWS)
+    assert drawn(ROWS) == svg
     frontier = ("cheap", "middle", "best")  # nothing is cheaper and better
     for name in frontier:
         assert f">{name}</text>" in svg
@@ -47,16 +55,14 @@ def test_the_chart_is_the_same_svg_every_time(tmp_path: Path) -> None:
         assert color in svg
 
 
-def test_a_model_whose_interval_reaches_the_frontier_is_named_too(tmp_path: Path) -> None:
-    cost_chart(ROWS.assign(high=[0.63, 0.88, 0.73, 0.70]), tmp_path / "a.svg")
-    svg = (tmp_path / "a.svg").read_text()
+def test_a_model_whose_interval_reaches_the_frontier_is_named_too() -> None:
+    svg = drawn(ROWS.assign(high=[0.63, 0.88, 0.73, 0.70]))
     assert ">beaten &amp; co</text>" in svg
     assert svg.count('<g id="interval_') == len(ROWS)
 
 
-def test_every_point_has_one_title_saying_which_model_it_is(tmp_path: Path) -> None:
-    cost_chart(ROWS, tmp_path / "a.svg")
-    titles = re.findall(r"<title>(.*?)</title>", (tmp_path / "a.svg").read_text())
+def test_every_point_has_one_title_saying_which_model_it_is() -> None:
+    titles = re.findall(r"<title>(.*?)</title>", drawn(ROWS))
     assert sorted(titles) == [
         "beaten &amp; co: score 0.650 (0.620 to 0.680), $60.00 per 1,000 documents, Google, "
         "released 2026-07-01",
@@ -64,6 +70,24 @@ def test_every_point_has_one_title_saying_which_model_it_is(tmp_path: Path) -> N
         "cheap: score 0.600 (0.570 to 0.630), $2.00 per 1,000 documents, Anthropic, released 2026-10-01",
         "middle: score 0.700 (0.670 to 0.730), $40.00 per 1,000 documents, OpenAI, released 2026-08-01",
     ]
+
+
+def test_a_chart_without_release_dates_names_its_source_and_its_unit() -> None:
+    svg = cost_chart(
+        ROWS.drop(columns="released").assign(usd_per_1000=[0.0126, 9.0, 4.0, 6.0]),
+        unit="questions",
+        x_label="Cost per 1,000 questions",
+        y_label="Score on 200 questions",
+        source="https://example.com/v1.svg?q=200",
+    )
+    titles = re.findall(r"<title>(.*?)</title>", svg)
+    assert "cheap: score 0.600 (0.570 to 0.630), $0.013 per 1,000 questions, Anthropic" in titles
+    assert "<dc:source>https://example.com/v1.svg?q=200</dc:source>" in svg
+    assert ">Score on 200 questions</text>" in svg
+
+
+def test_an_amount_is_to_the_cent_or_two_figures_below_a_dime() -> None:
+    assert [dollars(usd) for usd in (1234.5, 0.1, 0.0999, 0.0126)] == ["$1,234.50", "$0.10", "$0.1", "$0.013"]
 
 
 def beats(a: tuple[float, float], b: tuple[float, float]) -> bool:

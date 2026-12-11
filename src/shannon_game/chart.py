@@ -3,7 +3,6 @@ other model beats on both), the models whose intervals reach it, and the three l
 
 from html import escape
 from io import StringIO
-from pathlib import Path
 
 import matplotlib as mpl
 from adjustText import adjust_text
@@ -22,6 +21,7 @@ RULE = "#9c9c9c"
 SURFACE = "#ffffff"
 MARKER = 4  # half a marker, in points; labels keep a point further off
 ALPHA = 0.8  # points and intervals, so where two overlap both show
+DIME = 0.1
 # The labs: each has its own color and its own marker, so neither carries the lab alone. The diamond and
 # the square are sized to cover what the circle does.
 LAB_STYLES = {
@@ -50,13 +50,14 @@ def contenders(models: DataFrame) -> list[str]:
     return list(by_cost.index[by_cost["high"] >= by_cost["score"].cummax()])
 
 
-def cost_chart(models: DataFrame, path: Path) -> None:
-    """An SVG scatter of score against usd_per_1000, one point per row (index: the model; columns score, low,
-    high, usd_per_1000, lab, one of LAB_STYLES, and released), the frontier as a step line. The
-    contenders have their intervals, low to high, and are named where a label fits; the table names every
-    model. Each point's title says which model it
-    is: a browser shows it when the pointer is on the point. The log scale spreads out the cheap models. The
-    SVG is byte-identical for the same rows."""
+def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, source: str | None) -> str:
+    """An SVG scatter of score against usd_per_1000, the cost per 1,000 of the unit (documents, or
+    questions), one point per row (index: the model; columns score, low, high, usd_per_1000, lab, one of
+    LAB_STYLES, and released if known), the frontier as a step line. The contenders have their intervals,
+    low to high, and are named where a label fits; the table names every model. Each point's title says
+    which model it is: a browser shows it when the pointer is on the point. The log scale spreads out the
+    cheap models. The SVG's text is byte-identical for the same rows and labels. Its metadata names the
+    source it was drawn from, if given: an address that draws it again."""
     points = {
         name: (cost, score)
         for name, cost, score in zip(models.index, models["usd_per_1000"], models["score"], strict=True)
@@ -84,9 +85,10 @@ def cost_chart(models: DataFrame, path: Path) -> None:
         axes.plot([], [], marker, markersize=size, color=color, alpha=ALPHA, label=lab)  # for the legend
         for row in models[models["lab"] == lab].itertuples():
             gid = f"model_{len(titles) + 1}"
+            released = f", released {row.released}" if "released" in models.columns else ""
             titles[gid] = (
                 f"{row.Index}: score {row.score:.3f} ({row.low:.3f} to {row.high:.3f}), "
-                f"${row.usd_per_1000:,.2f} per 1,000 documents, {lab}, released {row.released}"
+                f"{dollars(row.usd_per_1000)} per 1,000 {unit}, {lab}{released}"
             )
             if row.Index in named:
                 at, ends = [row.usd_per_1000] * 2, [row.low, row.high]
@@ -114,8 +116,8 @@ def cost_chart(models: DataFrame, path: Path) -> None:
                 zorder=2,
                 gid=gid,
             )
-    axes.set_xlabel("Cost per 1,000 documents, at API list prices", color=INK)
-    axes.set_ylabel("Score", color=INK)
+    axes.set_xlabel(x_label, color=INK)
+    axes.set_ylabel(y_label, color=INK)
     axes.tick_params(colors=MUTED)
     axes.grid(color="#e5e5e5", linewidth=0.5)
     axes.set_axisbelow(True)
@@ -163,7 +165,7 @@ def cost_chart(models: DataFrame, path: Path) -> None:
     dropped = [label for label, fit in zip(labels, fits, strict=True) if not fit]  # the table names them
     for artist in [*dropped, *(leader for leader in leaders if leader.patchA in dropped)]:
         artist.remove()
-    save(figure, path, titles)
+    return svg(figure, titles, source)
 
 
 def reach(marker: str) -> float:
@@ -202,14 +204,20 @@ def fitting(labels: list[Bbox], markers: list[Bbox]) -> list[bool]:
     return fits
 
 
-def save(figure: Figure, path: Path, titles: dict[str, str]) -> None:
-    """The same SVG bytes for the same figure and titles. The group with each id gets its title, which a
-    browser shows as a tooltip when the pointer is on what the group draws."""
+def dollars(usd: float) -> str:
+    """An amount as a chart's title gives it: to the cent, or to two figures below a DIME."""
+    return f"${usd:,.2f}" if usd >= DIME else f"${usd:.2g}"
+
+
+def svg(figure: Figure, titles: dict[str, str], source: str | None) -> str:
+    """The same SVG text for the same figure, titles and source. The group with each id gets its title, which
+    a browser shows as a tooltip when the pointer is on what the group draws."""
     drawn = StringIO()
+    metadata = {"Date": None} if source is None else {"Date": None, "Source": source}
     with mpl.rc_context({"svg.hashsalt": "shannon-game", "svg.fonttype": "none"}):
-        figure.savefig(drawn, format="svg", metadata={"Date": None})
-    svg = drawn.getvalue().replace("</style>", f"{HALO}</style>")
+        figure.savefig(drawn, format="svg", metadata=metadata)
+    text = drawn.getvalue().replace("</style>", f"{HALO}</style>")
     for gid, title in titles.items():
         opened = f'<g id="{gid}">'
-        svg = svg.replace(opened, f"{opened}<title>{escape(title, quote=False)}</title>")
-    path.write_text(svg, encoding="utf-8")
+        text = text.replace(opened, f"{opened}<title>{escape(title, quote=False)}</title>")
+    return text

@@ -1,6 +1,6 @@
 # Shannon Game Benchmark. `make` lists the targets; each runs through uv.
 .DEFAULT_GOAL := help
-.PHONY: help install samples questions page answers report lint test check
+.PHONY: help install samples questions page answers report paid-deploy lint test check
 
 # The closed models to ask, by their names in inputs/models.toml, and the most the run may spend, in
 # dollars at list prices (make answers MODELS='...' CAP=...). NO_PASSAGE=1 asks the control instead: every
@@ -34,6 +34,12 @@ answers: ## Ask closed models through their APIs, which costs money: make answer
 
 report: ## Every closed model that has answered every question: outputs/results/ranks.csv and models.csv, and the README's ranking and chart
 	uv run --locked sg report
+
+##@ The paid service (modal/paid.py), in a Modal workspace of its own
+paid-deploy: ## Deploy it with that workspace's Modal profile: make paid-deploy PROFILE=... It refuses while a job runs, which a deploy cuts off
+	$(if $(PROFILE),,$(error PROFILE names the paid service's Modal profile))
+	MODAL_PROFILE=$(PROFILE) uv run --locked sg paid-idle
+	MODAL_PROFILE=$(PROFILE) uv run --locked modal deploy modal/paid.py
 
 ##@ Development
 lint: ## ruff (lint, format check) and ty

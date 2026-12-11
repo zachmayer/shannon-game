@@ -244,5 +244,12 @@ def report(
     readme = with_block(readme, RESULTS, block(rows, table, late))
     README.write_text(readme, encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)
-    cost_chart(table, CHART)
+    chart = cost_chart(
+        table,
+        unit="documents",
+        x_label="Cost per 1,000 documents, at API list prices",
+        y_label="Score",
+        source=None,
+    )
+    CHART.write_text(chart, encoding="utf-8")
     return table

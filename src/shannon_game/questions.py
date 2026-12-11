@@ -79,21 +79,21 @@ def written(real: str, samples: list[Sample]) -> list[str]:
     return [phrase for _, phrase in sorted(list(different.values())[:WRITTEN], reverse=True)]
 
 
-def elsewhere(document: Document, place: Phrase, found: list[Phrase], others: list[str]) -> str:
-    """A random phrase from elsewhere in the document: one of those found in it, outside the passage shown
-    before this place, that isn't the same as another candidate. No other place plays a part, so asking at
-    more of them changes no question."""
+def elsewhere(doc_id: str, text: str, place: Phrase, found: list[Phrase], others: list[str]) -> str | None:
+    """A random phrase from elsewhere in the document's text: one of those found in it, outside the passage
+    shown before this place, that isn't the same as another candidate. None if the text has none. No other
+    place plays a part, so asking at more of them changes no question."""
     used = {same(candidate) for candidate in others}
     far = [phrase for phrase in found if phrase.stop <= place.start - PASSAGE or phrase.start >= place.stop]
-    seed = f"{document.doc_id} {place.start} elsewhere"
+    seed = f"{doc_id} {place.start} elsewhere"
     drawn = random.Random(seed).sample(far, len(far))  # noqa: S311 -- reproducible, not a secret
-    texts = (normalized(document.text[phrase.start : phrase.stop]) for phrase in drawn)
-    return next(text for text in texts if same(text) not in used)
+    texts = (normalized(text[phrase.start : phrase.stop]) for phrase in drawn)
+    return next((text for text in texts if same(text) not in used), None)
 
 
 def in_document(document: Document, model: OpenModel, tokenizer: Tokenizer) -> list[Question]:
     """The document's questions, in the text's order: at the first COUNT of its places where the open model's
-    samples (make samples) hold enough different phrases."""
+    samples (make samples) hold enough different phrases, and the text another."""
     samples = cache.cached(document, model)
     found = phrases.find(document.text, tokenizer)
     places = phrases.pick(document.doc_id, found)
@@ -105,8 +105,9 @@ def in_document(document: Document, model: OpenModel, tokenizer: Tokenizer) -> l
         real = normalized(document.text[place.start : place.stop])
         others = written(real, samples[place.start])
         if len(others) == WRITTEN:
-            other = elsewhere(document, place, found, [real, *others])
-            questions.append(Question(document.doc_id, place.start, (real, *others, other)))
+            other = elsewhere(document.doc_id, document.text, place, found, [real, *others])
+            if other is not None:
+                questions.append(Question(document.doc_id, place.start, (real, *others, other)))
     if len(questions) < COUNT:
         msg = (
             f"{model.name}'s samples hold {WRITTEN} different phrases at only {len(questions)} places of "

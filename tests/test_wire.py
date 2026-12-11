@@ -180,6 +180,7 @@ def test_claude_reasons_as_little_as_it_allows(
     items = answer["schema"]["properties"]["ranking"]["items"]
     assert (answer["type"], items["enum"]) == ("json_schema", QUESTION.shown)
     assert body["max_tokens"] == MAX_TOKENS
+    assert "store" not in body
     (part,) = body["messages"][0]["content"]
     assert part["text"] == PROMPT
     # every token read, the cache's included
@@ -226,6 +227,7 @@ def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str | None) -> No
     assert (answer["type"], answer["strict"]) == ("json_schema", True)
     assert answer["schema"]["properties"]["ranking"]["items"]["enum"] == QUESTION.shown
     assert body["max_output_tokens"] == MAX_TOKENS
+    assert body["store"] is False  # OpenAI keeps no copy
     (message,) = body["input"]
     assert message["content"] == PROMPT
     # every token read, the cache's included: those read from it and those written to it
@@ -256,6 +258,7 @@ def test_gemini_reasons_as_little_as_it_allows(name: str, level: str) -> None:
     schema = body["generationConfig"]["responseJsonSchema"]
     assert schema["properties"]["ranking"]["items"]["enum"] == QUESTION.shown
     assert body["generationConfig"]["maxOutputTokens"] == MAX_TOKENS
+    assert "store" not in body
     (part,) = body["contents"][0]["parts"]
     assert part["text"] == PROMPT
     assert usage == Usage(2000, 1500, 0, 300, 256)  # thoughts count as written
