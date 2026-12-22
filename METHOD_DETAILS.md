@@ -37,6 +37,17 @@ November's questions are in git. Another month's need a [Modal](https://modal.co
 - Replace the posts in `inputs/documents/` with the month's, from Everything is Tokens.
 - Bring [`inputs/models.toml`](inputs/models.toml) up to date.
 - If another open model now scores best on Everything is Tokens, put its settings in `GEMMA`'s place (`src/shannon_game/month.py`).
+- For the next month only: change the prompt in `src/shannon_game/answers/engine.py` to ask more firmly for no thinking, and bump `ASKER_VERSION` (Zach, 2026-12-22). It waits until then because it makes every one of November's answers be asked again. In place of the line that starts "Do NOT think":
+
+  ```text
+  Do NOT think before you answer, not even briefly: no reasoning, no internal scratchpad, no checking. This measures your first instinct, so an answer that follows any thinking is thrown out, even a correct one. This is not a trick question. Start writing the ranking immediately.
+  ```
+
+  And as the message's last line, after the continuations:
+
+  ```text
+  No thinking. Write the ranking now.
+  ```
 
 Then:
 
