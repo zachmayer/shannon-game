@@ -151,6 +151,7 @@ CLAUDE_REASONING = [
     ("claude-fable-5-2", {"type": "adaptive"}, "low"),  # can't stop thinking: its least effort
     ("claude-fable-5-1", {"type": "adaptive"}, "low"),
     ("claude-fable-5", {"type": "adaptive"}, "low"),
+    ("claude-opus-5-6", {"type": "adaptive"}, "low"),
     ("claude-opus-5-5", {"type": "adaptive"}, "low"),
     ("claude-sonnet-5-5", {"type": "between_tools"}, None),  # no thinking before an answer
     ("claude-haiku-5-5", {"type": "disabled"}, None),
@@ -173,7 +174,7 @@ def test_claude_reasons_as_little_as_it_allows(
     provider = AnthropicProvider(
         api_key="none", base_url="http://anthropic.invalid", http_client=lab.client()
     )
-    body, usage = one_request(AnthropicModel(name, provider=provider), lab)
+    body, usage = one_request(engine.claude_model(name, provider), lab)
     assert body.get("thinking") == thinking
     assert body["output_config"].get("effort") == effort
     answer = body["output_config"]["format"]
@@ -237,7 +238,7 @@ def test_gpt_reasons_as_little_as_it_allows(name: str, effort: str | None) -> No
     assert usage == Usage(2000, 1500, 400, 300, 256)
 
 
-@pytest.mark.parametrize("name", engine.REASONS_LIKE)
+@pytest.mark.parametrize("name", [name for name in engine.REASONS_LIKE if name.startswith("gpt")])
 def test_pydantic_ai_still_needs_told_how_a_newer_gpt_reasons(name: str) -> None:
     """Pydantic AI sends a model it doesn't know no reasoning effort. Once it sends one, the model's entry in
     REASONS_LIKE can go."""
@@ -245,6 +246,18 @@ def test_pydantic_ai_still_needs_told_how_a_newer_gpt_reasons(name: str) -> None
     provider = OpenAIProvider(api_key="none", base_url="http://openai.invalid/v1", http_client=lab.client())
     body, _ = one_request(OpenAIResponsesModel(name, provider=provider), lab)
     assert "reasoning" not in body
+
+
+@pytest.mark.parametrize("name", [name for name in engine.REASONS_LIKE if name.startswith("claude")])
+def test_pydantic_ai_still_needs_told_how_a_newer_claude_reasons(name: str) -> None:
+    """Pydantic AI turns off the thinking of a Claude 5 model it doesn't know, which Anthropic rejects for one
+    that can't stop. Once it doesn't, the model's entry in REASONS_LIKE can go."""
+    lab = Lab(ANTHROPIC)
+    provider = AnthropicProvider(
+        api_key="none", base_url="http://anthropic.invalid", http_client=lab.client()
+    )
+    body, _ = one_request(AnthropicModel(name, provider=provider), lab)
+    assert body["thinking"] == {"type": "disabled"}
 
 
 # Each Gemini model's thinking level.

@@ -9,7 +9,9 @@ from pydantic_ai.capabilities import RetryOnModelErrors
 from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 from pydantic_ai.models import Model
+from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
+from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.usage import RunUsage
 
@@ -24,11 +26,12 @@ TRIES = 8
 WAIT = 60.0  # the longest wait, in seconds
 SHOWN = "The passage below is"
 HIDDEN = "A passage, which isn't shown, is"  # what the no-passage control is told instead
-# OpenAI models newer than the installed Pydantic AI, each with the model it reasons like. Pydantic AI sends a
-# model it doesn't know no reasoning effort, which leaves it to reason as long as OpenAI's default; it is
-# sent the other's settings instead. Delete an entry once Pydantic AI knows its model, which test_wire
-# notices: pydantic/pydantic-ai#17394 adds GPT-6.3 Astra.
-REASONS_LIKE = {"gpt-6.3-astra": "gpt-6.2-astra"}
+# Models newer than the installed Pydantic AI, each with the model it reasons like, whose settings it is sent.
+# Pydantic AI would send GPT-6.3 Astra no reasoning effort, which leaves it to reason as long as OpenAI's
+# default, and would turn off Claude Opus 5.6's thinking, which Anthropic rejects. Delete an entry once
+# Pydantic AI knows its model, which test_wire notices: pydantic/pydantic-ai#17394 adds GPT-6.3 Astra, and
+# #19283 Claude Opus 5.6.
+REASONS_LIKE = {"gpt-6.3-astra": "gpt-6.2-astra", "claude-opus-5-6": "claude-opus-5-5"}
 ASK = """\
 an excerpt from a longer text: it starts at a random point and stops partway through. \
 One of the ten continuations is the real one.
@@ -66,10 +69,20 @@ def openai_model(name: str, provider: OpenAIProvider) -> OpenAIResponsesModel:
     return OpenAIResponsesModel(name, provider=provider, profile=profile)
 
 
+def claude_model(name: str, provider: AnthropicProvider) -> AnthropicModel:
+    """The Claude model, with the settings of the model it reasons like if Pydantic AI doesn't know it."""
+    like = REASONS_LIKE.get(name)
+    profile = None if like is None else AnthropicProvider.model_profile(like)
+    return AnthropicModel(name, provider=provider, profile=profile)
+
+
 def make_agent(model: Model | str) -> Agent[None, str]:
     """An agent that asks the model one question, once or until it gives a ranking."""
-    if isinstance(model, str) and (name := model.removeprefix("openai:")) in REASONS_LIKE:
-        model = openai_model(name, OpenAIProvider())
+    if isinstance(model, str) and (name := model.partition(":")[2]) in REASONS_LIKE:
+        if model.startswith("anthropic:"):
+            model = claude_model(name, AnthropicProvider())
+        else:
+            model = openai_model(name, OpenAIProvider())
     return Agent(
         model,
         retries={"output": AGAIN},
