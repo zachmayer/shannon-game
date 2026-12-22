@@ -22,9 +22,8 @@
   - The game strips their links: a link's text stays, and its address goes.
   - This repo's license doesn't cover them. [Zvi's terms](https://thezvi.substack.com/about) let anyone republish a post that names its author and links back to it, and each file does both.
 - **Open model:** Gemma 4 31B, which writes the decoys. It's the best of Everything is Tokens' 64 open models on these posts, with a score of 0.774 on a scale of 0 to 1.
-- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 54 models on 2026-12-22. Left out:
+- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 55 models on 2026-12-22. Left out:
   - OpenAI's Pro tier (Zach, 2026-12-07 and 2026-12-11): its models would cost more than all the others together.
-  - Claude Sonnet 5.6, released on 2026-12-21: not run yet.
   - Models only some accounts may use: Claude Mythos, and OpenAI's cyber, law and life sciences models. Gemini 2.5 Flash-Lite and Gemini 4 Argon, which Google's API says are no longer available to new users (2026-12-07 and 2026-12-08).
   - OpenAI's [healthcare configurations](https://help.openai.com/en/articles/20001656-healthcare-model-configurations-in-the-openai-api): listed models with healthcare instructions added, where the game sends none.
   - Models that can't play: Gemini Omni, which answers only through Google's Interactions API; Gemini 2.5 Computer Use and the Antigravity agent, which need tools or won't answer in JSON; and Deep Research and GPT-5 Search, which search the web, where the posts are.
@@ -119,7 +118,7 @@ Its answer:
 ```
 
 - **Models:** a closed model takes part if its training data ends before the documents' month began (Zach's choice, to test more models). That is a model released before the month, as an open model must be, or one whose lab states a training cutoff before it.
-  - Seven were released in November 2026 and take part on their cutoffs: GPT-6.2 Astra (May 18, 2026), GPT-6.2 Sol (June 1, 2026), `chat-latest`, ChatGPT's Instant model, in its snapshot of November 24 (April 20, 2026), Claude Fable 5.2 (June 2026), and Gemini 4 Carbon, Hydrogen and Neon (March 2026). GPT-6.3 Astra was released on December 11 and takes part on its cutoff too (May 18, 2026), as does Claude Opus 5.6, released on December 21 (October 2026). `inputs/models.toml` has each lab's page.
+  - Seven were released in November 2026 and take part on their cutoffs: GPT-6.2 Astra (May 18, 2026), GPT-6.2 Sol (June 1, 2026), `chat-latest`, ChatGPT's Instant model, in its snapshot of November 24 (April 20, 2026), Claude Fable 5.2 (June 2026), and Gemini 4 Carbon, Hydrogen and Neon (March 2026). GPT-6.3 Astra was released on December 11 and takes part on its cutoff too (May 18, 2026), as do Claude Opus 5.6 and Sonnet 5.6, released on December 21 (October 2026). `inputs/models.toml` has each lab's page.
   - A cutoff is the lab's own claim. [Results](#results) checks it against the posts' dates.
 - **Thinking:** off, or the least a model allows where it can't be turned off (Pydantic AI's `thinking=False`). What each model is sent:
 
@@ -131,11 +130,11 @@ Its answer:
   | OpenAI | `reasoning.effort: low`, their least | GPT-6.3 Astra, GPT-6.2 Astra and Sol, GPT-6.1 Sol, GPT-6 Astra, o3 |
   | Anthropic | no thinking: `disabled`, or no setting on the 4.x models | Claude Haiku 5.5, Opus 5, Sonnet 5, Opus 4.8, 4.7, 4.6 and 4.5, Sonnet 4.6, Haiku 4.5 |
   | Anthropic | `thinking: between_tools`: none before an answer | Claude Sonnet 5.5 |
-  | Anthropic | `thinking: adaptive` at `effort: low`, their least | Claude Fable 5.2, 5.1 and 5, Opus 5.6 and 5.5 |
+  | Anthropic | `thinking: adaptive` at `effort: low`, their least | Claude Fable 5.2, 5.1 and 5, Opus 5.6 and 5.5, Sonnet 5.6 |
   | Google | `thinking_level: MINIMAL` | Gemini 3.6 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite, 3 Flash Preview, Robotics-ER 2 Preview |
   | Google | `thinking_level: LOW`, their least | Gemini 4 Neon, Hydrogen and Carbon, Gemini 3.8 Flash, Gemini 3.1 Pro and its custom-tools endpoint |
 
-  Each lab's pages say these 17 models can't reason less, but for o3, whose page doesn't say. Pydantic AI 2.79 doesn't know two of them yet: it would send GPT-6.3 Astra no setting, and turn off Claude Opus 5.6's thinking, which Anthropic rejects. They are sent GPT-6.2 Astra's settings and Claude Opus 5.5's.
+  Each lab's pages say these 18 models can't reason less, but for o3, whose page doesn't say. Pydantic AI 2.79 doesn't know three of them yet: it would send GPT-6.3 Astra no setting, and turn off the thinking of Claude Opus 5.6 and Sonnet 5.6, which Anthropic rejects. GPT-6.3 Astra is sent GPT-6.2 Astra's settings, and the two Claudes Opus 5.5's.
 - **Answer:** the candidates in order, written out, as a JSON list in at most 4,096 tokens. Every lab holds the answer to the question's schema (Pydantic AI's `NativeOutput`), which lists the ten candidates, so every model answers in one form, and with nothing but the candidates.
 - **Check:** the answer must be every candidate once, which a schema can't say. One that drops or repeats a candidate is sent back, twice at most.
 - **No ranking:** a model has no ranking for a question when it still gives none, refuses or runs out of output. That is saved with the reason; `make answers ... ARGS=--again` asks those questions again.
@@ -163,7 +162,7 @@ What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 - **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The control's cost isn't in it.
 - **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on 22 posts drawn from the 22 with replacement, 10,000 times.
 - **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
-- **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. Each lab has its own color and marker. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray. Opened on its own, the chart names the model under the pointer.
+- **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. Each lab has its own color and marker. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray, where a label fits. Opened on its own, the chart names the model under the pointer.
 
 What `make report` writes:
 
@@ -186,19 +185,20 @@ Code: `src/shannon_game/score.py`, `report.py` and `chart.py`.
 
 ## Results
 
-November 2026: 54 closed models answered the 220 questions, and the control's 44: 48 on 2026-12-08, five on 2026-12-11 and Claude Opus 5.6 on 2026-12-22. The ranking is in the [README](README.md), and every figure here is made from `outputs/results/ranks.csv` and `models.csv`.
+November 2026: 55 closed models answered the 220 questions, and the control's 44: 48 on 2026-12-08, five on 2026-12-11, and Claude Opus 5.6 and Sonnet 5.6 on 2026-12-22. The ranking is in the [README](README.md), and every figure here is made from `outputs/results/ranks.csv` and `models.csv`.
 
 **The run**
 
-- **Answers:** 11,880. 58 have no ranking:
+- **Answers:** 12,100. 60 have no ranking:
   - On 45, the model gave no full ranking in three tries: GPT-5 nano on 24, GPT-5.4 nano on 10, GPT-5 mini on six, GPT-4.1 mini and 4o mini on two each, and GPT-5.6 Terra on one.
-  - Thirteen are refusals: three by Claude Opus 4.8, two each by Fable 5, Opus 4.7, Sonnet 5 and Sonnet 4.6, and one each by Opus 5.6 and 4.5.
-- **Cost:** $49 at list prices, $6.61 of it the control: Anthropic $25.46, OpenAI $18.61 and Google $5.36. Gemma's guesses cost $0.85 on Modal.
-- **Thinking:** o3 thought before 218 of its 220 answers, Gemini 3.1 Pro before 80 and its custom-tools endpoint before 58, Gemini 3.8 Flash before 15, and Gemini 4 Carbon and Hydrogen before one each. No other model did.
+  - Fifteen are refusals: three by Claude Opus 4.8, two each by Fable 5, Opus 4.7, Sonnet 5.6, Sonnet 5 and Sonnet 4.6, and one each by Opus 5.6 and 4.5.
+- **Cost:** $50 at list prices, $6.71 of it the control: Anthropic $26.28, OpenAI $18.61 and Google $5.36. Gemma's guesses cost $0.85 on Modal.
+- **Thinking:** o3 thought before 218 of its 220 answers, Gemini 3.1 Pro before 80 and its custom-tools endpoint before 58, Claude Sonnet 5.6 before 57, Gemini 3.8 Flash before 15, and Gemini 4 Carbon and Hydrogen before one each. No other model did.
+  - Thinking may have helped Sonnet 5.6: it scores 0.095 above Sonnet 5.5 on the 57 questions it thought before, and 0.023 above it on the other 163.
 
 **The control: the questions without the passage**
 
-- **Without the passage** the 54 models average 0.217 on the control's 44 questions, from -0.029 (Gemini 4 Carbon) to 0.405 (Claude Opus 5.6). **With it** they average 0.376 on the same questions. 51 of the 54 score higher with it: GPT-5 nano scores 0.056 lower, Claude Sonnet 5.5 0.029 lower and GPT-5.4 nano 0.025 lower.
+- **Without the passage** the 55 models average 0.219 on the control's 44 questions, from -0.029 (Gemini 4 Carbon) to 0.405 (Claude Opus 5.6). **With it** they average 0.378 on the same questions. 52 of the 55 score higher with it: GPT-5 nano scores 0.056 lower, Claude Sonnet 5.5 0.029 lower and GPT-5.4 nano 0.025 lower.
 - **So the ten phrases alone give more than half of a score.** Models can tell which of Gemma's guesses are likelier without the passage: they rank the likeliest 4.3 on average, the eighth 6.4, the random phrase 7.3 and the real one 4.9. With it, those are 3.5, 6.5, 9.3 and 4.3.
 - **Playing the odd one out loses,** since that is the random phrase. Without the passage, Gemini 4 Carbon ranks it first on 18 of the 44.
 - **Precision:** a model's score on 44 questions has a standard error of about 0.06.
@@ -220,7 +220,7 @@ Seven models were released in November and take part on their labs' training cut
 - **Each of the seven differences is within one standard deviation** of the earlier models'.
 - **What the check can't see:** a leak too small to move a score on 4 to 15 posts.
 - **GPT-6.3 Astra,** released on December 11, came out after every post, so this check can't test it. It has GPT-6.2 Astra's cutoff and prices, and scores the same, 0.558.
-- **Claude Opus 5.6,** released on December 21, came out after every post too, and its cutoff, October 2026, is the latest and the nearest to them. If its training ran past that into November, it would do better on the month's early posts than other models do. It shows no clear sign of that: it scores 0.060 higher on the first four posts than on the rest, where the 45 earlier models score 0.051 ± 0.041 higher. This can't rule out training on the whole month.
+- **Claude Opus 5.6 and Sonnet 5.6,** released on December 21, came out after every post too, and their cutoff, October 2026, is the latest and the nearest to them. If their training ran past that into November, they would do better on the month's early posts than other models do. Neither shows a clear sign of that. On the first seven posts against the rest, Opus 5.6 scores 0.044 higher and Sonnet 5.6 0.098, where the 45 earlier models score 0.035 ± 0.045 higher; four of the 45 have as big a gap as Sonnet 5.6. This can't rule out training on the whole month.
 
 **Other measures**
 
@@ -230,7 +230,7 @@ Seven models were released in November and take part on their labs' training cut
 | Anthropic's published pretraining losses | 9 | 0.86 |
 | OpenAI's published pretraining losses | 12 | 0.90 |
 
-- **Anpaure's index** has 45 of the 54 models rank a real continuation, six words of prose or a line of code, against seven that Mistral Small 24B sampled, at 954 places in other documents of November 2026. Its measure is the share of the seven a model ranks below the real one.
+- **Anpaure's index** has 45 of the 55 models rank a real continuation, six words of prose or a line of code, against seven that Mistral Small 24B sampled, at 954 places in other documents of November 2026. Its measure is the share of the seven a model ranks below the real one.
 - **Anthropic's losses** are on its own code, read from the labels of a chart in [Measuring Model Capabilities for Pacing the Frontier](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier): Fable 5.2, Opus 5.5, Fable 5.1, Fable 5, Opus 5, 4.8 and 4.7, and then 4.6 and 4.5, which share a point, best first. This ranking has the same order, but puts Opus 4.5 sixth and 4.6 seventh.
 - **OpenAI's losses** are per token on its own code, from [Perplexity and Intelligence](https://openai.com/index/perplexity-and-intelligence/): GPT-6.2 Astra, GPT-6 Astra, GPT-5.6 Sol, GPT-5.5, 5.4 and 5.3 Codex (a tie), 5.2, GPT-5 and 5.1 (a tie), o3 and GPT-4.1 (a tie), and GPT-4o, best first. This ranking has the same order but for two: it puts o3 before GPT-5, and GPT-5.2 after GPT-4.1. The losses of o3 and GPT-5.3 Codex are read from the copy of OpenAI's chart in Anthropic's post, where they share points with GPT-4.1 and GPT-5.4.
 - **Google and Gemma:** against the line through the 45 models' scores here and on Anpaure's index, Google's nine models average 0.030 below it, Anthropic's fourteen 0.014 above and OpenAI's twenty-two 0.003 above. Gemini 4 Neon and Carbon are within 0.02 of it.
@@ -238,7 +238,7 @@ Seven models were released in November and take part on their labs' training cut
 **Repeatability**
 
 - **Half against half:** the posts split in two at random, 2,000 times: the models' order on one half correlates 0.95 with their order on the other.
-- **Pairs of models told apart,** as [below](#why-these-choices): 1,086 of 1,431.
+- **Pairs of models told apart,** as [below](#why-these-choices): 1,121 of 1,485.
 
 **Other ways to score it**
 

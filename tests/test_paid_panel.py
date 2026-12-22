@@ -21,7 +21,7 @@ DROPPED = {
     "o3",
 }
 
-PANEL = 33  # the models a buyer is told of
+PANEL = 34  # the models a buyer is told of
 
 
 def test_the_panel_is_every_model_of_the_months_results_but_its_old_flagships() -> None:

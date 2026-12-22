@@ -28,10 +28,14 @@ SHOWN = "The passage below is"
 HIDDEN = "A passage, which isn't shown, is"  # what the no-passage control is told instead
 # Models newer than the installed Pydantic AI, each with the model it reasons like, whose settings it is sent.
 # Pydantic AI would send GPT-6.3 Astra no reasoning effort, which leaves it to reason as long as OpenAI's
-# default, and would turn off Claude Opus 5.6's thinking, which Anthropic rejects. Delete an entry once
-# Pydantic AI knows its model, which test_wire notices: pydantic/pydantic-ai#17394 adds GPT-6.3 Astra, and
-# #19283 Claude Opus 5.6.
-REASONS_LIKE = {"gpt-6.3-astra": "gpt-6.2-astra", "claude-opus-5-6": "claude-opus-5-5"}
+# default, and would turn off the thinking of Claude Opus 5.6 and Sonnet 5.6, which Anthropic rejects. Delete
+# an entry once Pydantic AI knows its model, which test_wire notices: pydantic/pydantic-ai#17394 adds GPT-6.3
+# Astra, and #19283 the two Claudes.
+REASONS_LIKE = {
+    "gpt-6.3-astra": "gpt-6.2-astra",
+    "claude-opus-5-6": "claude-opus-5-5",
+    "claude-sonnet-5-6": "claude-opus-5-5",  # Sonnet 5.5 can go without thinking, and Sonnet 5.6 can't
+}
 ASK = """\
 an excerpt from a longer text: it starts at a random point and stops partway through. \
 One of the ten continuations is the real one.

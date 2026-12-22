@@ -153,6 +153,7 @@ CLAUDE_REASONING = [
     ("claude-fable-5", {"type": "adaptive"}, "low"),
     ("claude-opus-5-6", {"type": "adaptive"}, "low"),
     ("claude-opus-5-5", {"type": "adaptive"}, "low"),
+    ("claude-sonnet-5-6", {"type": "adaptive"}, "low"),
     ("claude-sonnet-5-5", {"type": "between_tools"}, None),  # no thinking before an answer
     ("claude-haiku-5-5", {"type": "disabled"}, None),
     ("claude-opus-5", {"type": "disabled"}, None),

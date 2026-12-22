@@ -183,6 +183,13 @@ released = 2026-12-21
 cutoff = 2026-10-31
 usd = { input = 4, cache_read = 0.2, cache_write = 5, output = 20 }
 
+["claude-sonnet-5-6"]
+api = "anthropic:claude-sonnet-5-6"
+released = 2026-12-21
+# "Training data cutoff Oct 2026", read 2026-12-22: https://platform.claude.com/docs/en/models/sonnet-5-6/overview
+cutoff = 2026-10-31
+usd = { input = 2, cache_read = 0.1, cache_write = 2.5, output = 10 }
+
 ["claude-fable-5-2"]
 api = "anthropic:claude-fable-5-2"
 released = 2026-11-09
