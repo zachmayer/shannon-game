@@ -188,7 +188,7 @@ What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 - **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The control's cost isn't in it.
 - **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on 22 posts drawn from the 22 with replacement, 10,000 times.
 - **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
-- **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. OpenAI, Google and Anthropic have their own colors and markers, and the other labs share one. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray, where a label fits. Opened on its own, the chart names the model under the pointer.
+- **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. OpenAI, Google and Anthropic have their own colors and markers, and the other labs share one. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray. Opened on its own, the chart names the model under the pointer.
 
 What `make report` writes:
 

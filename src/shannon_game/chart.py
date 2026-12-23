@@ -2,12 +2,13 @@
 other model beats on both), the models whose intervals reach it, and the labs marked. And the Opus chart: each
 Claude Opus's score by its release date."""
 
+import itertools
 from datetime import date
 from html import escape
 from io import StringIO
 
 import matplotlib as mpl
-from adjustText import adjust_text
+import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.dates import DateFormatter, MonthLocator, date2num
@@ -18,11 +19,14 @@ from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator
 from matplotlib.transforms import Bbox
 from pandas import DataFrame
 
+from shannon_game.labels import Label, place
+
 INK = "#191919"  # text stays in the ink colors, whatever it labels
 MUTED = "#666666"  # and the frontier line, which belongs to no lab
 RULE = "#9c9c9c"
 SURFACE = "#ffffff"
 MARKER = 4  # half a marker, in points; labels keep a point further off
+LEADER = 8  # how far off a label is, in points, before a thin line joins it to its point
 ALPHA = 0.8  # points and intervals, so where two overlap both show
 DIME = 0.1
 # The labs: each has its own color and its own marker, so neither carries the lab alone. The diamond and
@@ -58,7 +62,7 @@ def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, sour
     """An SVG scatter of score against usd_per_1000, the cost per 1,000 of the unit (documents, or
     questions), one point per row (index: the model; columns score, low, high, usd_per_1000, lab, and
     released if known), the frontier as a step line. The contenders have their intervals,
-    low to high, and are named where a label fits; the table names every model. Each point's title says
+    low to high, and are named. Each point's title says
     which model it is: a browser shows it when the pointer is on the point. The log scale spreads out the
     cheap models. The SVG's text is byte-identical for the same rows and labels. Its metadata names the
     source it was drawn from, if given: an address that draws it again."""
@@ -68,7 +72,7 @@ def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, sour
     }
     frontier, named = pareto(points), contenders(models)
     figure = Figure(figsize=(9, 8), facecolor=SURFACE)
-    FigureCanvasAgg(figure)  # adjust_text measures labels with this canvas's renderer
+    FigureCanvasAgg(figure)  # labels are measured with this canvas's renderer
     axes = figure.add_subplot()
     axes.set_xscale("log")
     axes.xaxis.set_major_locator(LogLocator(subs=(1.0, 2.0, 5.0)))
@@ -138,39 +142,8 @@ def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, sour
     axes.set_ylim(axes.get_ylim())
     for interval, point, ends, marker_reach in intervals:
         to_marker(axes, interval, point, ends, marker_reach)
-    # A frontier has nothing cheaper and better than it, so its labels start there, left of their intervals'
-    # tops. The other labels start on the other side, below and right of their points.
-    texts = [
-        axes.text(
-            row.usd_per_1000,
-            row.high,
-            row.Index,
-            fontsize=8,
-            color=INK,
-            weight="bold",
-            ha="right",
-            va="bottom",
-        )
-        if row.Index in frontier
-        else axes.text(row.usd_per_1000, row.score, row.Index, fontsize=8, color=MUTED, ha="left", va="top")
-        for row in models.loc[named].itertuples()
-    ]
-    placed = list(points.values())
-    to_data = axes.transData.inverted()  # adjust_text takes the boxes to avoid in data coordinates
-    labels, leaders = adjust_text(  # labels move off each other and off every marker
-        texts,
-        objects=[box.transformed(to_data) for box in marker_boxes(axes, placed, MARKER + 1)],
-        ax=axes,
-        expand=(1.2, 1.8),  # the room each label keeps, as a multiple of its width and height
-        force_pull=(0.005, 0.005),  # half adjust_text's pull back to the point: a clear label stays put
-        prevent_crossings=False,  # adjust_text calls it experimental, and it left more labels colliding
-        iter_lim=500,  # a fixed number of passes, not adjust_text's default one second, so the SVG repeats
-        arrowprops={"arrowstyle": "-", "color": RULE, "linewidth": 0.5},
-    )
-    fits = fitting([label.get_window_extent() for label in labels], marker_boxes(axes, placed, MARKER))
-    dropped = [label for label, fit in zip(labels, fits, strict=True) if not fit]  # the table names them
-    for artist in [*dropped, *(leader for leader in leaders if leader.patchA in dropped)]:
-        artist.remove()
+    figure.canvas.draw()  # the legend takes its place, so labels can keep off it
+    label_models(axes, models.loc[named], frontier, list(points.values()), drawn_lines(axes))
     return svg(figure, titles, source)
 
 
@@ -238,15 +211,60 @@ def marker_boxes(axes: Axes, points: list[tuple[float, float]], reach: float) ->
     return [Bbox([centre - pixels, centre + pixels]) for centre in axes.transData.transform(points)]
 
 
-def fitting(labels: list[Bbox], markers: list[Bbox]) -> list[bool]:
-    """Whether each label's box fits, in order: it overlaps no marker and no label that fit before it.
-    adjust_text gets most labels clear; one it leaves on a marker or on another label isn't drawn."""
-    taken, fits = list(markers), []
-    for box in labels:
-        fits.append(not any(box.overlaps(other) for other in taken))
-        if fits[-1]:
-            taken.append(box)
-    return fits
+def drawn_lines(axes: Axes) -> np.ndarray:
+    """Points a pixel or two apart along each line drawn: the frontier's and the intervals'."""
+    paths = [axes.transData.transform(np.asarray(line.get_path().vertices)) for line in axes.lines]
+    pieces = [np.zeros((0, 2))]
+    for path in paths:
+        for start, end in itertools.pairwise(path):
+            if np.isfinite([start, end]).all():
+                steps = 2 + int(np.hypot(*(end - start)) // 2)
+                pieces.append(np.linspace(start, end, steps))
+    return np.concatenate(pieces)
+
+
+def label_models(
+    axes: Axes, named: DataFrame, frontier: list[str], points: list[tuple[float, float]], lines: np.ndarray
+) -> None:
+    """Name each of these models beside its point, joined to it by a thin line where the name is far off."""
+    texts = [
+        axes.text(
+            0,
+            0,
+            str(name),
+            fontsize=8,
+            color=INK if name in frontier else MUTED,
+            weight="bold" if name in frontier else "normal",
+            ha="center",
+            va="center",
+            transform=None,
+        )
+        for name in named.index
+    ]
+    centres = axes.transData.transform(list(zip(named["usd_per_1000"], named["score"], strict=True)))
+    # A frontier has nothing cheaper and better than it, so its labels go up and left, and the others' down
+    # and right.
+    wanted = [
+        Label(
+            (text.get_window_extent().width, text.get_window_extent().height),
+            (float(x), float(y)),
+            (-1, 1) if name in frontier else (1, -1),
+        )
+        for text, name, (x, y) in zip(texts, named.index, centres, strict=True)
+    ]
+    legend = axes.get_legend()
+    taken = marker_boxes(axes, points, MARKER)
+    if legend is not None:
+        taken.append(legend.get_window_extent())
+    to_data = axes.transData.inverted()
+    for text, label, box in zip(texts, wanted, place(wanted, taken, lines, axes.bbox), strict=True):
+        text.set_transform(axes.transData)
+        x, y = to_data.transform(((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2))
+        text.set_position((float(x), float(y)))
+        end = np.clip(label.point, box.min, box.max)
+        if np.hypot(*(end - label.point)) > LEADER * axes.figure.dpi / 72:
+            xs, ys = zip(*to_data.transform([label.point, end]), strict=True)
+            axes.plot(xs, ys, color=RULE, linewidth=0.5, zorder=1.2)
 
 
 def dollars(usd: float) -> str:

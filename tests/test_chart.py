@@ -1,5 +1,7 @@
+import itertools
 import re
 
+import numpy as np
 import pandas as pd
 from hypothesis import given
 from hypothesis import strategies as st
@@ -11,10 +13,11 @@ from shannon_game.chart import (
     contenders,
     cost_chart,
     dollars,
-    fitting,
     opus_chart,
     pareto,
 )
+from shannon_game.labels import Label, place
+from shannon_game.report import CHART, CLOSED_SCORES
 
 COSTS_AND_SCORES = st.dictionaries(
     st.text(alphabet="abcdefgh", min_size=1, max_size=3),
@@ -141,11 +144,24 @@ def test_the_contenders_are_the_models_whose_intervals_reach_the_frontier(
     assert set(pareto(points)) <= set(named)
 
 
-def test_a_label_left_on_a_marker_or_on_a_kept_label_does_not_fit() -> None:
-    marker = Bbox([[0, 0], [8, 8]])
-    on_marker = Bbox([[6, 6], [40, 16]])
-    clear = Bbox([[10, 20], [50, 30]])
-    on_clear = Bbox([[45, 25], [90, 35]])
-    on_the_dropped_one_only = Bbox([[20, 9], [60, 18]])
-    labels = [on_marker, clear, on_clear, on_the_dropped_one_only]
-    assert fitting(labels, [marker]) == [False, True, False, True]
+def test_labels_keep_off_markers_each_other_and_the_frames_edge() -> None:
+    frame = Bbox([[0, 0], [400, 300]])
+    points = [
+        (200.0 + 9 * step, 150.0 + 4 * step) for step in range(8)
+    ]  # a crowd, each too close to the next
+    markers = [Bbox([[x - 5, y - 5], [x + 5, y + 5]]) for x, y in points]
+    labels = [Label((90, 11), point, (1, -1)) for point in points]
+    boxes = place(labels, markers, np.zeros((0, 2)), frame)
+    again = place(labels, markers, np.zeros((0, 2)), frame)
+    assert [box.extents.tolist() for box in boxes] == [box.extents.tolist() for box in again]
+    for box in boxes:
+        assert frame.containsx(box.x0) and frame.containsx(box.x1)
+        assert frame.containsy(box.y0) and frame.containsy(box.y1)
+        assert not any(box.overlaps(marker) for marker in markers)
+    assert not any(one.overlaps(other) for one, other in itertools.combinations(boxes, 2))
+
+
+def test_the_committed_chart_names_every_contender() -> None:
+    chart = CHART.read_text()
+    for name in contenders(pd.read_csv(CLOSED_SCORES, index_col="model")):
+        assert f">{name}</text>" in chart
