@@ -153,7 +153,7 @@ def test_labels_keep_off_markers_each_other_and_the_frames_edge() -> None:
     labels = [Label((90, 11), point, (1, -1)) for point in points]
     boxes = place(labels, markers, np.zeros((0, 2)), frame)
     again = place(labels, markers, np.zeros((0, 2)), frame)
-    assert [box.extents.tolist() for box in boxes] == [box.extents.tolist() for box in again]
+    assert [tuple(box.extents) for box in boxes] == [tuple(box.extents) for box in again]
     for box in boxes:
         assert frame.containsx(box.x0) and frame.containsx(box.x1)
         assert frame.containsy(box.y0) and frame.containsy(box.y1)
