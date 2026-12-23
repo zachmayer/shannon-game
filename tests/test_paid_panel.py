@@ -1,8 +1,5 @@
-import pandas as pd
-
 from shannon_game import closed, month
 from shannon_game.paid import panel
-from shannon_game.report import CLOSED_SCORES
 
 # Those the rule drops from November's results: each lab's dear old flagships, which a newer model beats
 # for at most a tenth more.
@@ -25,7 +22,7 @@ PANEL = 34  # the models a buyer is told of
 
 
 def test_the_panel_is_every_model_of_the_months_results_but_its_old_flagships() -> None:
-    table = pd.read_csv(CLOSED_SCORES, index_col="model")
+    table = panel.results()
     assert set(panel.old_flagships(table)) == DROPPED
     left_out = panel.RETIRED | {panel.ALIAS}
     assert set(table.index) - DROPPED >= left_out  # else it names a model the panel has lost anyway

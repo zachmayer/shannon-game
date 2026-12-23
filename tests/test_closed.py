@@ -77,4 +77,4 @@ def test_documents_must_share_a_month() -> None:
 def test_the_committed_models_parse() -> None:
     models = closed.read()
     assert len({model.name for model in models}) == len(models)
-    assert {model.lab for model in models} == set(closed.LABS.values())
+    assert {model.lab for model in models} == {*closed.LABS.values(), *closed.OPENROUTER_LABS.values()}

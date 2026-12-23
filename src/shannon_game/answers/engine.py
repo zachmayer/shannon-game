@@ -4,19 +4,22 @@ import re
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, Field, create_model
-from pydantic_ai import Agent, NativeOutput, capture_run_messages
+from pydantic_ai import Agent, NativeOutput, ToolOutput, capture_run_messages
 from pydantic_ai.capabilities import RetryOnModelErrors
 from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 from pydantic_ai.models import Model
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
+from pydantic_ai.models.openrouter import OpenRouterModel, OpenRouterModelSettings
+from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
+from pydantic_ai.providers.openrouter import OpenRouterProvider
 from pydantic_ai.usage import RunUsage
 
 from shannon_game.answers import AGAIN, MAX_TOKENS, Answer
-from shannon_game.closed import Usage
+from shannon_game.closed import OPENROUTER, Usage
 from shannon_game.phrases import PASSAGE
 from shannon_game.questions import Question
 
@@ -36,6 +39,9 @@ REASONS_LIKE = {
     "claude-opus-5-6": "claude-opus-5-5",
     "claude-sonnet-5-6": "claude-opus-5-5",  # Sonnet 5.5 can go without thinking, and Sonnet 5.6 can't
 }
+# OpenRouter's models whose host can't hold an answer to a schema: they answer by calling a tool instead,
+# whose arguments have the same schema.
+BY_TOOL = {"anthropic/claude-opus-4.1"}
 ASK = """\
 an excerpt from a longer text: it starts at a random point and stops partway through. \
 One of the ten continuations is the real one.
@@ -80,9 +86,28 @@ def claude_model(name: str, provider: AnthropicProvider) -> AnthropicModel:
     return AnthropicModel(name, provider=provider, profile=profile)
 
 
+def openrouter_model(name: str, provider: OpenRouterProvider) -> OpenRouterModel:
+    """OpenRouter's model, from its name, an @ and the one host that may answer."""
+    model, host = name.split("@")
+    return OpenRouterModel(
+        model,
+        provider=provider,
+        # Pydantic AI doesn't know which of OpenRouter's hosts hold an answer to a schema: these were tried
+        profile=ModelProfile(supports_json_schema_output=model not in BY_TOOL),
+        settings=OpenRouterModelSettings(openrouter_provider={"only": [host], "allow_fallbacks": False}),
+    )
+
+
+def by_tool(agent: Agent[None, str]) -> bool:
+    """Whether the agent's model answers by calling a tool."""
+    return isinstance(agent.model, OpenRouterModel) and agent.model.model_name in BY_TOOL
+
+
 def make_agent(model: Model | str) -> Agent[None, str]:
     """An agent that asks the model one question, once or until it gives a ranking."""
-    if isinstance(model, str) and (name := model.partition(":")[2]) in REASONS_LIKE:
+    if isinstance(model, str) and model.startswith(f"{OPENROUTER}:"):
+        model = openrouter_model(model.partition(":")[2], OpenRouterProvider())
+    elif isinstance(model, str) and (name := model.partition(":")[2]) in REASONS_LIKE:
         if model.startswith("anthropic:"):
             model = claude_model(name, AnthropicProvider())
         else:
@@ -126,9 +151,10 @@ async def ask(agent: Agent[None, str], content: str, shown: list[str]) -> Answer
     rejected request, a spend or rate limit, the lab's servers, the network) isn't its answer: it's raised."""
     usage = RunUsage()
     ranking, error = None, None
+    output = ToolOutput(ranking_of(shown)) if by_tool(agent) else NativeOutput(ranking_of(shown))
     with capture_run_messages() as messages:
         try:
-            run = await agent.run(content, output_type=NativeOutput(ranking_of(shown)), usage=usage)
+            run = await agent.run(content, output_type=output, usage=usage)
             ranking = run.output.ranking
         except UnexpectedModelBehavior as failure:
             error = f"{type(failure).__name__}: {failure}"

@@ -5,7 +5,16 @@ from hypothesis import given
 from hypothesis import strategies as st
 from matplotlib.transforms import Bbox
 
-from shannon_game.chart import LAB_STYLES, contenders, cost_chart, dollars, fitting, pareto
+from shannon_game.chart import (
+    LAB_STYLES,
+    OTHER,
+    contenders,
+    cost_chart,
+    dollars,
+    fitting,
+    opus_chart,
+    pareto,
+)
 
 COSTS_AND_SCORES = st.dictionaries(
     st.text(alphabet="abcdefgh", min_size=1, max_size=3),
@@ -70,6 +79,21 @@ def test_every_point_has_one_title_saying_which_model_it_is() -> None:
         "cheap: score 0.600 (0.570 to 0.630), $2.00 per 1,000 documents, Anthropic, released 2026-10-01",
         "middle: score 0.700 (0.670 to 0.730), $40.00 per 1,000 documents, OpenAI, released 2026-08-01",
     ]
+
+
+def test_a_lab_without_a_style_of_its_own_is_drawn_as_another_lab() -> None:
+    svg = drawn(ROWS.assign(lab=["Anthropic", "DeepSeek", "OpenAI", "Google"]))
+    assert f">{OTHER}</text>" in svg
+    assert "$90.00 per 1,000 documents, DeepSeek" in svg
+    assert OTHER not in drawn(ROWS)
+
+
+def test_the_opus_chart_names_each_model_with_its_score() -> None:
+    rows = ROWS.iloc[:2].set_axis(["claude-opus-5-5", "claude-opus-5"])
+    svg = opus_chart(rows)
+    assert opus_chart(rows) == svg
+    for text in ("Opus 5.5", "0.600", "Opus 5", "0.850"):
+        assert f">{text}</text>" in svg
 
 
 def test_a_chart_without_release_dates_names_its_source_and_its_unit() -> None:

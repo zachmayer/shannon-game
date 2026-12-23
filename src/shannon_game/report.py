@@ -13,7 +13,7 @@ import pandas as pd
 
 from shannon_game import closed, score
 from shannon_game.answers import cache, control, control_questions
-from shannon_game.chart import cost_chart, pareto
+from shannon_game.chart import cost_chart, opus_chart, pareto
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.month import Document
 from shannon_game.questions import Question
@@ -22,6 +22,8 @@ RANKS = Path("outputs/results/ranks.csv")
 CLOSED_SCORES = Path("outputs/results/models.csv")
 README = Path("README.md")
 CHART = Path("docs/charts/all.svg")
+OPUS_CHART = Path("docs/charts/opus.svg")  # in the README, outside its blocks
+OPUS = "claude-opus-"
 # Where the chart opens on its own, so a browser names the model under the pointer.
 CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
 # The README's blocks: each goes between markers of its name, <!-- results:start --> and <!-- results:end -->.
@@ -199,7 +201,7 @@ def block(rows: list[Rank], table: pd.DataFrame, late: set[str]) -> str:
         parts[-1] += f" The ranking is noisy: models within about {gap:.1g} of each other could swap."
     if late & set(table.index):
         parts.append(LATE_NOTE)
-    alt = "Score against cost per 1,000 documents, with the Pareto frontier and the three labs marked"
+    alt = "Score against cost per 1,000 documents, with the Pareto frontier and the labs marked"
     parts.append(f"[![{alt}]({CHART})]({CHART_URL})")
     parts.append("Open the chart and hover over a point to see which model it is.")
     return "\n\n".join(parts)
@@ -252,4 +254,7 @@ def report(
         source=None,
     )
     CHART.write_text(chart, encoding="utf-8")
+    opus = table[table.index.str.startswith(OPUS)]
+    if len(opus) > 1:
+        OPUS_CHART.write_text(opus_chart(opus), encoding="utf-8")
     return table

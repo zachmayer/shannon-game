@@ -1,6 +1,8 @@
 """The chart: each closed model's score against what it cost, with the Pareto frontier (the models no
-other model beats on both), the models whose intervals reach it, and the three labs marked."""
+other model beats on both), the models whose intervals reach it, and the labs marked. And the Opus chart: each
+Claude Opus's score by its release date."""
 
+from datetime import date
 from html import escape
 from io import StringIO
 
@@ -8,6 +10,7 @@ import matplotlib as mpl
 from adjustText import adjust_text
 from matplotlib.axes import Axes
 from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.dates import DateFormatter, MonthLocator, date2num
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
@@ -29,6 +32,7 @@ LAB_STYLES = {
     "Google": ("#257de0", "D", 7),
     "OpenAI": ("#00b894", "s", 7.5),
 }
+OTHER, OTHER_STYLE = "Other labs", ("#8e44ad", "^", 8)  # every other lab's; a point's title says which
 # A white edge around the SVG's text, so a line behind it doesn't cross it out.
 HALO = f"text {{paint-order: stroke; stroke: {SURFACE}; stroke-width: 3px}}"
 
@@ -52,8 +56,8 @@ def contenders(models: DataFrame) -> list[str]:
 
 def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, source: str | None) -> str:
     """An SVG scatter of score against usd_per_1000, the cost per 1,000 of the unit (documents, or
-    questions), one point per row (index: the model; columns score, low, high, usd_per_1000, lab, one of
-    LAB_STYLES, and released if known), the frontier as a step line. The contenders have their intervals,
+    questions), one point per row (index: the model; columns score, low, high, usd_per_1000, lab, and
+    released if known), the frontier as a step line. The contenders have their intervals,
     low to high, and are named where a label fits; the table names every model. Each point's title says
     which model it is: a browser shows it when the pointer is on the point. The log scale spreads out the
     cheap models. The SVG's text is byte-identical for the same rows and labels. Its metadata names the
@@ -81,14 +85,16 @@ def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, sour
     titles: dict[str, str] = {}  # each point's group in the SVG, and its title
     # each interval, its point, its ends, and how far its point's marker reaches, in points
     intervals: list[tuple[Line2D, tuple[float, float], tuple[float, float], float]] = []
-    for lab, (color, marker, size) in LAB_STYLES.items():
+    group = models["lab"].where(models["lab"].isin(list(LAB_STYLES)), OTHER)
+    styles = {**LAB_STYLES, OTHER: OTHER_STYLE} if (group == OTHER).any() else LAB_STYLES
+    for lab, (color, marker, size) in styles.items():
         axes.plot([], [], marker, markersize=size, color=color, alpha=ALPHA, label=lab)  # for the legend
-        for row in models[models["lab"] == lab].itertuples():
+        for row in models[group == lab].itertuples():
             gid = f"model_{len(titles) + 1}"
             released = f", released {row.released}" if "released" in models.columns else ""
             titles[gid] = (
                 f"{row.Index}: score {row.score:.3f} ({row.low:.3f} to {row.high:.3f}), "
-                f"{dollars(row.usd_per_1000)} per 1,000 {unit}, {lab}{released}"
+                f"{dollars(row.usd_per_1000)} per 1,000 {unit}, {row.lab}{released}"
             )
             if row.Index in named:
                 at, ends = [row.usd_per_1000] * 2, [row.low, row.high]
@@ -166,6 +172,45 @@ def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, sour
     for artist in [*dropped, *(leader for leader in leaders if leader.patchA in dropped)]:
         artist.remove()
     return svg(figure, titles, source)
+
+
+def opus_chart(models: DataFrame) -> str:
+    """An SVG of each model's score by its release date, joined by a line, with its interval, name and score:
+    one row per model, as cost_chart's, all of them Claude Opus."""
+    rows = models.sort_values("released")
+    days = [float(date2num(date.fromisoformat(day))) for day in rows["released"]]
+    color, marker, size = LAB_STYLES["Anthropic"]
+    figure = Figure(figsize=(9, 5), facecolor=SURFACE)
+    axes = figure.add_subplot()
+    axes.plot(days, rows["score"], color=color, linewidth=2, marker=marker, markersize=size)
+    axes.vlines(days, rows["low"], rows["high"], color=color, linewidth=1.5, alpha=0.5)
+    for day, model, value, high in zip(days, rows.index, rows["score"], rows["high"], strict=True):
+        name = str(model).removeprefix("claude-opus-").replace("-", ".")
+        axes.annotate(
+            f"Opus {name}\n{value:.3f}",
+            (day, high),
+            xytext=(0, 4),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+            color=INK,
+        )
+    axes.xaxis_date()
+    axes.xaxis.set_major_locator(MonthLocator(interval=2))
+    axes.xaxis.set_major_formatter(DateFormatter("%b %Y"))
+    axes.set_xlabel("Release date", color=INK)
+    axes.set_ylabel("Score", color=INK)
+    axes.tick_params(colors=MUTED)
+    axes.grid(axis="y", color="#e5e5e5", linewidth=0.5)
+    axes.set_axisbelow(True)
+    for side in ("top", "right"):
+        axes.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        axes.spines[side].set_color(RULE)
+    axes.margins(x=0.06, y=0.15)  # room for the labels
+    figure.tight_layout()
+    return svg(figure, {}, None)
 
 
 def reach(marker: str) -> float:

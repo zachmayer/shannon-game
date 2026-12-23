@@ -16,6 +16,7 @@ from pydantic_ai.models.openai import OpenAIResponsesModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.google import GoogleProvider
 from pydantic_ai.providers.openai import OpenAIProvider
+from pydantic_ai.providers.openrouter import OpenRouterProvider
 
 from shannon_game import closed
 from shannon_game.answers import MAX_TOKENS, Answer, engine
@@ -326,6 +327,77 @@ def test_gemini_asked_again_is_sent_what_it_was_sent_and_then_what_was_wrong() -
     assert "each of the 3 continuations once" in second["contents"][2]["parts"][0]["text"]
 
 
+CHAT = {
+    "id": "gen-1",
+    "object": "chat.completion",
+    "created": 1796400000,
+    "model": "open",
+    "provider": "Host",
+    "choices": [
+        {
+            "index": 0,
+            "finish_reason": "stop",
+            "native_finish_reason": "stop",
+            "message": {"role": "assistant", "content": REPLY},
+        }
+    ],
+    "usage": {
+        "prompt_tokens": 2000,
+        "prompt_tokens_details": {"cached_tokens": 1500, "cache_write_tokens": 400},
+        "completion_tokens": 300,
+        "completion_tokens_details": {"reasoning_tokens": 256},
+        "total_tokens": 2300,
+    },
+}
+# Each of OpenRouter's models' reasoning effort.
+OPENROUTER_REASONING = [
+    ("claude-opus-4-1", "none"),
+    ("kimi-k3.1-pro", "none"),
+    ("deepseek-v4.1-flash-1017", "none"),
+    ("deepseek-v4.1-flash", "none"),
+    ("deepseek-v4-pro-0813", "none"),
+    ("nemotron-3.5-super-vl", "none"),
+    ("nemotron-3-ultra", "none"),
+    ("mimo-v2.6-pro", "none"),
+    ("mimo-v2.6-flash", "none"),
+    ("glm-5.3-flash", "minimal"),  # can't stop reasoning
+    ("muse-spark-1.3", "minimal"),
+]
+
+
+@pytest.mark.parametrize(("name", "effort"), OPENROUTER_REASONING)
+def test_openrouters_models_reason_as_little_as_they_allow_on_one_host(name: str, effort: str) -> None:
+    (api,) = [model.api for model in closed.read() if model.name == name]
+    reply = json.loads(json.dumps(CHAT))
+    by_tool = name == "claude-opus-4-1"  # its host can't hold an answer to a schema
+    if by_tool:
+        call = {
+            "id": "call_1",
+            "type": "function",
+            "function": {"name": "final_result", "arguments": REPLY},
+        }
+        reply["choices"][0]["message"] = {"role": "assistant", "content": None, "tool_calls": [call]}
+    lab = Lab(reply)
+    provider = OpenRouterProvider(api_key="none", http_client=lab.client())
+    answer = ask(engine.openrouter_model(api.partition(":")[2], provider))
+    (body,) = lab.bodies
+    assert body["reasoning"] == {"effort": effort}
+    assert body["provider"] == {"only": [api.partition("@")[2]], "allow_fallbacks": False}
+    if by_tool:
+        (tool,) = body["tools"]
+        schema = tool["function"]["parameters"]
+        assert body["tool_choice"] != "auto"
+    else:
+        assert "tools" not in body
+        schema = body["response_format"]["json_schema"]["schema"]
+    assert schema["properties"]["ranking"]["items"]["enum"] == QUESTION.shown
+    (message,) = body["messages"]
+    assert message["content"] == PROMPT
+    assert answer.usage == Usage(2000, 1500, 400, 300, 256)
+
+
 def test_every_closed_model_is_checked_for_the_reasoning_it_is_sent() -> None:
-    checked = [name for name, *_ in (*CLAUDE_REASONING, *GPT_REASONING, *GEMINI_REASONING)]
+    checked = [
+        name for name, *_ in (*CLAUDE_REASONING, *GPT_REASONING, *GEMINI_REASONING, *OPENROUTER_REASONING)
+    ]
     assert sorted(checked) == sorted(model.name for model in closed.read())

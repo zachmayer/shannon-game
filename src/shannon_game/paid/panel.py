@@ -33,6 +33,15 @@ RETIRED = {
 ALIAS = "chat-latest"
 
 
+def results() -> pd.DataFrame:
+    """models.csv's table, without the models asked through OpenRouter: a customer isn't told of
+    its hosts."""
+    table = pd.read_csv(CLOSED_SCORES, index_col="model")
+    return table.loc[
+        [model.name for model in closed.read() if model.direct and model.name in table.index]
+    ].sort_values("score", ascending=False, kind="stable")
+
+
 def old_flagships(table: pd.DataFrame) -> list[str]:
     """The models of models.csv's table that drop out: off the frontier, dear, and replaced."""
     run = table["usd"] / table["questions"] * QUESTIONS
@@ -54,7 +63,7 @@ def old_flagships(table: pd.DataFrame) -> list[str]:
 
 def models() -> list[ClosedModel]:
     """The panel, best score first, with each model's list prices."""
-    table = pd.read_csv(CLOSED_SCORES, index_col="model")
+    table = results()
     by_name = {model.name: model for model in closed.read()}
     dropped = set(old_flagships(table)) | RETIRED | {ALIAS}
     return [by_name[name] for name in table.index if name not in dropped]

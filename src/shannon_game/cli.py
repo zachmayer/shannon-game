@@ -68,7 +68,7 @@ def answers_command(
     names: tuple[str, ...], cap: float, concurrency: int, *, again: bool, control: bool
 ) -> None:
     """Ask each MODEL every question it hasn't answered, through its API, into outputs/answers/. It needs
-    the lab's key in the environment: ANTHROPIC_API_KEY, OPENAI_API_KEY or GOOGLE_API_KEY."""
+    its key in the environment: ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY or OPENROUTER_API_KEY."""
     documents = month.documents()
     try:
         models = closed.choose(closed.read(), names, documents.values())

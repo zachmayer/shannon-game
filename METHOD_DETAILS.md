@@ -22,7 +22,7 @@
   - The game strips their links: a link's text stays, and its address goes.
   - This repo's license doesn't cover them. [Zvi's terms](https://thezvi.substack.com/about) let anyone republish a post that names its author and links back to it, and each file does both.
 - **Open model:** Gemma 4 31B, which writes the decoys. It's the best of Everything is Tokens' 64 open models on these posts, with a score of 0.774 on a scale of 0 to 1.
-- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 55 models on 2026-12-22. Left out:
+- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 55 models on 2026-12-22. Eleven more are asked through OpenRouter ([below](#through-openrouter)). Left out:
   - OpenAI's Pro tier (Zach, 2026-12-07 and 2026-12-11): its models would cost more than all the others together.
   - Models only some accounts may use: Claude Mythos, and OpenAI's cyber, law and life sciences models. Gemini 2.5 Flash-Lite and Gemini 4 Argon, which Google's API says are no longer available to new users (2026-12-07 and 2026-12-08).
   - OpenAI's [healthcare configurations](https://help.openai.com/en/articles/20001656-healthcare-model-configurations-in-the-openai-api): listed models with healthcare instructions added, where the game sends none.
@@ -146,7 +146,22 @@ Its answer:
   | Google | `thinking_level: LOW`, their least | Gemini 4 Neon, Hydrogen and Carbon, Gemini 3.8 Flash, Gemini 3.1 Pro and its custom-tools endpoint |
 
   Each lab's pages say these 18 models can't reason less, but for o3, whose page doesn't say. Pydantic AI 2.79 doesn't know three of them yet: it would send GPT-6.3 Astra no setting, and turn off the thinking of Claude Opus 5.6 and Sonnet 5.6, which Anthropic rejects. GPT-6.3 Astra is sent GPT-6.2 Astra's settings, and the two Claudes Opus 5.5's.
-- **Answer:** the candidates in order, written out, as a JSON list in at most 4,096 tokens. Every lab holds the answer to the question's schema (Pydantic AI's `NativeOutput`), which lists the ten candidates, so every model answers in one form, and with nothing but the candidates.
+
+#### Through OpenRouter
+
+Models the three labs' APIs don't serve, added on 2026-12-23: Claude Opus 4.1, which Anthropic has retired, and ten of the other labs' models used most on [OpenRouter](https://openrouter.ai/rankings), by tokens and by estimated spend, over the week and the month to 2026-12-22.
+
+- **Older Opuses:** OpenRouter serves none before 4.1, and Anthropic's API none before 4.5, but for Opus 3, which Anthropic [opens on request](https://www.anthropic.com/research/deprecation-updates-opus-3).
+- **Popular, but not asked:**
+  - Released since November began, with no training cutoff that we could find stated: DeepSeek V4.1 Flash 1214, GLM 5.4, Hy4 Flash and Muse Ember 1.1.
+  - Can't stop thinking, and ran out of output on one of three trial questions: GLM 5.3 and MiniMax M3.1 Flash.
+- **One host each,** since a model's hosts differ in price and precision: the lab's own where OpenRouter lists it holding an answer to a schema, or else DeepInfra. Opus 4.1's only host is Amazon Bedrock. `inputs/models.toml` names each one, and its prices are the model's.
+- **Thinking:** `reasoning.effort: none`, or `minimal` for GLM 5.3 Flash and Muse Spark 1.3, which can't stop.
+- **Opus 4.1** answers by calling a tool with the same schema, because Bedrock can't hold its answer to one. It reads about 400 tokens more a question for it, which its cost includes.
+
+#### What an answer is
+
+- **Answer:** the candidates in order, written out, as a JSON list in at most 4,096 tokens. Every API but Opus 4.1's holds the answer to the question's schema (Pydantic AI's `NativeOutput`), which lists the ten candidates, so every model answers in one form, and with nothing but the candidates.
 - **Check:** the answer must be every candidate once, which a schema can't say. One that drops or repeats a candidate is sent back, twice at most.
 - **No ranking:** a model has no ranking for a question when it still gives none, refuses or runs out of output. That is saved with the reason; `make answers ... ARGS=--again` asks those questions again.
 - **Other failures** (a rejected request, a spend or rate limit, the lab's servers, the network) save nothing and stop that model's run: the next run asks the rest.
@@ -173,7 +188,7 @@ What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 - **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The control's cost isn't in it.
 - **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on 22 posts drawn from the 22 with replacement, 10,000 times.
 - **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
-- **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. Each lab has its own color and marker. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray, where a label fits. Opened on its own, the chart names the model under the pointer.
+- **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. OpenAI, Google and Anthropic have their own colors and markers, and the other labs share one. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray, where a label fits. Opened on its own, the chart names the model under the pointer.
 
 What `make report` writes:
 
@@ -190,13 +205,13 @@ What `make report` writes:
   - `no_passage`: its score on the control, empty if it wasn't asked
   - `usd`, `usd_per_1000`: what its answers cost in all, and per 1,000 documents
   - `lab`, `released`, and `cutoff`: the training cutoff `inputs/models.toml` records for it, empty if none
-- The README's ranking, between its `results` markers, its table of the Pareto frontier, between its `frontier` markers, and `docs/charts/all.svg`. A `*` on a release date marks a model released once the month had begun.
+- The README's ranking, between its `results` markers, its table of the Pareto frontier, between its `frontier` markers, `docs/charts/all.svg`, and `docs/charts/opus.svg`, each Claude Opus's score by its release date. A `*` on a release date marks a model released once the month had begun.
 
 Code: `src/shannon_game/score.py`, `report.py` and `chart.py`.
 
 ## Results
 
-November 2026: 55 closed models answered the 220 questions, and the control's 44: 48 on 2026-12-08, five on 2026-12-11, and Claude Opus 5.6 and Sonnet 5.6 on 2026-12-22. The ranking is in the [README](README.md), and every figure here is made from `outputs/results/ranks.csv` and `models.csv`.
+These figures are for the 55 models asked through their labs' own APIs; the eleven asked through OpenRouter are [at the end](#the-openrouter-models). November 2026: 55 closed models answered the 220 questions, and the control's 44: 48 on 2026-12-08, five on 2026-12-11, and Claude Opus 5.6 and Sonnet 5.6 on 2026-12-22. The ranking is in the [README](README.md), and every figure here is made from `outputs/results/ranks.csv` and `models.csv`.
 
 **The run**
 
@@ -255,6 +270,15 @@ Seven models were released in November and take part on their labs' training cut
 
 - **The real phrase alone:** by the share of Gemma's eight guesses a model ranks below the real phrase, the models' order correlates 0.97 with the ranking. It agrees about as well with the other measures: 0.93 with Anpaure's index, 1.00 with Anthropic's losses and 0.82 with OpenAI's. A model ranks the real phrase first on 21% of the questions on average, from 10% (GPT-5.2) to 39% (Claude Fable 5.2).
 - **Quotes:** 120 of the 220 phrases are in text that Zvi quotes. The models' order on those correlates 0.97 with their order on the other 100.
+
+### The OpenRouter models
+
+Eleven, asked on 2026-12-23, answered the same 220 questions and the control's 44. OpenRouter charged $7.66, the trials included; Opus 4.1 was $5.17 of it, before its control.
+
+- **No ranking:** 34 of their 2,420 answers. Xiaomi's MiMo V2.6 Pro left the most, eight.
+- **Thinking:** GLM 5.3 Flash and Muse Spark 1.3 thought before every answer, since they can't stop, so their scores aren't quite comparable with the rest. The other nine never did.
+- **The frontier:** DeepSeek V4.1 Flash 1017 joins it, at $0.70 per 1,000 documents, and three models leave: Claude Haiku 5.5, GPT-6 Luna and GPT-5 nano. Its lead over Haiku 5.5 is 0.006 (80% interval -0.027 to 0.040) and over GPT-6 Luna 0.030 (-0.002 to 0.061), so what it wins on is price, which is DeepInfra's.
+- **Opus over time:** Opus 5.6 scores 0.147 above Opus 4.1 (0.126 to 0.169), 16 months older. It rose in two stretches: 0.054 from Opus 4.1 to 4.5 (0.032 to 0.077), and 0.125 from Opus 4.8 to 5.6. Opus 4.1 answers by a tool call, unlike the others, which could move its score.
 
 ## Why these choices
 

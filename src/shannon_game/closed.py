@@ -11,6 +11,17 @@ from shannon_game.month import Document
 
 CLOSED_MODELS = Path("inputs/models.toml")
 LABS = {"anthropic": "Anthropic", "google": "Google", "openai": "OpenAI"}  # by Pydantic AI's provider
+OPENROUTER = "openrouter"  # the provider of the models that those labs' own APIs don't serve
+# Whose they are, by OpenRouter's name for the lab, which starts the model's
+OPENROUTER_LABS = {
+    "anthropic": "Anthropic",
+    "deepseek": "DeepSeek",
+    "meta": "Meta",
+    "moonshotai": "Moonshot AI",
+    "nvidia": "NVIDIA",
+    "xiaomi": "Xiaomi",
+    "z-ai": "Z.ai",
+}
 MILLION = 1_000_000
 
 
@@ -28,7 +39,9 @@ class Usage:
 @dataclass(frozen=True)
 class ClosedModel:
     name: str  # the short name in reports and answer paths
-    api: str  # Pydantic AI's name for it: provider, a colon, the provider's model id
+    # Pydantic AI's name for it: provider, a colon, the provider's model id. OpenRouter's is followed by an @
+    # and the one host asked, since a model's hosts differ in price and precision.
+    api: str
     released: date
     input_usd: float  # list prices, per million tokens
     cache_read_usd: float
@@ -38,7 +51,13 @@ class ClosedModel:
 
     @property
     def lab(self) -> str:
-        return LABS[self.api.split(":", 1)[0]]
+        provider, name = self.api.split(":", 1)
+        return OPENROUTER_LABS[name.split("/")[0]] if provider == OPENROUTER else LABS[provider]
+
+    @property
+    def direct(self) -> bool:
+        """Whether its lab's own API is asked, not OpenRouter."""
+        return not self.api.startswith(f"{OPENROUTER}:")
 
     def trained_before(self, day: date) -> bool:
         """Whether its training data ends before the day: it was released before then, or its lab states

@@ -332,3 +332,63 @@ usd = { input = 0.5, cache_read = 0.05, cache_write = 0.5, output = 3 }
 api = "google:gemini-robotics-er-2-preview"
 released = 2026-07-30
 usd = { input = 1, cache_read = 0.1, cache_write = 1, output = 5 }
+
+# OpenRouter: the models the three labs' own APIs don't serve. After the @ is the one host asked: the lab's own
+# where OpenRouter lists it holding an answer to a schema, or else DeepInfra (Bedrock is Opus 4.1's only one).
+# Prices are that host's, at its standard tier, and release dates are when OpenRouter listed the model:
+# https://openrouter.ai/api/v1/models. Read 2026-12-23. Bedrock shuts Opus 4.1 down on 2027-01-08.
+
+["claude-opus-4-1"]
+api = "openrouter:anthropic/claude-opus-4.1@amazon-bedrock"
+released = 2025-08-05
+usd = { input = 15, cache_read = 1.5, cache_write = 18.75, output = 75 }
+
+["kimi-k3.1-pro"]
+api = "openrouter:moonshotai/kimi-k3.1-pro@moonshotai/mxfp4"
+released = 2026-10-23
+usd = { input = 2, cache_read = 0.2, cache_write = 2, output = 10 }
+
+["deepseek-v4.1-flash-1017"]
+api = "openrouter:deepseek/deepseek-v4.1-flash-1017@deepinfra/fp8"
+released = 2026-10-17
+usd = { input = 0.098, cache_read = 0.00294, cache_write = 0.098, output = 0.294 }
+
+["deepseek-v4.1-flash"]
+api = "openrouter:deepseek/deepseek-v4.1-flash@deepinfra/fp8"
+released = 2026-09-10
+usd = { input = 0.14, cache_read = 0.0042, cache_write = 0.14, output = 0.42 }
+
+["deepseek-v4-pro-0813"]
+api = "openrouter:deepseek/deepseek-v4-pro-0813@deepinfra/fp8"
+released = 2026-08-12
+usd = { input = 1.3, cache_read = 0.1, cache_write = 1.3, output = 2.6 }
+
+["glm-5.3-flash"]
+api = "openrouter:z-ai/glm-5.3-flash@z-ai/fp8"
+released = 2026-08-26
+usd = { input = 0.15, cache_read = 0.03, cache_write = 0.15, output = 0.5 }
+
+["nemotron-3.5-super-vl"]
+api = "openrouter:nvidia/nemotron-3.5-super-vl@deepinfra/fp4"
+released = 2026-10-15
+usd = { input = 0.15, cache_read = 0.02, cache_write = 0.15, output = 0.5 }
+
+["nemotron-3-ultra"]
+api = "openrouter:nvidia/nemotron-3-ultra-550b-a55b@deepinfra/fp4"
+released = 2026-06-04
+usd = { input = 0.5, cache_read = 0.1, cache_write = 0.5, output = 2.2 }
+
+["muse-spark-1.3"]
+api = "openrouter:meta/muse-spark-1.3@meta"
+released = 2026-09-02
+usd = { input = 1.25, cache_read = 0.15, cache_write = 1.25, output = 4.25 }
+
+["mimo-v2.6-pro"]
+api = "openrouter:xiaomi/mimo-v2.6-pro@xiaomi/fp8"
+released = 2026-09-21
+usd = { input = 0.435, cache_read = 0.0036, cache_write = 0.435, output = 0.87 }
+
+["mimo-v2.6-flash"]
+api = "openrouter:xiaomi/mimo-v2.6-flash@xiaomi/fp8"
+released = 2026-09-21
+usd = { input = 0.14, cache_read = 0.0028, cache_write = 0.14, output = 0.28 }
