@@ -25,7 +25,7 @@ CHART = Path("docs/charts/all.svg")
 OPUS_CHART = Path("docs/charts/opus.svg")  # in the README, outside its blocks
 OPUS = "claude-opus-"
 # Where the chart opens on its own, so a browser names the model under the pointer.
-CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
+CHART_URL = "https://github.com/zachmayer/shannon-game/raw/qwen-decoys/docs/charts/all.svg"
 # The README's blocks: each goes between markers of its name, <!-- results:start --> and <!-- results:end -->.
 RESULTS, FRONTIER = "results", "frontier"
 SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's passage column: whether the model read it
