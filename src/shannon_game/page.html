@@ -233,7 +233,7 @@ function score(ranks) {
 function drawScore() {
   const answer = answers.get(question) ?? '', given = ranks(question, answer);
   if (get('answer').value !== answer) get('answer').value = answer;
-  get('problem').textContent = given || !answer.trim() ? '' : problem(question, answer);
+  get('problem').textContent = given || !answer.trim() ? '' : problem(question, answer) + ' This answer scores 0.';
   get('result').hidden = !given;
   if (!given) return;
   const {rows, x, y, sums, rho} = score(given);
@@ -247,8 +247,8 @@ function drawScore() {
   fill(get('sums'), [['Average, weighted', meanX, meanY, '', '', '', ''], ['Sum', '', '', ...terms(sums)]]);
   get('division').textContent = `${sumXY} / √(${sumXX} × ${sumYY}) = ${fixed(rho, 2)}`;
 
-  const all = Array.from(answers, ([question, answer]) => ranks(question, answer)).filter(Boolean);
-  const average = all.reduce((total, each) => total + score(each).rho, 0) / all.length;
+  const all = Array.from(answers).filter(([, text]) => text.trim()).map(([q, text]) => ranks(q, text));
+  const average = all.reduce((total, each) => total + (each ? score(each).rho : 0), 0) / all.length;
   get('average').textContent = all.length > 1 ? `(average of your ${all.length} answers: ${fixed(average, 2)})` : '';
 }
 

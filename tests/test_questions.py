@@ -121,6 +121,9 @@ def test_the_file_lists_each_questions_candidates_in_the_official_order_and_read
     rows = questions.CANDIDATES.read_text().splitlines()
     assert rows[:3] == ["doc_id,cut,rank,candidate", "web_a,950,1,a real one", "web_a,950,2,one of 0"]
     assert questions.read() == [QUESTION, other]
+    rows[1], rows[2] = rows[2], rows[1]  # sorting a CSV doesn't change the official ranks
+    questions.CANDIDATES.write_text("\n".join(rows) + "\n")
+    assert questions.read() == [QUESTION, other]
 
 
 def test_candidates_that_differ_only_in_case_or_punctuation_are_the_same() -> None:

@@ -47,7 +47,7 @@ You can [work through some examples](https://zachmayer.github.io/shannon-game/) 
 |      2 | claude-fable-5-2                   |   0.570 |        0% |                    $122.27 | Anthropic   | 2026-11-09\* |
 |      3 | gpt-6.2-astra                      |   0.558 |        0% |                     $75.95 | OpenAI      | 2026-11-17\* |
 |      4 | gpt-6.3-astra                      |   0.558 |        0% |                     $75.06 | OpenAI      | 2026-12-11\* |
-|      5 | gemini-4-carbon                    |   0.541 |        0% |                     $49.37 | Google      | 2026-11-10\* |
+|      5 | gemini-4-carbon                    |   0.541 |       <1% |                     $49.37 | Google      | 2026-11-10\* |
 |      6 | gemini-4-neon                      |   0.531 |        0% |                     $39.86 | Google      | 2026-11-18\* |
 |      7 | claude-opus-5-5                    |   0.531 |        0% |                     $61.13 | Anthropic   | 2026-09-22   |
 |      8 | claude-fable-5-1                   |   0.526 |        0% |                    $154.24 | Anthropic   | 2026-09-01   |
@@ -61,7 +61,7 @@ You can [work through some examples](https://zachmayer.github.io/shannon-game/) 
 |     16 | claude-sonnet-5-6                  |   0.475 |       26% |                     $32.71 | Anthropic   | 2026-12-21\* |
 |     17 | gpt-6-sol                          |   0.473 |        0% |                     $18.77 | OpenAI      | 2026-09-22   |
 |     18 | gemini-3.8-flash                   |   0.467 |        7% |                      $8.08 | Google      | 2026-09-02   |
-|     19 | gemini-4-hydrogen                  |   0.462 |        0% |                     $19.98 | Google      | 2026-11-12\* |
+|     19 | gemini-4-hydrogen                  |   0.462 |       <1% |                     $19.98 | Google      | 2026-11-12\* |
 |     20 | claude-opus-4-6                    |   0.460 |        0% |                     $56.07 | Anthropic   | 2026-02-05   |
 |     21 | gpt-6.1-terra                      |   0.452 |        0% |                      $9.38 | OpenAI      | 2026-10-26   |
 |     22 | claude-opus-4-8                    |   0.447 |        0% |                     $75.67 | Anthropic   | 2026-05-28   |

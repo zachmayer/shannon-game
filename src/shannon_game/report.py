@@ -46,6 +46,7 @@ MODEL_COLUMNS = [
     "cutoff",
 ]
 NOT_YET = "No closed model has answered every question yet."
+ONE_PERCENT = 0.01
 THOUGHT_NOTE = "Some models thought some of the time, despite being asked not to."
 # The README's mark on a model released once the documents' month had begun, and what it means.
 LATE = "\\*"
@@ -162,7 +163,7 @@ def ranking(table: pd.DataFrame, late: set[str]) -> str:
             "Rank": range(1, len(table) + 1),
             "Model": table.index,
             "Score": table["score"].map("{:.3f}".format).to_numpy(),
-            "Thought": table["thought"].map("{:.0%}".format).to_numpy(),
+            "Thought": ["<1%" if 0 < share < ONE_PERCENT else f"{share:.0%}" for share in table["thought"]],
             "Cost per 1,000 documents": table["usd_per_1000"].map("${:,.2f}".format).to_numpy(),
             "Lab": table["lab"].to_numpy(),
             "Released": released,

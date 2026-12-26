@@ -143,8 +143,12 @@ def by_document(questions: list[Question]) -> dict[str, list[Question]]:
 
 def read() -> list[Question]:
     """outputs/results/candidates.csv's questions, in its order."""
-    official: dict[tuple[str, int], list[str]] = {}
+    official: dict[tuple[str, int], list[tuple[int, str]]] = {}
     with CANDIDATES.open(newline="") as handle:
         for row in csv.DictReader(handle):
-            official.setdefault((row["doc_id"], int(row["cut"])), []).append(row["candidate"])
-    return [Question(doc_id, cut, tuple(listed)) for (doc_id, cut), listed in official.items()]
+            key = row["doc_id"], int(row["cut"])
+            official.setdefault(key, []).append((int(row["rank"]), row["candidate"]))
+    return [
+        Question(doc_id, cut, tuple(candidate for _, candidate in sorted(listed)))
+        for (doc_id, cut), listed in official.items()
+    ]

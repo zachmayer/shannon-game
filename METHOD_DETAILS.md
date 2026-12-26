@@ -157,7 +157,7 @@ Models the three labs' APIs don't serve, added on 2026-12-23: Claude Opus 4.1, w
   - Can't stop thinking, and ran out of output on one of three trial questions: GLM 5.3 and MiniMax M3.1 Flash.
 - **One host each,** since a model's hosts differ in price and precision: the lab's own where OpenRouter lists it holding an answer to a schema, or else DeepInfra. Opus 4.1's only host is Amazon Bedrock. `inputs/models.toml` names each one, and its prices are the model's.
 - **Thinking:** `reasoning.effort: none`, or `minimal` for GLM 5.3 Flash and Muse Spark 1.3, which can't stop.
-- **Opus 4.1** answers by calling a tool with the same schema, because Bedrock can't hold its answer to one. It reads about 400 tokens more a question for it, which its cost includes.
+- **Opus 4.1** answers by calling a tool with the same schema, because Bedrock can't hold its answer to one. Its cost includes the tool's tokens.
 
 #### What an answer is
 
@@ -174,7 +174,7 @@ Code: `src/shannon_game/answers/` and `closed.py`. `make answers MODELS='...' CA
 
 What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 
-- **Questions:** every fifth of a post's, in the text's order.
+- **Questions:** the first of a post's and every fifth after it, in the text's order. In November those are questions 1 and 6.
 - **Asked:** the same message with no `<passage>` block. It begins "A passage, which isn't shown, is an excerpt".
 - **Kept apart:** its answers go in files of their own (`<model>.no-passage.json`) and never into a model's score.
 
@@ -228,6 +228,7 @@ These figures are for the 55 models asked through their labs' own APIs; the elev
 - **So the ten phrases alone give more than half of a score.** Models can tell which of Gemma's guesses are likelier without the passage: they rank the likeliest 4.3 on average, the eighth 6.4, the random phrase 7.3 and the real one 4.9. With it, those are 3.5, 6.5, 9.3 and 4.3.
 - **Playing the odd one out loses,** since that is the random phrase. Without the passage, Gemini 4 Carbon ranks it first on 18 of the 44.
 - **Precision:** a model's score on 44 questions has a standard error of about 0.06.
+- **Length is a hint that models don't take.** Ranking the shortest phrase first, without reading anything, scores about 0.17. But across all 66 models the orders lean neither way (-0.005, where 1 is shortest first), and the models score higher on the 110 questions where length misleads (0.41) than on the 110 where it helps (0.38). With length's share taken out of every order, the first ten models keep their places.
 
 **November's releases**
 

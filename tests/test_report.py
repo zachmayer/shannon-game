@@ -209,3 +209,11 @@ def test_a_ranking_of_models_released_before_the_month_has_no_mark() -> None:
 def test_one_model_or_one_document_has_no_swap_note() -> None:
     report.report([CLAUDE], DOCUMENTS, QUESTIONS)
     assert "could swap" not in Path("README.md").read_text()
+
+
+@pytest.mark.usefixtures("run")
+def test_one_answer_with_thinking_is_distinct_from_none() -> None:
+    table = report.report([GPT], DOCUMENTS, QUESTIONS)
+    assert table is not None
+    table.loc["gpt", "thought"] = 1 / 220
+    assert cells(report.ranking(table, set()).splitlines()[-1])[3] == "<1%"
