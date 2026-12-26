@@ -37,6 +37,7 @@ November's questions are in git. Another month's need a [Modal](https://modal.co
 - Replace the posts in `inputs/documents/` with the month's, from Everything is Tokens.
 - Bring [`inputs/models.toml`](inputs/models.toml) up to date.
 - If another open model now scores best on Everything is Tokens, put its settings in `GEMMA`'s place (`src/shannon_game/month.py`).
+- Ask a larger sample (Zach, 2026-12-26): raise `COUNT` in `src/shannon_game/questions.py`, and `PLACES` with it. The noise is nearly all between questions, not posts: on November's answers, neighbors in the ranking could swap within 0.05 at 10 questions a post, 0.037 at 20 and 0.027 at 40. Cost grows in proportion.
 - For the next month only: change the prompt in `src/shannon_game/answers/engine.py` to ask more firmly for no thinking, and bump `ASKER_VERSION` (Zach, 2026-12-22). It waits until then because it makes every one of November's answers be asked again. In place of the line that starts "Do NOT think":
 
   ```text
@@ -311,5 +312,5 @@ Zach chose these on 2026-12-08, with Claude's tests to go by: twelve closed mode
 ## Open
 
 1. **More posts.** The 22 are all of November's. GPT-5, 5 mini, 5 nano and o3 can't take December's: OpenAI retires them on 2026-12-11.
-2. **One family of guesses.** Every one is Gemma 4 31B's, a Google model, so the score could mix prediction with how a model takes Gemma's phrases. November shows no sign that it favors Google ([Results](#results)). Guesses from two or three families would test it better.
+2. **One family of guesses.** Every one is Gemma 4 31B's, a Google model, so the score could mix prediction with how a model takes Gemma's phrases. November shows no sign that it favors Google ([Results](#results)). Nor does a rerun of 26 models on Qwen 4 35B A3B's guesses ([PR #2](https://github.com/zachmayer/shannon-game/pull/2), 2026-12-25): the same four Geminis stay on the Pareto frontier, the two rankings correlate at 0.98, and Google's scores change by 0.003 less than the other labs' (95% interval -0.024 to +0.017). So Gemma stays the only writer (Zach, 2026-12-26).
 3. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.
