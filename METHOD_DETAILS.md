@@ -232,7 +232,7 @@ These figures are for the 55 models asked through their labs' own APIs; the elev
 
 **November's releases**
 
-Seven models were released in November and take part on their labs' training cutoffs. A model whose cutoff was wrong could have read only the posts published before its release, and would score higher on those than on the later ones. The 45 models released before November give the same split with no leak possible: their mean difference, and its standard deviation.
+Seven models were released in November and take part on their labs' training cutoffs. A model whose cutoff was wrong could have read only the posts published before its release, and would score higher on those than on the later ones. The 45 models released before November can't have read any of the posts, though a post can quote older text. They give the same split: their mean difference, and its standard deviation.
 
 | Model | Released | Posts before | Score on them | On the later posts | Difference | The 45 earlier models' difference |
 |---|---|---:|---:|---:|---:|---:|
