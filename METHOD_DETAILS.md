@@ -22,7 +22,7 @@
   - The game strips their links: a link's text stays, and its address goes.
   - This repo's license doesn't cover them. [Zvi's terms](https://thezvi.substack.com/about) let anyone republish a post that names its author and links back to it, and each file does both.
 - **Open model:** Gemma 4 31B, which writes the decoys. It's the best of Everything is Tokens' 64 open models on these posts, with a score of 0.774 on a scale of 0 to 1.
-- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 52 models on 2027-01-01. Twenty-one more are asked through OpenRouter ([below](#through-openrouter)). Left out:
+- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 52 models on 2027-01-01. Twenty-three more are asked through OpenRouter ([below](#through-openrouter)). Left out:
   - OpenAI's Pro tier (Zach, 2026-12-07 and 2026-12-11): its models would cost more than all the others together.
   - Models only some accounts may use: Claude Mythos, and OpenAI's cyber, law and life sciences models. Gemini 2.5 Flash-Lite and Gemini 4 Argon, which Google's API says are no longer available to new users (2026-12-07 and 2026-12-08). Google shut Argon down on 2026-12-15.
   - OpenAI's [healthcare configurations](https://help.openai.com/en/articles/20001656-healthcare-model-configurations-in-the-openai-api): listed models with healthcare instructions added, where the game sends none.
@@ -122,8 +122,9 @@ Its answer:
 {"ranking": ["(the likeliest)", "(the other nine)"]}
 ```
 
-- **Models:** a closed model takes part if its training data ends before the documents' month began (Zach's choice, to test more models). That is a model released before the month, as an open model must be, or one whose lab states a training cutoff before it.
+- **Models:** a closed model takes part if its training data ends before the documents' month began (Zach's choice, to test more models). That is a model released before the month, as an open model must be, or one whose lab states a training cutoff before it. Two are in on a guess instead.
   - Six were released in December 2026 and take part on their cutoffs: Ergo 1.0, on December 1 (June 2026), GPT-6.3 Astra, on December 11 (May 18, 2026), Gemini Helium (March 2026) and Muse Glimmer 1.5 (February 28, 2026), on December 18, and Claude Opus 5.6 and Sonnet 5.6, on December 21 (October 2026). `inputs/models.toml` has each lab's page.
+  - Mistral 5 Flash and Nano, released on December 17, take part on Zach's guess at their cutoff, November 2026, since Mistral states none. They may have read the posts published before their release. The README marks them with a †.
   - A cutoff is the lab's own claim. [Results](#results) checks it against the posts' dates.
 - **Thinking:** off, or the least a model allows where it can't be turned off (Pydantic AI's `thinking=False`). What each model is sent:
 
@@ -142,14 +143,14 @@ Its answer:
 
 #### Through OpenRouter
 
-Models the three labs' APIs don't serve, Claude Opus 4.1, which Anthropic has retired, and twenty of the other labs' models. Ten, added on 2026-12-23, were among those used most on [OpenRouter](https://openrouter.ai/rankings), by tokens and by estimated spend, over the week and the month to 2026-12-22. Ten joined for December's posts, so that every major lab's newest models that may be asked are: Ergo 1.0, Grok 4.7, Hy4 and Hy4 Flash, Inkling 2 Small and Mini, Mistral Large 4, Muse Wonder, Muse Glimmer 1.5 and Qwen4 Max.
+Models the three labs' APIs don't serve, Claude Opus 4.1, which Anthropic has retired, and twenty-two of the other labs' models. Ten, added on 2026-12-23, were among those used most on [OpenRouter](https://openrouter.ai/rankings), by tokens and by estimated spend, over the week and the month to 2026-12-22. Twelve joined for December's posts, so that every major lab's newest models that may be asked are: Ergo 1.0, Grok 4.7, Hy4 and Hy4 Flash, Inkling 2 Small and Mini, Mistral Large 4, Mistral 5 Flash and Nano, Muse Wonder, Muse Glimmer 1.5 and Qwen4 Max.
 
 - **Older Opuses:** OpenRouter serves none before 4.1, and Anthropic's API none before 4.5, but for Opus 3, which Anthropic [opens on request](https://www.anthropic.com/research/deprecation-updates-opus-3).
 - **Popular, but not asked:**
-  - Released since December began, with no training cutoff that we could find stated by the lab (2027-01-01): DeepSeek V4.1 Flash 1214, GLM 5.4, Hy4.1 Flash, Kimi K3.2 Flash, MiniMax M4, Mistral 5 Flash and Nano, Muse Ember 1.1 and Qwen4 35B A3B.
+  - Released since December began, with no training cutoff that we could find stated by the lab (2027-01-01): DeepSeek V4.1 Flash 1214, GLM 5.4, Hy4.1 Flash, Kimi K3.2 Flash, MiniMax M4, Muse Ember 1.1 and Qwen4 35B A3B.
   - Can't stop thinking, and ran out of output on trial questions: GLM 5.3 and MiniMax M3.1 Flash on one of three, and Command A+ on six of ten.
 - **One host each,** since a model's hosts differ in price and precision: the lab's own where OpenRouter lists it holding an answer to a schema, or else DeepInfra. Opus 4.1's only host is Amazon Bedrock. `inputs/models.toml` names each one, and its prices are the model's.
-- **Thinking:** `reasoning.effort: none`, or the least that a model which can't stop takes: `minimal` for GLM 5.3 Flash, Inkling 2 Small, and Muse Wonder, Spark 1.3 and Glimmer 1.5, and `low` for Ergo 1.0, Grok 4.7 and Mistral Large 4.
+- **Thinking:** `reasoning.effort: none`, or the least that a model which can't stop takes: `minimal` for GLM 5.3 Flash, Inkling 2 Small, and Muse Wonder, Spark 1.3 and Glimmer 1.5, and `low` for Ergo 1.0, Grok 4.7, Mistral Large 4, and Mistral 5 Flash and Nano.
 - **Opus 4.1** answers by calling a tool with the same schema, because Bedrock can't hold its answer to one. Its cost includes the tool's tokens.
 
 #### What an answer is

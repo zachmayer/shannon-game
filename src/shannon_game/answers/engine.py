@@ -48,6 +48,8 @@ LEAST = {
     for name, effort in {
         "amazon/ergo-1.0": "low",
         "meta/muse-glimmer-1.5": "minimal",
+        "mistralai/mistral-5-flash": "low",
+        "mistralai/mistral-5-nano": "low",
         "mistralai/mistral-large-4-0": "low",
         "thinkingmachines/inkling-2-small": "minimal",
     }.items()

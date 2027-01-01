@@ -54,6 +54,7 @@ class ClosedModel:
     cache_write_usd: float
     output_usd: float
     cutoff: date | None = None  # the last day its lab says its training data reaches
+    supposed_cutoff: date | None = None  # Zach's guess at it, where the lab states none
 
     @property
     def lab(self) -> str:
@@ -67,8 +68,10 @@ class ClosedModel:
 
     def trained_before(self, day: date) -> bool:
         """Whether its training data ends before the day: it was released before then, or its lab states
-        a cutoff before then."""
-        return self.released < day or (self.cutoff is not None and self.cutoff < day)
+        a cutoff before then, or Zach supposes one."""
+        return any(
+            end is not None and end < day for end in (self.released, self.cutoff, self.supposed_cutoff)
+        )
 
     def usd(self, usage: Usage) -> float:
         """What the usage costs at list prices."""
@@ -96,6 +99,7 @@ def parse(text: str) -> list[ClosedModel]:
             entry["usd"]["cache_write"],
             entry["usd"]["output"],
             entry.get("cutoff"),
+            entry.get("supposed_cutoff"),
         )
         for name, entry in tomllib.loads(text).items()
     ]

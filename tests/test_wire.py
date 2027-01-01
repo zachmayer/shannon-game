@@ -364,6 +364,8 @@ OPENROUTER_REASONING = [
     ("muse-wonder", "minimal"),
     ("muse-glimmer-1.5", "minimal"),
     ("mistral-large-4", "low"),
+    ("mistral-5-flash", "low"),
+    ("mistral-5-nano", "low"),
     ("inkling-2-small", "minimal"),
     ("hy4", "none"),
     ("ergo-1.0", "low"),

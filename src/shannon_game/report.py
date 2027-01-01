@@ -54,6 +54,11 @@ LATE_NOTE = (
     f"Some models (marked with a {LATE}) technically came out after some of these posts, but I included them "
     "because their labs say their training data ends before the first one."
 )
+SUPPOSED = "†"  # and on one let in by Zach's guess at its cutoff
+SUPPOSED_NOTE = (
+    f"The labs of the models marked with a {SUPPOSED} don't say when their training data ends. I included "
+    "them because I think it ends before the first post, but they may have read some of the posts."
+)
 
 
 @dataclass(frozen=True)
@@ -155,9 +160,9 @@ def model_table(rows: list[Rank], hidden_rows: list[Rank], models: list[ClosedMo
     return table.sort_values("score", ascending=False, kind="stable")[MODEL_COLUMNS]
 
 
-def ranking(table: pd.DataFrame, late: set[str]) -> str:
-    """The README's ranking, with the release dates of the models in late marked."""
-    released = [f"{day}{LATE}" if name in late else day for name, day in table["released"].items()]
+def ranking(table: pd.DataFrame, marks: dict[str, str]) -> str:
+    """The README's ranking, with the marked models' release dates followed by their marks."""
+    released = [f"{day}{marks.get(name, '')}" for name, day in table["released"].items()]
     shown = pd.DataFrame(
         {
             "Rank": range(1, len(table) + 1),
@@ -194,14 +199,14 @@ def swap_gap(rows: list[Rank], order: list[str]) -> float:
     return float(2 * document_scores(rows)[order].diff(axis=1).sem().median())
 
 
-def block(rows: list[Rank], table: pd.DataFrame, late: set[str]) -> str:
+def block(rows: list[Rank], table: pd.DataFrame, marks: dict[str, str]) -> str:
     """The README's results: the ranking, its notes and the chart."""
-    parts = [ranking(table, late), THOUGHT_NOTE]
+    parts = [ranking(table, marks), THOUGHT_NOTE]
     if len(table) > 1 and len({row.doc_id for row in rows}) > 1:
         gap = swap_gap(rows, list(table.index))
         parts[-1] += f" The ranking is noisy: models within about {gap:.1g} of each other could swap."
-    if late & set(table.index):
-        parts.append(LATE_NOTE)
+    used = {marks.get(name) for name in table.index}
+    parts += [note for mark, note in ((LATE, LATE_NOTE), (SUPPOSED, SUPPOSED_NOTE)) if mark in used]
     alt = "Score against cost per 1,000 documents, with the Pareto frontier and the labs marked"
     parts.append(f"[![{alt}]({CHART})]({CHART_URL})")
     parts.append("Open the chart and hover over a point to see which model it is.")
@@ -242,9 +247,9 @@ def report(
     table = model_table(rows, hidden_rows, models)
     table.to_csv(CLOSED_SCORES, index_label="model", lineterminator="\n")
     began = closed.month_began(documents.values())
-    late = {model.name for model in models if model.released >= began}
+    marks = {m.name: SUPPOSED if m.supposed_cutoff else LATE for m in models if m.released >= began}
     readme = with_block(readme, FRONTIER, frontier(table))
-    readme = with_block(readme, RESULTS, block(rows, table, late))
+    readme = with_block(readme, RESULTS, block(rows, table, marks))
     README.write_text(readme, encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)
     chart = cost_chart(

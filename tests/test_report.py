@@ -200,6 +200,18 @@ def test_a_model_released_once_the_month_began_is_marked_and_its_cutoff_reported
 
 
 @pytest.mark.usefixtures("run")
+def test_a_model_let_in_on_a_supposed_cutoff_has_its_own_mark_and_reports_no_cutoff() -> None:
+    late = replace(GPT, released=date(2026, 11, 1), supposed_cutoff=date(2026, 10, 31))
+    report.report([late, CLAUDE], DOCUMENTS, QUESTIONS)
+    assert read(report.CLOSED_SCORES)[1]["cutoff"] == ""
+    lines = Path("README.md").read_text().splitlines()
+    (marked,) = [line for line in lines if report.SUPPOSED in line and line.startswith("|")]
+    assert cells(marked)[1::5] == ["gpt", "2026-11-01†"]
+    assert report.SUPPOSED_NOTE in lines
+    assert report.LATE_NOTE not in lines
+
+
+@pytest.mark.usefixtures("run")
 def test_a_ranking_of_models_released_before_the_month_has_no_mark() -> None:
     report.report([GPT, CLAUDE], DOCUMENTS, QUESTIONS)
     assert report.LATE not in Path("README.md").read_text()
