@@ -73,12 +73,13 @@ def article(post: Document, questions: list[Question]) -> str:
         start, stop = question.cut + 1, real_stop(text, question)  # the space before a phrase isn't marked
         marked += text[at:start] + chr(NUMBER + number) + text[start:stop] + END
         at = stop
-    rendered = MarkdownIt("commonmark", {"html": False}).enable("table").render(marked + text[at:])
+    markdown = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
+    rendered = markdown.render(marked + text[at:])
     pieces, number, label = [], 0, ""
     for piece in PIECE.findall(rendered):
         if piece == END:
             number = 0
-        elif piece > chr(NUMBER):
+        elif len(piece) == 1 and chr(NUMBER) < piece < END:  # an emoji's code is higher
             number = ord(piece) - NUMBER
             label = f"<sup>{number}</sup>"
         elif number and not piece.startswith("<"):  # only text is linked: a phrase may cross a tag

@@ -26,6 +26,11 @@ def test_an_article_links_each_phrase_to_its_candidates_and_the_post_to_the_orig
     )
 
 
+def test_an_emoji_or_struck_text_by_itself_is_text() -> None:
+    article = page.article(post("doc_a", "# A post\n\n*🫡* ~~no~~ yes\n"), [])
+    assert article.endswith("<p><em>🫡</em> <s>no</s> yes</p>\n")
+
+
 def test_a_lead_is_the_end_of_the_passage_from_a_words_start_without_quote_marks() -> None:
     end = "x" * 272  # the 300 characters before the phrase start partway through "and"
     text = "word " * 200 + f"\n\n> and nested\n>\n>\n>\n> > ones\n\nthen plain {end} real phrase"

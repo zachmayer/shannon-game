@@ -16,7 +16,6 @@ OPENROUTER = "openrouter"  # the provider of the models that those labs' own API
 OPENROUTER_LABS = {
     "amazon": "Amazon",
     "anthropic": "Anthropic",
-    "cohere": "Cohere",
     "deepseek": "DeepSeek",
     "meta": "Meta",
     "mistralai": "Mistral",

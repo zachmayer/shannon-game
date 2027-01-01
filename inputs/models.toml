@@ -432,8 +432,3 @@ released = 2026-12-01
 # "Knowledge cutoff: June 2026", read 2027-01-01: https://huggingface.co/Amazon-FMR/Ergo
 cutoff = 2026-06-30
 usd = { input = 1, cache_read = 0.03, cache_write = 1, output = 3 }
-
-["command-a-plus"]
-api = "openrouter:cohere/command-a-plus@cohere/fp8"
-released = 2026-09-22
-usd = { input = 0.3, cache_read = 0.15, cache_write = 0.3, output = 1.5 }

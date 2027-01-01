@@ -41,18 +41,16 @@ REASONS_LIKE = {
 # OpenRouter's models whose host can't hold an answer to a schema: they answer by calling a tool instead,
 # whose arguments have the same schema.
 BY_TOOL = {"anthropic/claude-opus-4.1"}
-# How little OpenRouter's models reason, where Pydantic AI has it wrong: what OpenRouter lists for each.
+# How little OpenRouter's models reason, where Pydantic AI has it wrong: what OpenRouter lists for each, or
+# what its host answers.
 LEAST = {
-    "amazon/ergo-1.0": OpenRouterModelProfile(
-        thinking_always_enabled=True, openrouter_lowest_reasoning_effort="low"
-    ),
-    "meta/muse-glimmer-1.5": OpenRouterModelProfile(
-        thinking_always_enabled=True, openrouter_lowest_reasoning_effort="minimal"
-    ),
-    "mistralai/mistral-large-4-0": OpenRouterModelProfile(thinking_always_enabled=False),
-    "thinkingmachines/inkling-2-small": OpenRouterModelProfile(
-        thinking_always_enabled=True, openrouter_lowest_reasoning_effort="minimal"
-    ),
+    name: OpenRouterModelProfile(thinking_always_enabled=True, openrouter_lowest_reasoning_effort=effort)
+    for name, effort in {
+        "amazon/ergo-1.0": "low",
+        "meta/muse-glimmer-1.5": "minimal",
+        "mistralai/mistral-large-4-0": "low",
+        "thinkingmachines/inkling-2-small": "minimal",
+    }.items()
 }
 ASK = """\
 an excerpt from a longer text: it starts at a random point and stops partway through. \
