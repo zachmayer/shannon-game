@@ -125,6 +125,26 @@ def test_a_question_any_model_refused_is_dropped_for_every_model_and_counted() -
 
 
 @pytest.mark.usefixtures("run")
+def test_a_model_left_out_is_named_and_what_it_refused_stays_in_for_the_others() -> None:
+    gave = Answer(None, f"{cache.REFUSED}: no", 1, Usage(1000, 0, 0, 0, 0), [])
+    cache.save(GEMINI, DOCUMENTS[FIRST.doc_id], {FIRST: gave})
+    table = report.report([GPT, CLAUDE, replace(GEMINI, left_out="it refused a lot")], DOCUMENTS, QUESTIONS)
+    assert table is not None
+    assert table["questions"].to_dict() == {"gpt": 3, "claude": 3}
+    assert "I left out gemini: it refused a lot." in Path("README.md").read_text().splitlines()
+
+
+@pytest.mark.usefixtures("run")
+def test_a_control_question_any_model_refused_is_dropped_from_the_control_alone() -> None:
+    gave = Answer(None, f"{cache.REFUSED}: no", 1, Usage(1000, 0, 0, 0, 0), [])
+    cache.save(control(GPT), DOCUMENTS[FIRST.doc_id], {FIRST: gave})
+    table = report.report([GPT, CLAUDE], DOCUMENTS, QUESTIONS)
+    assert table is not None
+    assert table["questions"].to_dict() == {"gpt": 3, "claude": 3}
+    assert table["no_passage"]["claude"] == pytest.approx(score((4, 3, 2, 1)))
+
+
+@pytest.mark.usefixtures("run")
 def test_models_has_a_row_for_each_model_best_score_first() -> None:
     table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
     assert table is not None

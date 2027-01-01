@@ -100,8 +100,9 @@ def answers_command(
 def report_command() -> None:
     """Report every closed model that has answered every question: outputs/results/ranks.csv and
     models.csv, and the README's ranking and chart."""
-    models, documents, all_questions = closed.read(), month.documents(), questions.read()
-    table = report.report(models, documents, all_questions)
+    models = [model for model in closed.read() if not model.left_out]
+    documents, all_questions = month.documents(), questions.read()
+    table = report.report(closed.read(), documents, all_questions)
     scored = cache.unrefused(models, documents, all_questions)
     for model in models:
         if 0 < len(cache.cached(model, documents, scored)) < len(scored):

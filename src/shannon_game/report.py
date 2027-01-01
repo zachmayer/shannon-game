@@ -214,7 +214,9 @@ def swap_gap(rows: list[Rank], order: list[str]) -> float:
     return float(2 * document_scores(rows)[order].diff(axis=1).sem().median())
 
 
-def block(rows: list[Rank], table: pd.DataFrame, marks: dict[str, str], dropped: int) -> str:
+def block(
+    rows: list[Rank], table: pd.DataFrame, marks: dict[str, str], dropped: int, left_out: list[ClosedModel]
+) -> str:
     """The README's results: the ranking, its notes and the chart. dropped is how many questions were."""
     parts = [ranking(table, marks), THOUGHT_NOTE]
     if len(table) > 1 and len({row.doc_id for row in rows}) > 1:
@@ -227,6 +229,7 @@ def block(rows: list[Rank], table: pd.DataFrame, marks: dict[str, str], dropped:
             f"I dropped {dropped:,} questions for every model, because a safety filter refused to let at "
             "least one model answer them."
         )
+    parts += [f"I left out {model.name}: {model.left_out}." for model in left_out]
     used = {marks.get(name) for name in table.index}
     parts += [note for mark, note in ((LATE, LATE_NOTE), (SUPPOSED, SUPPOSED_NOTE)) if mark in used]
     alt = "Score against cost per 1,000 documents, with the Pareto frontier and the labs marked"
@@ -248,8 +251,11 @@ def report(
 ) -> pd.DataFrame | None:
     """Write ranks.csv, models.csv, the README's blocks and its chart. Returns models.csv's table: None if
     no model has answered every question yet."""
+    left_out = [model for model in models if model.left_out]
+    models = [model for model in models if not model.left_out]
     scored_questions = cache.unrefused(models, documents, questions)
     hidden_questions = [question for question in control_questions(questions) if question in scored_questions]
+    hidden_questions = cache.unrefused(map(control, models), documents, hidden_questions)
     refused = {model.name: len(cache.refused(model, documents, questions)) for model in models}
     rows: list[Rank] = []
     hidden_rows: list[Rank] = []
@@ -273,7 +279,9 @@ def report(
     began = closed.month_began(documents.values())
     marks = {m.name: SUPPOSED if m.supposed_cutoff else LATE for m in models if m.released >= began}
     readme = with_block(readme, FRONTIER, frontier(table))
-    readme = with_block(readme, RESULTS, block(rows, table, marks, len(questions) - len(scored_questions)))
+    readme = with_block(
+        readme, RESULTS, block(rows, table, marks, len(questions) - len(scored_questions), left_out)
+    )
     README.write_text(readme, encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)
     chart = cost_chart(

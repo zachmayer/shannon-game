@@ -6,6 +6,7 @@
 # names a month. Only a model released in or after a month it is asked about needs one. Each was read on
 # 2026-12-08 from the page above it, unless it says otherwise.
 # supposed_cutoff: Zach's guess at it, for a model whose lab states none and that would be left out without it.
+# left_out: why this month's report leaves the model out, for the README. What it refused stays in for the others.
 # usd: list prices per million tokens, at the standard tier and the shortest cache lifetime. cache_write
 # equals input where a lab charges nothing extra to write its cache. All were read on 2027-01-01: check them
 # again before a run. From 2027-01-12, writing a Gemini 4 model's cache costs 1.25 times its input. Several models charge more for a prompt over 100,000 tokens, which none here is.
@@ -218,6 +219,7 @@ usd = { input = 5, cache_read = 0.5, cache_write = 6.25, output = 25 }
 ["claude-opus-4-7"]
 api = "anthropic:claude-opus-4-7"
 released = 2026-04-16
+left_out = "a safety filter refused 28% of its questions, even after two retries"
 usd = { input = 5, cache_read = 0.5, cache_write = 6.25, output = 25 }
 
 ["claude-sonnet-4-6"]
@@ -415,6 +417,7 @@ usd = { input = 0.3, cache_read = 0.04, cache_write = 0.3, output = 1.2 }
 ["mistral-large-4"]
 api = "openrouter:mistralai/mistral-large-4-0@mistral/zdr"
 released = 2026-10-06
+left_out = "it can't stop thinking, and ran out of output on 31% of its questions"
 usd = { input = 0.7, cache_read = 0.07, cache_write = 0.7, output = 2.1 }
 
 # Mistral states no cutoff for either Mistral 5. Zach, 2027-01-01: "their knowledge cutoff was very likely

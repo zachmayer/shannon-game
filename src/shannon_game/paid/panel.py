@@ -26,7 +26,7 @@ RETIRED = {
     "gpt-4o-mini",
 }
 # ChatGPT's Instant model, under a name that OpenAI moves to each new model, and doesn't recommend for
-# production use. November's run scores it level with GPT-6.2 Sol, at 2.6 times the price.
+# production use. December's run scores it level with GPT-6.2 Sol, at 2.7 times the price.
 ALIAS = "chat-latest"
 
 

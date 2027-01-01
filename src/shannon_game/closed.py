@@ -55,6 +55,7 @@ class ClosedModel:
     output_usd: float
     cutoff: date | None = None  # the last day its lab says its training data reaches
     supposed_cutoff: date | None = None  # Zach's guess at it, where the lab states none
+    left_out: str = ""  # why this month's report leaves the model out, as the end of a sentence: empty if not
 
     @property
     def lab(self) -> str:
@@ -100,6 +101,7 @@ def parse(text: str) -> list[ClosedModel]:
             entry["usd"]["output"],
             entry.get("cutoff"),
             entry.get("supposed_cutoff"),
+            entry.get("left_out", ""),
         )
         for name, entry in tomllib.loads(text).items()
     ]
