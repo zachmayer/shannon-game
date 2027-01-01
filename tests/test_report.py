@@ -112,6 +112,10 @@ def test_a_question_any_model_refused_is_dropped_for_every_model_and_counted() -
     assert table is not None
     assert table["questions"].to_dict() == {"gpt": 2, "claude": 2}
     assert {row["cut"] for row in read(report.RANKS) if row["doc_id"] == FIRST.doc_id} == {str(SECOND.cut)}
+    rows = read(report.RANKS)  # the control drops it too, and a model's cost is of the questions left
+    assert str(FIRST.cut) not in {row["cut"] for row in rows if row["doc_id"] == FIRST.doc_id}
+    costs = [float(row["usd"]) for row in rows if row["model"] == "claude" and row["passage"] == "shown"]
+    assert table["usd"]["claude"] == pytest.approx(sum(costs))
     assert "I dropped 1 questions" in Path("README.md").read_text()
     save(GEMINI, {SECOND: (1, 2, 3), THIRD: (1, 2, 3, 4)})  # and with the rest answered, it is
     cache.save(GEMINI, DOCUMENTS[FIRST.doc_id], {FIRST: gave, SECOND: answer(SECOND, (1, 2, 3), 0)})
