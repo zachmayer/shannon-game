@@ -121,7 +121,7 @@ You have to be technically correct, as in within the technical rules. That’s i
 
 [I think Nate Silver is spot on in this thread](https://x.com/NateSilver538/status/2132848414190969321) about how speech suppression works in practice in America. You can simultaneously be free to say (to use the thread’s example) ‘Covid was a lab leak’ even in reasonably prominent places, and still who says it get endless trouble with a lot of non-Republican circles for saying it, and have such views be incompatible with ‘polite society’ and perhaps also have it be algorithmically suppressed. That lasts until the moment when someone speaks up in the right way at the right time, like Jon Stewart on Stephen Colbert on this issue, and the dam breaks and you get a revealed preference cascade, even if that is not always fun for the person who unleashes it.
 
-## I Was Promised Flying Self-Driving Cars
+## I Was Promised ~~Flying~~ Self-Driving Cars
 
 The anti-self-driving-car arguments are consistently terrible, but ‘[women really appreciate that there is another nice person driving them](https://x.com/AlecStapp/status/2132135686253822454)’ has to take the cake. Unless it simply goes to the pure ‘[robotaxis threaten hundreds of thousands of jobs and will cost taxpayers millions without providing any tangible benefits.’](https://x.com/fttechnews/status/2131642037740970300) The benefits of [people not having to drive](https://x.com/AlecStapp/status/2132143635630047514), and being more convenient, and smoother, and [95% safer](https://waymo.com/blog/shorts/dec2026safetyhub/) on fatalities and 84% on injuries, apparently do not count as benefits. And why does this cost money, exactly?
 
@@ -337,7 +337,7 @@ Every so often I am told by the opposing faction that, in expectation, I am wron
 >
 > [Cowboy Online](https://x.com/TheLastKekker/status/2132673134130266115): They did a study where they had one group of kids read classic books without having them spoiled for them, and another group read them after having them spoiled. The group that got spoilers enjoyed the books more.
 >
-> [Opus the Editor says [this was not actually kids](https://csus.edu/indiv/m/merlinos/pdf/psychological%20science-2011-leavitt-1152-4.pdf%20(the%202011%20paper), it was a UC San Diego psychology subject pool reading short stories by Updike, Dahl, Chekhov, Christie and Carver, [and it didn’t replicate](https://news.uark.edu/articles/38085/fulbright-college-research-team-explores-how-spoilers-affect-reading-enjoyment).]
+> [Opus the Editor says [this was not actually kids](https://csus.edu/indiv/m/merlinos/pdf/psychological%20science-2011-leavitt-1152-4.pdf%20%28the%202011%20paper), it was a UC San Diego psychology subject pool reading short stories by Updike, Dahl, Chekhov, Christie and Carver, [and it didn’t replicate](https://news.uark.edu/articles/38085/fulbright-college-research-team-explores-how-spoilers-affect-reading-enjoyment).]
 >
 > [Mark Callison](https://x.com/kramnosillac/status/2132834363998126357): My brother reads A LOT, and the first thing he does when he gets a new book is read a complete spoiler synopsis. Foreign concept to me, but he insists it lets him enjoy it more. Different strokes.
 >

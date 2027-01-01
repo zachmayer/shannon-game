@@ -233,7 +233,7 @@ Then again, the New York Times [clearly does not use an AI detector on its own s
 
 ## Copyright Confrontation
 
-[Encyclopedia Galactica Britannica is latest to sue](https://x.com/AdamEisgrau/status/2130013359743680663) Anthropic for copyright infringement, with the same lawsuit as everyone else.
+[Encyclopedia ~~Galactica~~ Britannica is latest to sue](https://x.com/AdamEisgrau/status/2130013359743680663) Anthropic for copyright infringement, with the same lawsuit as everyone else.
 
 [The New York Times sues SpaceX over copyright infringement, sure, why not](https://t.co/QbmMwZYqgn).
 

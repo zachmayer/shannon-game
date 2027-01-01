@@ -185,7 +185,7 @@ It is a problem because it carries over all your previous failures.
 
 [The artisanal transcript thing is potentially kind of screwed up](https://x.com/tessera_antra/status/2136737497522831789), in that it might give a false impression about the behavior of past models or of what happened in historical events, including the Opus 3 alignment faking paper. To the extent that this is being presented in a way that causes such confusions, this practice needs to stop.
 
-## What’s the Worst That Could Did Happen?
+## What’s the Worst That ~~Could~~ Did Happen?
 
 METR tells us what they saw (#1 and #3) and argues that there’s probably worse out there (#2).
 

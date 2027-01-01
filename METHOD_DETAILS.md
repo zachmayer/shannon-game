@@ -54,7 +54,7 @@ Where in a post the closed models are asked what comes next.
 - **A phrase** is six tokens in a row, as Gemma splits the text, that make whole words on one line: it starts with a space, and a space or the line's end comes after it.
 - **Left out:** a phrase with no letter or digit, one that holds a handle (`@name`), a link, an angle bracket or a broken character, and one with fewer than 900 characters of the post before it.
 - **A post's places** are thirty phrases at random, none overlapping another: twenty to ask about, and ten spares for [step 3](#3-questions).
-- **In the 31 posts** there are 187,638 phrases. The median one is five words.
+- **In the 31 posts** there are 187,644 phrases. The median one is five words.
 
 Code: `src/shannon_game/phrases.py`.
 
