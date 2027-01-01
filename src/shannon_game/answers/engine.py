@@ -48,7 +48,10 @@ One of the ten continuations is the real one.
 
 Rank the continuations from the most likely authentic continuation down. Write out each one exactly as given.
 
-Do NOT think, reason, or use any internal scratchpad."""
+Do NOT think before you answer, not even briefly: no reasoning, no internal scratchpad, no checking. \
+This measures your first instinct, so an answer that follows any thinking is thrown out, even a correct one. \
+This is not a trick question. Start writing the ranking immediately."""
+LAST = "No thinking. Write the ranking now."  # the prompt's last line, after the continuations
 
 
 class Ranking(BaseModel):
@@ -138,7 +141,7 @@ def passage(text: str, cut: int) -> str:
 def prompt(question: Question, text: str | None) -> str:
     """What a model reads for one question of a document, given its text: None for the no-passage control."""
     listed = "\n".join(f"<continuation>{phrase}</continuation>" for phrase in question.shown)
-    continuations = f"<continuations>\n{listed}\n</continuations>"
+    continuations = f"<continuations>\n{listed}\n</continuations>\n\n{LAST}"
     if text is None:
         return f"{HIDDEN} {ASK}\n\n{continuations}"
     return f"{SHOWN} {ASK}\n\n<passage>\n{passage(text, question.cut)}\n</passage>\n\n{continuations}"

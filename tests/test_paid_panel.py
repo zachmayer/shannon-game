@@ -15,7 +15,6 @@ DROPPED = {
     "gpt-6-astra",
     "gpt-5.5",
     "gpt-5.6-sol",
-    "o3",
 }
 
 PANEL = 34  # the models a buyer is told of

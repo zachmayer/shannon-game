@@ -8,7 +8,7 @@ from typing import Any
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.questions import Question, by_document
 
-ASKER_VERSION = 4  # bump when a change alters what models are asked, so every cached answer is redone
+ASKER_VERSION = 5  # bump when a change alters what models are asked, so every cached answer is redone
 MAX_TOKENS = 4096  # the most a model may write for one answer, reasoning included
 AGAIN = 2  # times a model is asked again after an answer that isn't a full ranking
 # Part of every answer's cache key, so a change to it asks every question again.

@@ -39,9 +39,12 @@ def test_a_prompt_is_the_task_the_passage_and_the_candidates() -> None:
         "through. One of the ten continuations is the real one.\n\n"
         "Rank the continuations from the most likely authentic continuation down. Write out each one exactly "
         "as given.\n\n"
-        "Do NOT think, reason, or use any internal scratchpad.\n\n"
+        "Do NOT think before you answer, not even briefly: no reasoning, no internal scratchpad, no "
+        "checking. This measures your first instinct, so an answer that follows any thinking is thrown out, "
+        "even a correct one. This is not a trick question. Start writing the ranking immediately.\n\n"
         "<passage>\nT\nhi\n</passage>\n\n"
-        f"<continuations>\n{listed}\n</continuations>"
+        f"<continuations>\n{listed}\n</continuations>\n\n"
+        "No thinking. Write the ranking now."
     )
 
 

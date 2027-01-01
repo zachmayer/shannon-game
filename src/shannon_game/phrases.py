@@ -11,7 +11,7 @@ from tokenizers import Tokenizer
 
 TOKENS = 6  # in a phrase
 PASSAGE = 900  # characters of the text before a phrase that a closed model is shown, at most
-PLACES = 15  # picked in a document: those the closed models are asked about, and spares
+PLACES = 30  # picked in a document: those the closed models are asked about, and spares
 # What a phrase may not hold: a handle, a link, what could pass for a tag, or part of a character.
 BARRED = re.compile(r"@\w|\]\(|://|[<>\ufffd]")
 

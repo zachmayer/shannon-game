@@ -19,6 +19,9 @@ OPENROUTER_LABS = {
     "meta": "Meta",
     "moonshotai": "Moonshot AI",
     "nvidia": "NVIDIA",
+    "qwen": "Alibaba",
+    "tencent": "Tencent",
+    "thinkingmachines": "Thinking Machines",
     "xiaomi": "Xiaomi",
     "z-ai": "Z.ai",
 }

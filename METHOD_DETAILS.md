@@ -17,14 +17,14 @@
 
 ## Inputs
 
-- **Documents:** [`inputs/documents/`](inputs/documents), the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026, as [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens) collected them.
+- **Documents:** [`inputs/documents/`](inputs/documents), 30 of the 31 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in December 2026, as [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens) collected them. It [skipped the other](https://github.com/zachmayer/everything-is-tokens/blob/main/METHOD_DETAILS.md#documents), which holds a sponsor's embed.
   - Zach, the benchmark's author, chose one writer he is confident doesn't write with AI (2026-12-07).
   - The game strips their links: a link's text stays, and its address goes.
   - This repo's license doesn't cover them. [Zvi's terms](https://thezvi.substack.com/about) let anyone republish a post that names its author and links back to it, and each file does both.
 - **Open model:** Gemma 4 31B, which writes the decoys. It's the best of Everything is Tokens' 64 open models on these posts, with a score of 0.774 on a scale of 0 to 1.
-- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 55 models on 2026-12-22. Eleven more are asked through OpenRouter ([below](#through-openrouter)). Left out:
+- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 52 models on 2027-01-01. Fourteen more are asked through OpenRouter ([below](#through-openrouter)). Left out:
   - OpenAI's Pro tier (Zach, 2026-12-07 and 2026-12-11): its models would cost more than all the others together.
-  - Models only some accounts may use: Claude Mythos, and OpenAI's cyber, law and life sciences models. Gemini 2.5 Flash-Lite and Gemini 4 Argon, which Google's API says are no longer available to new users (2026-12-07 and 2026-12-08).
+  - Models only some accounts may use: Claude Mythos, and OpenAI's cyber, law and life sciences models. Gemini 2.5 Flash-Lite and Gemini 4 Argon, which Google's API says are no longer available to new users (2026-12-07 and 2026-12-08). Google shut Argon down on 2026-12-15.
   - OpenAI's [healthcare configurations](https://help.openai.com/en/articles/20001656-healthcare-model-configurations-in-the-openai-api): listed models with healthcare instructions added, where the game sends none.
   - Models that can't play: Gemini Omni, which answers only through Google's Interactions API; Gemini 2.5 Computer Use and the Antigravity agent, which need tools or won't answer in JSON; and Deep Research and GPT-5 Search, which search the web, where the posts are.
   - Gemma 4, Google's open models, which its API serves only for free: no list price to chart.
@@ -32,23 +32,12 @@
 
 ## Building a month's questions
 
-November's questions are in git. Another month's need a [Modal](https://modal.com) account, set up as [Everything is Tokens' Modal page](https://github.com/zachmayer/everything-is-tokens/blob/main/modal/README.md) says. First:
+December's questions are in git. Another month's need a [Modal](https://modal.com) account, set up as [Everything is Tokens' Modal page](https://github.com/zachmayer/everything-is-tokens/blob/main/modal/README.md) says. First:
 
 - Replace the posts in `inputs/documents/` with the month's, from Everything is Tokens.
 - Bring [`inputs/models.toml`](inputs/models.toml) up to date.
 - If another open model now scores best on Everything is Tokens, put its settings in `GEMMA`'s place (`src/shannon_game/month.py`).
-- Ask a larger sample (Zach, 2026-12-26): raise `COUNT` in `src/shannon_game/questions.py`, and `PLACES` with it. The noise is nearly all between questions, not posts: on November's answers, neighbors in the ranking could swap within 0.05 at 10 questions a post, 0.037 at 20 and 0.027 at 40. Cost grows in proportion.
-- For the next month only: change the prompt in `src/shannon_game/answers/engine.py` to ask more firmly for no thinking, and bump `ASKER_VERSION` (Zach, 2026-12-22). It waits until then because it makes every one of November's answers be asked again. In place of the line that starts "Do NOT think":
-
-  ```text
-  Do NOT think before you answer, not even briefly: no reasoning, no internal scratchpad, no checking. This measures your first instinct, so an answer that follows any thinking is thrown out, even a correct one. This is not a trick question. Start writing the ranking immediately.
-  ```
-
-  And as the message's last line, after the continuations:
-
-  ```text
-  No thinking. Write the ranking now.
-  ```
+- Choose how many questions a post: `COUNT` in `src/shannon_game/questions.py`, and `PLACES` in `phrases.py` with spares. It is 20 since December, where it was 10 (Zach asked for a larger sample, 2026-12-26). The noise is nearly all between questions, not posts: on November's answers, neighbors in the ranking could swap within 0.05 at 10 questions a post, 0.037 at 20 and 0.027 at 40. Cost grows in proportion.
 
 Then:
 
@@ -64,8 +53,8 @@ Where in a post the closed models are asked what comes next.
 
 - **A phrase** is six tokens in a row, as Gemma splits the text, that make whole words on one line: it starts with a space, and a space or the line's end comes after it.
 - **Left out:** a phrase with no letter or digit, one that holds a handle (`@name`), a link, an angle bracket or a broken character, and one with fewer than 900 characters of the post before it.
-- **A post's places** are fifteen phrases at random, none overlapping another: ten to ask about, and five spares for [step 3](#3-questions).
-- **In the 22 posts** there are 111,586 phrases. The median one is five words.
+- **A post's places** are thirty phrases at random, none overlapping another: twenty to ask about, and ten spares for [step 3](#3-questions).
+- **In the 30 posts** there are 179,176 phrases. The median one is five words.
 
 Code: `src/shannon_game/phrases.py`.
 
@@ -111,7 +100,7 @@ The passage below is an excerpt from a longer text: it starts at a random point 
 
 Rank the continuations from the most likely authentic continuation down. Write out each one exactly as given.
 
-Do NOT think, reason, or use any internal scratchpad.
+Do NOT think before you answer, not even briefly: no reasoning, no internal scratchpad, no checking. This measures your first instinct, so an answer that follows any thinking is thrown out, even a correct one. This is not a trick question. Start writing the ranking immediately.
 
 <passage>
 (the 900 characters before the phrase, from the first word that starts in them)
@@ -121,7 +110,11 @@ Do NOT think, reason, or use any internal scratchpad.
 <continuation>(one candidate)</continuation>
 (the other nine)
 </continuations>
+
+No thinking. Write the ranking now.
 ```
+
+The lines against thinking are Zach's choice (2026-12-22): the prompt used for November's run said only "Do NOT think, reason, or use any internal scratchpad." A model that thought in November may score differently for it.
 
 Its answer:
 
@@ -130,31 +123,30 @@ Its answer:
 ```
 
 - **Models:** a closed model takes part if its training data ends before the documents' month began (Zach's choice, to test more models). That is a model released before the month, as an open model must be, or one whose lab states a training cutoff before it.
-  - Seven were released in November 2026 and take part on their cutoffs: GPT-6.2 Astra (May 18, 2026), GPT-6.2 Sol (June 1, 2026), `chat-latest`, ChatGPT's Instant model, in its snapshot of November 24 (April 20, 2026), Claude Fable 5.2 (June 2026), and Gemini 4 Carbon, Hydrogen and Neon (March 2026). GPT-6.3 Astra was released on December 11 and takes part on its cutoff too (May 18, 2026), as do Claude Opus 5.6 and Sonnet 5.6, released on December 21 (October 2026). `inputs/models.toml` has each lab's page.
+  - Four were released in December 2026 and take part on their cutoffs: GPT-6.3 Astra, on December 11 (May 18, 2026), Gemini Helium, on December 18 (March 2026), and Claude Opus 5.6 and Sonnet 5.6, on December 21 (October 2026). `inputs/models.toml` has each lab's page.
   - A cutoff is the lab's own claim. [Results](#results) checks it against the posts' dates.
 - **Thinking:** off, or the least a model allows where it can't be turned off (Pydantic AI's `thinking=False`). What each model is sent:
 
   | Lab | Setting | Models |
   |---|---|---|
   | OpenAI | `reasoning.effort: none` | GPT-6.1 Terra, GPT-6 Sol and Luna, GPT-5.6 Sol, Terra and Luna, GPT-5.5, 5.4, 5.4 mini, 5.4 nano, 5.3 Codex, 5.2 and 5.1 |
-  | OpenAI | `reasoning.effort: minimal` | GPT-5, 5 mini and 5 nano |
   | OpenAI | no setting: they don't reason | `chat-latest`, GPT-4.1, 4.1 mini, both GPT-4o snapshots and 4o mini |
-  | OpenAI | `reasoning.effort: low`, their least | GPT-6.3 Astra, GPT-6.2 Astra and Sol, GPT-6.1 Sol, GPT-6 Astra, o3 |
+  | OpenAI | `reasoning.effort: low`, their least | GPT-6.3 Astra, GPT-6.2 Astra and Sol, GPT-6.1 Sol, GPT-6 Astra |
   | Anthropic | no thinking: `disabled`, or no setting on the 4.x models | Claude Haiku 5.5, Opus 5, Sonnet 5, Opus 4.8, 4.7, 4.6 and 4.5, Sonnet 4.6, Haiku 4.5 |
   | Anthropic | `thinking: between_tools`: none before an answer | Claude Sonnet 5.5 |
   | Anthropic | `thinking: adaptive` at `effort: low`, their least | Claude Fable 5.2, 5.1 and 5, Opus 5.6 and 5.5, Sonnet 5.6 |
-  | Google | `thinking_level: MINIMAL` | Gemini 3.6 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite, 3 Flash Preview, Robotics-ER 2 Preview |
+  | Google | `thinking_level: MINIMAL` | Gemini Helium, 3.6 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite, 3 Flash Preview, Robotics-ER 2 Preview |
   | Google | `thinking_level: LOW`, their least | Gemini 4 Neon, Hydrogen and Carbon, Gemini 3.8 Flash, Gemini 3.1 Pro and its custom-tools endpoint |
 
-  Each lab's pages say these 18 models can't reason less, but for o3, whose page doesn't say. Pydantic AI 2.79 doesn't know three of them yet: it would send GPT-6.3 Astra no setting, and turn off the thinking of Claude Opus 5.6 and Sonnet 5.6, which Anthropic rejects. GPT-6.3 Astra is sent GPT-6.2 Astra's settings, and the two Claudes Opus 5.5's.
+  Each lab's pages say the 17 models at their least can't reason less. Pydantic AI 2.79 doesn't know three of them yet: it would send GPT-6.3 Astra no setting, and turn off the thinking of Claude Opus 5.6 and Sonnet 5.6, which Anthropic rejects. GPT-6.3 Astra is sent GPT-6.2 Astra's settings, and the two Claudes Opus 5.5's.
 
 #### Through OpenRouter
 
-Models the three labs' APIs don't serve, added on 2026-12-23: Claude Opus 4.1, which Anthropic has retired, and ten of the other labs' models used most on [OpenRouter](https://openrouter.ai/rankings), by tokens and by estimated spend, over the week and the month to 2026-12-22.
+Models the three labs' APIs don't serve, Claude Opus 4.1, which Anthropic has retired, and thirteen of the other labs' models. Ten, added on 2026-12-23, were among those used most on [OpenRouter](https://openrouter.ai/rankings), by tokens and by estimated spend, over the week and the month to 2026-12-22. Hy4 Flash, Qwen4 Max and Inkling 2 Mini, released in November, joined for December's posts.
 
 - **Older Opuses:** OpenRouter serves none before 4.1, and Anthropic's API none before 4.5, but for Opus 3, which Anthropic [opens on request](https://www.anthropic.com/research/deprecation-updates-opus-3).
 - **Popular, but not asked:**
-  - Released since November began, with no training cutoff that we could find stated: DeepSeek V4.1 Flash 1214, GLM 5.4, Hy4 Flash and Muse Ember 1.1.
+  - Released since December began, with no training cutoff that we could find stated: DeepSeek V4.1 Flash 1214, GLM 5.4, MiniMax M4 and Muse Ember 1.1.
   - Can't stop thinking, and ran out of output on one of three trial questions: GLM 5.3 and MiniMax M3.1 Flash.
 - **One host each,** since a model's hosts differ in price and precision: the lab's own where OpenRouter lists it holding an answer to a schema, or else DeepInfra. Opus 4.1's only host is Amazon Bedrock. `inputs/models.toml` names each one, and its prices are the model's.
 - **Thinking:** `reasoning.effort: none`, or `minimal` for GLM 5.3 Flash and Muse Spark 1.3, which can't stop.
@@ -175,7 +167,7 @@ Code: `src/shannon_game/answers/` and `closed.py`. `make answers MODELS='...' CA
 
 What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 
-- **Questions:** the first of a post's and every fifth after it, in the text's order. In November those are questions 1 and 6.
+- **Questions:** the first of a post's and every fifth after it, in the text's order. At 20 questions a post, those are questions 1, 6, 11 and 16.
 - **Asked:** the same message with no `<passage>` block. It begins "A passage, which isn't shown, is an excerpt".
 - **Kept apart:** its answers go in files of their own (`<model>.no-passage.json`) and never into a model's score.
 
@@ -187,7 +179,7 @@ What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 - **Thought** is the share of a model's answers that its lab's API counted thinking tokens for.
 - **Who is reported:** a model that has answered every question, so models are compared on the same ones. Its control answers are reported once it has answered every control question.
 - **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The control's cost isn't in it.
-- **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on 22 posts drawn from the 22 with replacement, 10,000 times.
+- **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on as many posts as the month has, drawn from them with replacement, 10,000 times.
 - **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
 - **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. OpenAI, Google and Anthropic have their own colors and markers, and the other labs share one. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray. Opened on its own, the chart names the model under the pointer.
 
@@ -311,6 +303,6 @@ Zach chose these on 2026-12-08, with Claude's tests to go by: twelve closed mode
 
 ## Open
 
-1. **More posts.** The 22 are all of November's. GPT-5, 5 mini, 5 nano and o3 can't take December's: OpenAI retires them on 2026-12-11.
+1. **More posts.** A month is all there is: 30 in December. GPT-5, 5 mini, 5 nano and o3 aren't asked about them: OpenAI retired them on 2026-12-11.
 2. **One family of guesses.** Every one is Gemma 4 31B's, a Google model, so the score could mix prediction with how a model takes Gemma's phrases. November shows no sign that it favors Google ([Results](#results)). Nor does a rerun of 26 models on Qwen 4 35B A3B's guesses ([PR #2](https://github.com/zachmayer/shannon-game/pull/2), 2026-12-25): the same four Geminis stay on the Pareto frontier, the two rankings correlate at 0.98, and Google's scores change by 0.003 less than the other labs' (95% interval -0.024 to +0.017). So Gemma stays the only writer (Zach, 2026-12-26).
 3. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.

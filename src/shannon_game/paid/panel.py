@@ -12,16 +12,13 @@ from shannon_game.report import CLOSED_SCORES
 
 # The month whose results and list prices the panel comes from. Change it with each month's report: a test
 # checks it against the documents' month.
-MONTH = "2026-11"
+MONTH = "2026-12"
 QUESTIONS = 200  # in a customer's run
 DEAR = 1.0  # dollars, for a run of QUESTIONS questions
 MORE = 1.1  # the most a replacement may cost, as a multiple of what it replaces
-# Shut down by OpenAI (https://developers.openai.com/api/docs/deprecations): GPT-5, 5 mini and 5 nano on
-# 2026-12-11, and GPT-4.1, 4.1 mini, 4o and 4o mini on 2027-01-14, which go now: a payment reruns for a week.
+# Shut down by OpenAI (https://developers.openai.com/api/docs/deprecations) on 2027-01-14: GPT-4.1, 4.1 mini,
+# 4o and 4o mini, which go now: a payment reruns for a week.
 RETIRED = {
-    "gpt-5",
-    "gpt-5-mini",
-    "gpt-5-nano",
     "gpt-4.1",
     "gpt-4.1-mini",
     "gpt-4o",

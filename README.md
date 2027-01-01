@@ -34,7 +34,7 @@ Unfortunately, we can't measure the perplexity of closed models ourselves, becau
 
 [Measuring Pretraining Perplexity Through a Black Box](https://github.com/anpaure/pretraining-index/blob/main/WRITEUP.md) shows that a similar approach correlates pretty well with the perplexity figures published by OpenAI and Anthropic, and we can run it ourselves.
 
-I used the 22 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in November 2026 as my texts, with 10 random passages per text. I asked each model from OpenAI, Google and Anthropic, and ten popular models from other labs, to rank the completions, and then computed the rank correlation of the predicted vs. actual rankings (specifically [Spearman's rho](https://en.wikipedia.org/wiki/Spearman%27s_rank_correlation_coefficient), with hyperbolic, or 1/rank, weights). The actual ranking is the real completion, then Gemma's 8 from most to least likely, then the random one.
+I used 30 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in December 2026 as my texts, with 20 random passages per text. I asked each model from OpenAI, Google and Anthropic, and thirteen popular models from other labs, to rank the completions, and then computed the rank correlation of the predicted vs. actual rankings (specifically [Spearman's rho](https://en.wikipedia.org/wiki/Spearman%27s_rank_correlation_coefficient), with hyperbolic, or 1/rank, weights). The actual ranking is the real completion, then Gemma's 8 from most to least likely, then the random one.
 
 Claude Shannon had a similar problem [in 1951](https://sites.socsci.uci.edu/~rfutrell/teaching/itl-davis/readings/shannon1951prediction.pdf). He wanted to measure the entropy of English, but people can't tell you their probabilities. So Shannon measured how many guesses it took a person to get the next letter of a text. This benchmark bears a strong similarity to Shannon's game.
 
@@ -127,7 +127,7 @@ Each Claude Opus's score by its release date, with 80% confidence intervals. If 
 
 ## Run it yourself
 
-I run OpenAI's, Google's and Anthropic's models through their own APIs, the rest (and Opus 4.1, which Anthropic has retired) through [OpenRouter](https://openrouter.ai), and Gemma on [Modal](https://modal.com). Cost is what the API charges for 1,000 documents (10 questions each), at list prices. November's questions are already in this repo. To [build another month's](METHOD_DETAILS.md#building-a-months-questions), you need a Modal account.
+I run OpenAI's, Google's and Anthropic's models through their own APIs, the rest (and Opus 4.1, which Anthropic has retired) through [OpenRouter](https://openrouter.ai), and Gemma on [Modal](https://modal.com). Cost is what the API charges for 1,000 documents (20 questions each), at list prices. December's questions are already in this repo. To [build another month's](METHOD_DETAILS.md#building-a-months-questions), you need a Modal account.
 
 Install [uv](https://docs.astral.sh/uv/), and get an API key for each lab you want to test:
 

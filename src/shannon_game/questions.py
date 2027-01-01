@@ -18,7 +18,7 @@ from shannon_game.phrases import PASSAGE, Phrase
 from shannon_game.samples import Sample, cache
 
 CANDIDATES = Path("outputs/results/candidates.csv")
-COUNT = 10  # questions a document: any number the PLACES sampled can fill
+COUNT = 20  # questions a document: any number the PLACES sampled can fill
 WRITTEN = 8  # candidates the open model wrote
 # Apostrophes and quotation marks, made straight single ones: OpenAI's API rejects an answer's choices if one
 # holds a double one.
