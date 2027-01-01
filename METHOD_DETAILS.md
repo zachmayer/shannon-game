@@ -159,6 +159,7 @@ Models the three labs' APIs don't serve, Claude Opus 4.1, which Anthropic has re
 - **Check:** the answer must be every candidate once, which a schema can't say. One that drops or repeats a candidate is sent back, twice at most.
 - **No ranking:** a model has no ranking for a question when it still gives none, refuses or runs out of output. That is saved with the reason; `make answers ... ARGS=--again` asks those questions again.
 - **Other failures** (a rejected request, a spend or rate limit, the lab's servers, the network) save nothing and stop that model's run: the next run asks the rest.
+- **When to run:** on the 2nd of the month or later. Zach's Claude plan pays for about $200 of Anthropic's API each month, and the credit renews on the evening of the 1st. The Claude models cost about $80 for 31 posts, the control included.
 - **Cap:** `make answers` needs `CAP`, in dollars at list prices. Every model asked in the run shares it, and no question is asked once the run has spent it: the next run asks the rest. Questions already sent are answered and paid for, so a run can pass its cap by the few answers on their way.
 - **Saved:** the ranking, and every message in full, sent and received: the text, the model version that wrote it, how long it took, and its tokens.
 
