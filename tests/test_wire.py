@@ -360,6 +360,14 @@ OPENROUTER_REASONING = [
     ("hy4-flash", "none"),
     ("qwen4-max", "none"),
     ("inkling-2-mini", "none"),
+    ("grok-4.7", "low"),
+    ("muse-wonder", "minimal"),
+    ("muse-glimmer-1.5", "minimal"),
+    ("mistral-large-4", "none"),
+    ("inkling-2-small", "minimal"),
+    ("hy4", "none"),
+    ("ergo-1.0", "low"),
+    ("command-a-plus", "none"),
     ("glm-5.3-flash", "minimal"),  # can't stop reasoning
     ("muse-spark-1.3", "minimal"),
 ]

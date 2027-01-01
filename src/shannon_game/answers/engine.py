@@ -12,10 +12,9 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
 from pydantic_ai.models.openrouter import OpenRouterModel, OpenRouterModelSettings
-from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
-from pydantic_ai.providers.openrouter import OpenRouterProvider
+from pydantic_ai.providers.openrouter import OpenRouterModelProfile, OpenRouterProvider
 from pydantic_ai.usage import RunUsage
 
 from shannon_game.answers import AGAIN, MAX_TOKENS, Answer
@@ -42,6 +41,19 @@ REASONS_LIKE = {
 # OpenRouter's models whose host can't hold an answer to a schema: they answer by calling a tool instead,
 # whose arguments have the same schema.
 BY_TOOL = {"anthropic/claude-opus-4.1"}
+# How little OpenRouter's models reason, where Pydantic AI has it wrong: what OpenRouter lists for each.
+LEAST = {
+    "amazon/ergo-1.0": OpenRouterModelProfile(
+        thinking_always_enabled=True, openrouter_lowest_reasoning_effort="low"
+    ),
+    "meta/muse-glimmer-1.5": OpenRouterModelProfile(
+        thinking_always_enabled=True, openrouter_lowest_reasoning_effort="minimal"
+    ),
+    "mistralai/mistral-large-4-0": OpenRouterModelProfile(thinking_always_enabled=False),
+    "thinkingmachines/inkling-2-small": OpenRouterModelProfile(
+        thinking_always_enabled=True, openrouter_lowest_reasoning_effort="minimal"
+    ),
+}
 ASK = """\
 an excerpt from a longer text: it starts at a random point and stops partway through. \
 One of the ten continuations is the real one.
@@ -92,11 +104,13 @@ def claude_model(name: str, provider: AnthropicProvider) -> AnthropicModel:
 def openrouter_model(name: str, provider: OpenRouterProvider) -> OpenRouterModel:
     """OpenRouter's model, from its name, an @ and the one host that may answer."""
     model, host = name.split("@")
+    # Pydantic AI doesn't know which of OpenRouter's hosts hold an answer to a schema: these were tried
+    known = LEAST.get(model, OpenRouterModelProfile())
+    profile = OpenRouterModelProfile(**known, supports_json_schema_output=model not in BY_TOOL)
     return OpenRouterModel(
         model,
         provider=provider,
-        # Pydantic AI doesn't know which of OpenRouter's hosts hold an answer to a schema: these were tried
-        profile=ModelProfile(supports_json_schema_output=model not in BY_TOOL),
+        profile=profile,
         settings=OpenRouterModelSettings(openrouter_provider={"only": [host], "allow_fallbacks": False}),
     )
 

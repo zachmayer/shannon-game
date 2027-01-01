@@ -17,12 +17,12 @@
 
 ## Inputs
 
-- **Documents:** [`inputs/documents/`](inputs/documents), 30 of the 31 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in December 2026, as [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens) collected them. It [skipped the other](https://github.com/zachmayer/everything-is-tokens/blob/main/METHOD_DETAILS.md#documents), which holds a sponsor's embed.
+- **Documents:** [`inputs/documents/`](inputs/documents), the 31 posts Zvi Mowshowitz published on [Don't Worry About the Vase](https://thezvi.substack.com/) in December 2026, as [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens) collected them, without the sponsor's blurb in one.
   - Zach, the benchmark's author, chose one writer he is confident doesn't write with AI (2026-12-07).
   - The game strips their links: a link's text stays, and its address goes.
   - This repo's license doesn't cover them. [Zvi's terms](https://thezvi.substack.com/about) let anyone republish a post that names its author and links back to it, and each file does both.
 - **Open model:** Gemma 4 31B, which writes the decoys. It's the best of Everything is Tokens' 64 open models on these posts, with a score of 0.774 on a scale of 0 to 1.
-- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 52 models on 2027-01-01. Fourteen more are asked through OpenRouter ([below](#through-openrouter)). Left out:
+- **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 52 models on 2027-01-01. Twenty-two more are asked through OpenRouter ([below](#through-openrouter)). Left out:
   - OpenAI's Pro tier (Zach, 2026-12-07 and 2026-12-11): its models would cost more than all the others together.
   - Models only some accounts may use: Claude Mythos, and OpenAI's cyber, law and life sciences models. Gemini 2.5 Flash-Lite and Gemini 4 Argon, which Google's API says are no longer available to new users (2026-12-07 and 2026-12-08). Google shut Argon down on 2026-12-15.
   - OpenAI's [healthcare configurations](https://help.openai.com/en/articles/20001656-healthcare-model-configurations-in-the-openai-api): listed models with healthcare instructions added, where the game sends none.
@@ -54,7 +54,7 @@ Where in a post the closed models are asked what comes next.
 - **A phrase** is six tokens in a row, as Gemma splits the text, that make whole words on one line: it starts with a space, and a space or the line's end comes after it.
 - **Left out:** a phrase with no letter or digit, one that holds a handle (`@name`), a link, an angle bracket or a broken character, and one with fewer than 900 characters of the post before it.
 - **A post's places** are thirty phrases at random, none overlapping another: twenty to ask about, and ten spares for [step 3](#3-questions).
-- **In the 30 posts** there are 179,176 phrases. The median one is five words.
+- **In the 31 posts** there are 187,638 phrases. The median one is five words.
 
 Code: `src/shannon_game/phrases.py`.
 
@@ -123,7 +123,7 @@ Its answer:
 ```
 
 - **Models:** a closed model takes part if its training data ends before the documents' month began (Zach's choice, to test more models). That is a model released before the month, as an open model must be, or one whose lab states a training cutoff before it.
-  - Four were released in December 2026 and take part on their cutoffs: GPT-6.3 Astra, on December 11 (May 18, 2026), Gemini Helium, on December 18 (March 2026), and Claude Opus 5.6 and Sonnet 5.6, on December 21 (October 2026). `inputs/models.toml` has each lab's page.
+  - Six were released in December 2026 and take part on their cutoffs: Ergo 1.0, on December 1 (June 2026), GPT-6.3 Astra, on December 11 (May 18, 2026), Gemini Helium (March 2026) and Muse Glimmer 1.5 (February 28, 2026), on December 18, and Claude Opus 5.6 and Sonnet 5.6, on December 21 (October 2026). `inputs/models.toml` has each lab's page.
   - A cutoff is the lab's own claim. [Results](#results) checks it against the posts' dates.
 - **Thinking:** off, or the least a model allows where it can't be turned off (Pydantic AI's `thinking=False`). What each model is sent:
 
@@ -142,14 +142,14 @@ Its answer:
 
 #### Through OpenRouter
 
-Models the three labs' APIs don't serve, Claude Opus 4.1, which Anthropic has retired, and thirteen of the other labs' models. Ten, added on 2026-12-23, were among those used most on [OpenRouter](https://openrouter.ai/rankings), by tokens and by estimated spend, over the week and the month to 2026-12-22. Hy4 Flash, Qwen4 Max and Inkling 2 Mini, released in November, joined for December's posts.
+Models the three labs' APIs don't serve, Claude Opus 4.1, which Anthropic has retired, and twenty-one of the other labs' models. Ten, added on 2026-12-23, were among those used most on [OpenRouter](https://openrouter.ai/rankings), by tokens and by estimated spend, over the week and the month to 2026-12-22. Eleven joined for December's posts, so that every major lab's newest models that may be asked are: Command A+, Ergo 1.0, Grok 4.7, Hy4 and Hy4 Flash, Inkling 2 Small and Mini, Mistral Large 4, Muse Wonder, Muse Glimmer 1.5 and Qwen4 Max.
 
 - **Older Opuses:** OpenRouter serves none before 4.1, and Anthropic's API none before 4.5, but for Opus 3, which Anthropic [opens on request](https://www.anthropic.com/research/deprecation-updates-opus-3).
 - **Popular, but not asked:**
-  - Released since December began, with no training cutoff that we could find stated: DeepSeek V4.1 Flash 1214, GLM 5.4, MiniMax M4 and Muse Ember 1.1.
+  - Released since December began, with no training cutoff that we could find stated by the lab (2027-01-01): DeepSeek V4.1 Flash 1214, GLM 5.4, Hy4.1 Flash, Kimi K3.2 Flash, MiniMax M4, Mistral 5 Flash and Nano, Muse Ember 1.1 and Qwen4 35B A3B.
   - Can't stop thinking, and ran out of output on one of three trial questions: GLM 5.3 and MiniMax M3.1 Flash.
 - **One host each,** since a model's hosts differ in price and precision: the lab's own where OpenRouter lists it holding an answer to a schema, or else DeepInfra. Opus 4.1's only host is Amazon Bedrock. `inputs/models.toml` names each one, and its prices are the model's.
-- **Thinking:** `reasoning.effort: none`, or `minimal` for GLM 5.3 Flash and Muse Spark 1.3, which can't stop.
+- **Thinking:** `reasoning.effort: none`, or the least that a model which can't stop takes: `minimal` for GLM 5.3 Flash, Inkling 2 Small, and Muse Wonder, Spark 1.3 and Glimmer 1.5, and `low` for Ergo 1.0 and Grok 4.7.
 - **Opus 4.1** answers by calling a tool with the same schema, because Bedrock can't hold its answer to one. Its cost includes the tool's tokens.
 
 #### What an answer is
@@ -303,6 +303,6 @@ Zach chose these on 2026-12-08, with Claude's tests to go by: twelve closed mode
 
 ## Open
 
-1. **More posts.** A month is all there is: 30 in December. GPT-5, 5 mini, 5 nano and o3 aren't asked about them: OpenAI retired them on 2026-12-11.
+1. **More posts.** A month is all there is: 31 in December. GPT-5, 5 mini, 5 nano and o3 aren't asked about them: OpenAI retired them on 2026-12-11.
 2. **One family of guesses.** Every one is Gemma 4 31B's, a Google model, so the score could mix prediction with how a model takes Gemma's phrases. November shows no sign that it favors Google ([Results](#results)). Nor does a rerun of 26 models on Qwen 4 35B A3B's guesses ([PR #2](https://github.com/zachmayer/shannon-game/pull/2), 2026-12-25): the same four Geminis stay on the Pareto frontier, the two rankings correlate at 0.98, and Google's scores change by 0.003 less than the other labs' (95% interval -0.024 to +0.017). So Gemma stays the only writer (Zach, 2026-12-26).
 3. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.

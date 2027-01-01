@@ -14,14 +14,18 @@ LABS = {"anthropic": "Anthropic", "google": "Google", "openai": "OpenAI"}  # by 
 OPENROUTER = "openrouter"  # the provider of the models that those labs' own APIs don't serve
 # Whose they are, by OpenRouter's name for the lab, which starts the model's
 OPENROUTER_LABS = {
+    "amazon": "Amazon",
     "anthropic": "Anthropic",
+    "cohere": "Cohere",
     "deepseek": "DeepSeek",
     "meta": "Meta",
+    "mistralai": "Mistral",
     "moonshotai": "Moonshot AI",
     "nvidia": "NVIDIA",
     "qwen": "Alibaba",
     "tencent": "Tencent",
     "thinkingmachines": "Thinking Machines",
+    "x-ai": "xAI",
     "xiaomi": "Xiaomi",
     "z-ai": "Z.ai",
 }
