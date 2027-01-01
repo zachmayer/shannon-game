@@ -1,7 +1,6 @@
 """sg, the benchmark's commands. Each one runs on this machine."""
 
 import asyncio
-from dataclasses import replace
 
 import click
 import httpx2
@@ -68,7 +67,7 @@ def page_command() -> None:
 def answers_command(
     names: tuple[str, ...], cap: float, concurrency: int, *, again: bool, control: bool
 ) -> None:
-    """Ask each MODEL every question it hasn't answered and no model has refused, through its API, into
+    """Ask each MODEL every question it hasn't answered, through its API, into
     outputs/answers/. It needs its key in the environment: ANTHROPIC_API_KEY, OPENAI_API_KEY,
     GOOGLE_API_KEY or OPENROUTER_API_KEY."""
     documents, every_model, all_questions = month.documents(), closed.read(), questions.read()
@@ -79,7 +78,6 @@ def answers_command(
     run = Run(models, documents, all_questions, cap, concurrency, again=again)
     if control:
         run = run.control()
-    run = replace(run, questions=cache.unrefused(every_model, documents, run.questions))
     if stale := [file for model in run.models for file in cache.stale(model, documents.values())]:
         msg = (
             f"{len(stale)} files hold answers asked another way, or about another text, which new answers "
