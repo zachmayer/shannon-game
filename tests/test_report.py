@@ -228,4 +228,4 @@ def test_one_answer_with_thinking_is_distinct_from_none() -> None:
     table = report.report([GPT], DOCUMENTS, QUESTIONS)
     assert table is not None
     table.loc["gpt", "thought"] = 1 / 220
-    assert cells(report.ranking(table, set()).splitlines()[-1])[3] == "<1%"
+    assert cells(report.ranking(table, {}).splitlines()[-1])[3] == "<1%"
