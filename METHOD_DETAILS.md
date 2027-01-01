@@ -158,6 +158,7 @@ Models the three labs' APIs don't serve, Claude Opus 4.1, which Anthropic has re
 - **Answer:** the candidates in order, written out, as a JSON list in at most 4,096 tokens. Every API but Opus 4.1's holds the answer to the question's schema (Pydantic AI's `NativeOutput`), which lists the ten candidates, so every model answers in one form, and with nothing but the candidates.
 - **Check:** the answer must be every candidate once, which a schema can't say. One that drops or repeats a candidate is sent back, twice at most.
 - **No ranking:** a model has no ranking for a question when it still gives none, refuses or runs out of output. That is saved with the reason; `make answers ... ARGS=--again` asks those questions again.
+- **Refusals:** a question that any model's lab refuses to let it answer is dropped for every model, so that scores measure the models and not their labs' safety filters (Zach's choice). `make answers` doesn't ask the other models a question once one has refused it, so ask Claude Opus 4.7 first, then 4.8: on 2027-01-01 they refused the most by far, always as `bio`, on posts that have little to do with biology. What they refuse can't be told from the text, so their own filter is the test.
 - **Other failures** (a rejected request, a spend or rate limit, the lab's servers, the network) save nothing and stop that model's run: the next run asks the rest.
 - **When to run:** on the 2nd of the month or later. Zach's Claude plan pays for about $200 of Anthropic's API each month, and the credit renews on the evening of the 1st. The Claude models cost about $80 for 31 posts, the control included.
 - **Cap:** `make answers` needs `CAP`, in dollars at list prices. Every model asked in the run shares it, and no question is asked once the run has spent it: the next run asks the rest. Questions already sent are answered and paid for, so a run can pass its cap by the few answers on their way.
@@ -179,7 +180,7 @@ What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 - **No ranking** scores 0.
 - **A model's score** is its mean over the questions.
 - **Thought** is the share of a model's answers that its lab's API counted thinking tokens for.
-- **Who is reported:** a model that has answered every question, so models are compared on the same ones. Its control answers are reported once it has answered every control question.
+- **Who is reported:** a model that has answered every question that no model refused, so models are compared on the same ones. Its control answers are reported once it has answered every control question.
 - **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The control's cost isn't in it.
 - **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on as many posts as the month has, drawn from them with replacement, 10,000 times.
 - **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
@@ -194,7 +195,8 @@ What `make report` writes:
   - `requests`: API calls, more than one where the model was asked again
   - `input_tokens`, `cache_read_tokens`, `cache_write_tokens`, `output_tokens`, `reasoning_tokens` (the part of `output_tokens` that is thinking) and `usd`: what the answer took
 - [`outputs/results/models.csv`](outputs/results/models.csv): a row per model, best score first.
-  - `questions`, `unranked`: how many it answered, and how many of those with no ranking
+  - `questions`, `unranked`: how many it answered of those no model refused, and how many of those with no ranking
+  - `refused`: how many it refused, before they were dropped
   - `score`, and `low` and `high`, the ends of its confidence interval
   - `thought`: the share of its answers it thought before
   - `no_passage`: its score on the control, empty if it wasn't asked

@@ -105,6 +105,22 @@ def test_ranks_has_every_answer_of_each_model_that_answered_every_question() -> 
 
 
 @pytest.mark.usefixtures("run")
+def test_a_question_any_model_refused_is_dropped_for_every_model_and_counted() -> None:
+    gave = Answer(None, f"{cache.REFUSED}: no", 1, Usage(1000, 0, 0, 0, 0), [])
+    cache.save(GEMINI, DOCUMENTS[FIRST.doc_id], {FIRST: gave})  # though Gemini isn't reported itself
+    table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
+    assert table is not None
+    assert table["questions"].to_dict() == {"gpt": 2, "claude": 2}
+    assert {row["cut"] for row in read(report.RANKS) if row["doc_id"] == FIRST.doc_id} == {str(SECOND.cut)}
+    assert "I dropped 1 questions" in Path("README.md").read_text()
+    save(GEMINI, {SECOND: (1, 2, 3), THIRD: (1, 2, 3, 4)})  # and with the rest answered, it is
+    cache.save(GEMINI, DOCUMENTS[FIRST.doc_id], {FIRST: gave, SECOND: answer(SECOND, (1, 2, 3), 0)})
+    table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
+    assert table is not None
+    assert table["refused"].to_dict() == {"gemini": 1, "gpt": 0, "claude": 0}
+
+
+@pytest.mark.usefixtures("run")
 def test_models_has_a_row_for_each_model_best_score_first() -> None:
     table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
     assert table is not None
@@ -142,6 +158,7 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
         "Rank",
         "Model",
         "Score",
+        "No answer",
         "Thought",
         "Cost per 1,000 documents",
         "Lab",
@@ -149,14 +166,15 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
     ]
     claude = (1 + score((2, 1, 3, 4))) / 3
     assert [cells(line) for line in lines[2:4]] == [
-        ["1", "claude", f"{claude:.3f}", "0%", "$9.00", "Anthropic", "2026-09-01"],
-        ["2", "gpt", f"{score((2, 3, 1, 4)) / 3:.3f}", "33%", "$4.50", "OpenAI", "2026-10-01"],
+        ["1", "claude", f"{claude:.3f}", "33%", "0%", "$9.00", "Anthropic", "2026-09-01"],
+        ["2", "gpt", f"{score((2, 3, 1, 4)) / 3:.3f}", "0%", "33%", "$4.50", "OpenAI", "2026-10-01"],
     ]
     assert lines[5].startswith(f"{report.THOUGHT_NOTE} The ranking is noisy: models within about ")
-    assert lines[7].endswith(
+    assert lines[7] == report.NO_ANSWER_NOTE
+    assert lines[9].endswith(
         "(docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg)"
     )
-    assert lines[9] == "Open the chart and hover over a point to see which model it is."
+    assert lines[11] == "Open the chart and hover over a point to see which model it is."
     svg = report.CHART.read_text()
     assert re.search(rf"<title>claude: score {claude:.3f} \(.*?\), \$9.00 per 1,000 documents,", svg)
     assert "<title>gemini" not in svg  # it hasn't answered every question
@@ -195,7 +213,7 @@ def test_a_model_released_once_the_month_began_is_marked_and_its_cutoff_reported
     assert (gpt["released"], gpt["cutoff"]) == ("2026-11-01", "2026-06-30")
     lines = Path("README.md").read_text().splitlines()
     (marked,) = [line for line in lines if report.LATE in line and line.startswith("|")]
-    assert cells(marked)[1::5] == ["gpt", "2026-11-01\\*"]
+    assert cells(marked)[1::6] == ["gpt", "2026-11-01\\*"]
     assert report.LATE_NOTE in lines
 
 
@@ -206,7 +224,7 @@ def test_a_model_let_in_on_a_supposed_cutoff_has_its_own_mark_and_reports_no_cut
     assert read(report.CLOSED_SCORES)[1]["cutoff"] == ""
     lines = Path("README.md").read_text().splitlines()
     (marked,) = [line for line in lines if report.SUPPOSED in line and line.startswith("|")]
-    assert cells(marked)[1::5] == ["gpt", "2026-11-01†"]
+    assert cells(marked)[1::6] == ["gpt", "2026-11-01†"]
     assert report.SUPPOSED_NOTE in lines
     assert report.LATE_NOTE not in lines
 
@@ -228,4 +246,4 @@ def test_one_answer_with_thinking_is_distinct_from_none() -> None:
     table = report.report([GPT], DOCUMENTS, QUESTIONS)
     assert table is not None
     table.loc["gpt", "thought"] = 1 / 220
-    assert cells(report.ranking(table, {}).splitlines()[-1])[3] == "<1%"
+    assert cells(report.ranking(table, {}).splitlines()[-1])[4] == "<1%"
