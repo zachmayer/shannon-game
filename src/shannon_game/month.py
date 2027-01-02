@@ -24,6 +24,7 @@ class Document:
     url: str
     published: datetime  # first, in UTC
     text: str  # as the game plays it: from the "# Title" line on, without its links
+    authors: str
 
     @property
     def sha256(self) -> str:
@@ -55,7 +56,7 @@ def read_document(path: Path) -> Document:
     _, front, text = path.read_text(encoding="utf-8").split("---\n", 2)
     about = dict(line.split(": ", 1) for line in front.splitlines())
     published = datetime.fromisoformat(about["published"])
-    return Document(path.stem, about["url"], published, without_links(text.lstrip("\n")))
+    return Document(path.stem, about["url"], published, without_links(text.lstrip("\n")), about["authors"])
 
 
 def without_links(text: str) -> str:

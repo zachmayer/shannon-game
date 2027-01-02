@@ -209,7 +209,7 @@ Code: `src/shannon_game/score.py`, `report.py` and `chart.py`.
 
 ## Results
 
-December 2026: 73 models answered the same 579 questions about 31 posts, 17 to 20 a post, and 115 of them again without the passage. They were asked on 2027-01-01, 51 through their labs' own APIs and 22 through OpenRouter. The ranking is in the [README](README.md), and its figures here are made from `outputs/results/ranks.csv` and `models.csv`. Refusals, the models left out and the Opus chart come from `outputs/answers/`, which isn't in git. November's results, and what they showed, are in [git](https://github.com/zachmayer/shannon-game/blob/498cde7/METHOD_DETAILS.md#results).
+December 2026: 73 models answered the same 579 questions about 31 posts, 17 to 20 a post, and 115 of them again without the passage. They were asked on 2027-01-01, 51 through their labs' own APIs and 22 through OpenRouter. The ranking is in the [README](README.md), and its figures here are made from `outputs/results/ranks.csv` and `models.csv`. Refusals, the models left out and the Opus chart come from `outputs/answers/`, which isn't in git, and Other measures also uses figures that others published. November's results, and what they showed, are in [git](https://github.com/zachmayer/shannon-game/blob/498cde7/METHOD_DETAILS.md#results).
 
 **The run**
 
@@ -244,7 +244,7 @@ Eight models were released in December and take part on their labs' training cut
 | Claude Opus 5.6 | 2026-12-21 | 20 | 0.541 | 0.526 | +0.016 | +0.002 ± 0.019 |
 | Claude Sonnet 5.6 | 2026-12-21 | 20 | 0.452 | 0.463 | -0.011 | +0.002 ± 0.019 |
 
-- **No sign of a leak:** the largest gap, Muse Glimmer 1.5's, is 1.4 standard deviations above the earlier models', and seven of those have one at least as large.
+- **No sign of a leak:** the largest gap, Muse Glimmer 1.5's, is 1.3 standard deviations above the earlier models', and seven of those have one at least as large.
 - **What the check can't see:** a leak too small to move a score on 10 to 20 posts. Ergo 1.0 came out on December 1, the day of the first post, so there is no earlier group to compare.
 
 **Other measures**

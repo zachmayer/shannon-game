@@ -16,7 +16,7 @@ def test_a_document_is_its_files_text_without_its_front_matter_or_links(
     (month.DOCUMENTS / "doc_a.md").write_text(f"{front}# A\n\nOne [link](https://b.io).\n\n---\n\nMore.\n")
     published = datetime(2026, 11, 5, 9, 30, tzinfo=UTC)
     text = "# A\n\nOne link.\n\n---\n\nMore.\n"
-    assert month.documents() == {"doc_a": Document("doc_a", "https://a.io/b: c", published, text)}
+    assert month.documents() == {"doc_a": Document("doc_a", "https://a.io/b: c", published, text, "A")}
 
 
 def test_a_links_text_is_kept_and_its_address_and_brackets_go() -> None:
