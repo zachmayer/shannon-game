@@ -8,7 +8,7 @@ from shannon_game.closed import ClosedModel
 from shannon_game.paid import job
 from shannon_game.paid.job import PLACES, Corpus, Failed, Reply
 from shannon_game.paid.panel import QUESTIONS
-from shannon_game.questions import COUNT, WRITTEN, normalized
+from shannon_game.questions import WRITTEN, normalized
 from shannon_game.samples import Sample
 
 TOKENIZER = whitespace_tokenizer("", "")
@@ -50,7 +50,7 @@ def test_a_short_corpus_has_as_many_places_as_it_holds() -> None:
 
 def test_a_run_asks_each_model_every_question_and_charts_its_score_interval_and_cost() -> None:
     chart, said = run(corpus())
-    assert (chart.month, chart.documents, chart.questions) == ("2026-11", 3, QUESTIONS)
+    assert (chart.month, chart.documents, chart.questions) == ("2026-12", 3, QUESTIONS)
     models = chart.models
     assert list(models.index) == ["alphabetical", "reverse", "silent"]
     assert list(models["lab"]) == ["Anthropic", "OpenAI", "Google"]
@@ -86,7 +86,7 @@ def test_the_questions_are_at_the_first_places_where_gemma_wrote_enough_and_the_
     ]
     for question, (index, place) in zip(asked, kept, strict=False):
         assert question.official[0] == normalized(drawn.texts[index][place.start : place.stop])
-        assert len(set(question.official)) == COUNT
+        assert len(set(question.official)) == WRITTEN + 2
 
 
 def test_a_run_whose_samples_make_too_few_questions_fails_saying_how_many() -> None:

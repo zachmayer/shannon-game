@@ -24,6 +24,7 @@ class Document:
     url: str
     published: datetime  # first, in UTC
     text: str  # as the game plays it: from the "# Title" line on, without its links
+    authors: str
 
     @property
     def sha256(self) -> str:
@@ -39,7 +40,7 @@ class OpenModel:
     start_token: str  # what it reads before a text
 
 
-# The best open model on Everything is Tokens' November 2026 posts. The "!" lets Modal give it no other GPU.
+# The best open model on Everything is Tokens' December 2026 posts. The "!" lets Modal give it no other GPU.
 GEMMA = OpenModel(
     "gemma-4-31b", "google/gemma-4-31B", "5bbc2fb1c1b2c611d06e3d9f23c170ba21659d89", "H100!", "<bos>"
 )
@@ -55,7 +56,7 @@ def read_document(path: Path) -> Document:
     _, front, text = path.read_text(encoding="utf-8").split("---\n", 2)
     about = dict(line.split(": ", 1) for line in front.splitlines())
     published = datetime.fromisoformat(about["published"])
-    return Document(path.stem, about["url"], published, without_links(text.lstrip("\n")))
+    return Document(path.stem, about["url"], published, without_links(text.lstrip("\n")), about["authors"])
 
 
 def without_links(text: str) -> str:

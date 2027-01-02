@@ -27,6 +27,8 @@ RULE = "#9c9c9c"
 SURFACE = "#ffffff"
 MARKER = 4  # half a marker, in points; labels keep a point further off
 LEADER = 8  # how far off a label is, in points, before a thin line joins it to its point
+MOSTLY = 0.5  # the share of its answers a model thought before, from which its marker is hollow
+HOLLOW = "Thinks before it answers"  # the legend's words for that
 ALPHA = 0.8  # points and intervals, so where two overlap both show
 DIME = 0.1
 # The labs: each has its own color and its own marker, so neither carries the lab alone. The diamond and
@@ -61,11 +63,11 @@ def contenders(models: DataFrame) -> list[str]:
 def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, source: str | None) -> str:
     """An SVG scatter of score against usd_per_1000, the cost per 1,000 of the unit (documents, or
     questions), one point per row (index: the model; columns score, low, high, usd_per_1000, lab, and
-    released if known), the frontier as a step line. The contenders have their intervals,
-    low to high, and are named. Each point's title says
-    which model it is: a browser shows it when the pointer is on the point. The log scale spreads out the
-    cheap models. The SVG's text is byte-identical for the same rows and labels. Its metadata names the
-    source it was drawn from, if given: an address that draws it again."""
+    released and thought if known), the frontier as a step line. The contenders have their intervals, low to
+    high, and are named. A model that thought before most of its answers has a hollow marker. Each point's
+    title says which model it is: a browser shows it when the pointer is on the point. The log scale spreads
+    out the cheap models. The SVG's text is byte-identical for the same rows and labels. Its metadata names
+    the source it was drawn from, if given: an address that draws it again."""
     points = {
         name: (cost, score)
         for name, cost, score in zip(models.index, models["usd_per_1000"], models["score"], strict=True)
@@ -120,12 +122,15 @@ def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, sour
                 row.score,
                 marker,
                 markersize=size,
-                markerfacecolor=color,
-                markeredgewidth=0,
+                markerfacecolor=SURFACE if thinks(row) else color,
+                markeredgecolor=color,
+                markeredgewidth=1.5 if thinks(row) else 0,
                 alpha=ALPHA,
                 zorder=2,
                 gid=gid,
             )
+    if any(thinks(row) for row in models.itertuples()):
+        axes.plot([], [], "o", markersize=7, color=MUTED, markerfacecolor=SURFACE, label=HOLLOW)
     axes.set_xlabel(x_label, color=INK)
     axes.set_ylabel(y_label, color=INK)
     axes.tick_params(colors=MUTED)
@@ -145,6 +150,11 @@ def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, sour
     figure.canvas.draw()  # the legend takes its place, so labels can keep off it
     label_models(axes, models.loc[named], frontier, list(points.values()), drawn_lines(axes))
     return svg(figure, titles, source)
+
+
+def thinks(row: object) -> bool:
+    """Whether a row of cost_chart's is of a model that thought before most of its answers."""
+    return getattr(row, "thought", 0.0) >= MOSTLY
 
 
 def opus_chart(models: DataFrame) -> str:

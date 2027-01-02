@@ -12,10 +12,9 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
 from pydantic_ai.models.openrouter import OpenRouterModel, OpenRouterModelSettings
-from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
-from pydantic_ai.providers.openrouter import OpenRouterProvider
+from pydantic_ai.providers.openrouter import OpenRouterModelProfile, OpenRouterProvider
 from pydantic_ai.usage import RunUsage
 
 from shannon_game.answers import AGAIN, MAX_TOKENS, Answer
@@ -42,13 +41,29 @@ REASONS_LIKE = {
 # OpenRouter's models whose host can't hold an answer to a schema: they answer by calling a tool instead,
 # whose arguments have the same schema.
 BY_TOOL = {"anthropic/claude-opus-4.1"}
+# How little OpenRouter's models reason, where Pydantic AI has it wrong: what OpenRouter lists for each, or
+# what its host answers.
+LEAST = {
+    name: OpenRouterModelProfile(thinking_always_enabled=True, openrouter_lowest_reasoning_effort=effort)
+    for name, effort in {
+        "amazon/ergo-1.0": "low",
+        "meta/muse-glimmer-1.5": "minimal",
+        "mistralai/mistral-5-flash": "low",
+        "mistralai/mistral-5-nano": "low",
+        "mistralai/mistral-large-4-0": "low",
+        "thinkingmachines/inkling-2-small": "minimal",
+    }.items()
+}
 ASK = """\
 an excerpt from a longer text: it starts at a random point and stops partway through. \
 One of the ten continuations is the real one.
 
 Rank the continuations from the most likely authentic continuation down. Write out each one exactly as given.
 
-Do NOT think, reason, or use any internal scratchpad."""
+Do NOT think before you answer, not even briefly: no reasoning, no internal scratchpad, no checking. \
+This measures your first instinct, so an answer that follows any thinking is thrown out, even a correct one. \
+This is not a trick question. Start writing the ranking immediately."""
+LAST = "No thinking. Write the ranking now."  # the prompt's last line, after the continuations
 
 
 class Ranking(BaseModel):
@@ -89,11 +104,13 @@ def claude_model(name: str, provider: AnthropicProvider) -> AnthropicModel:
 def openrouter_model(name: str, provider: OpenRouterProvider) -> OpenRouterModel:
     """OpenRouter's model, from its name, an @ and the one host that may answer."""
     model, host = name.split("@")
+    # Pydantic AI doesn't know which of OpenRouter's hosts hold an answer to a schema: these were tried
+    known = LEAST.get(model, OpenRouterModelProfile())
+    profile = OpenRouterModelProfile(**known, supports_json_schema_output=model not in BY_TOOL)
     return OpenRouterModel(
         model,
         provider=provider,
-        # Pydantic AI doesn't know which of OpenRouter's hosts hold an answer to a schema: these were tried
-        profile=ModelProfile(supports_json_schema_output=model not in BY_TOOL),
+        profile=profile,
         settings=OpenRouterModelSettings(openrouter_provider={"only": [host], "allow_fallbacks": False}),
     )
 
@@ -138,7 +155,7 @@ def passage(text: str, cut: int) -> str:
 def prompt(question: Question, text: str | None) -> str:
     """What a model reads for one question of a document, given its text: None for the no-passage control."""
     listed = "\n".join(f"<continuation>{phrase}</continuation>" for phrase in question.shown)
-    continuations = f"<continuations>\n{listed}\n</continuations>"
+    continuations = f"<continuations>\n{listed}\n</continuations>\n\n{LAST}"
     if text is None:
         return f"{HIDDEN} {ASK}\n\n{continuations}"
     return f"{SHOWN} {ASK}\n\n<passage>\n{passage(text, question.cut)}\n</passage>\n\n{continuations}"

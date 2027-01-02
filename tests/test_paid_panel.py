@@ -1,24 +1,21 @@
 from shannon_game import closed, month
 from shannon_game.paid import panel
 
-# Those the rule drops from November's results: each lab's dear old flagships, which a newer model beats
+# Those the rule drops from December's results: each lab's dear old flagships, which a newer model beats
 # for at most a tenth more.
 DROPPED = {
     "claude-fable-5",
     "claude-fable-5-1",
     "claude-opus-4-5",
     "claude-opus-4-6",
-    "claude-opus-4-7",
     "claude-opus-4-8",
     "claude-opus-5",
-    "claude-opus-5-5",
     "gpt-6-astra",
     "gpt-5.5",
     "gpt-5.6-sol",
-    "o3",
 }
 
-PANEL = 34  # the models a buyer is told of
+PANEL = 36  # the models a buyer is told of
 
 
 def test_the_panel_is_every_model_of_the_months_results_but_its_old_flagships() -> None:

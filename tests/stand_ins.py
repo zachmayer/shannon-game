@@ -23,7 +23,9 @@ OPEN_MODEL = OpenModel("tiny", "org/tiny", "0" * 40, "L4", "<s>")
 
 def post(doc_id: str, text: str) -> Document:
     """A document of November 2026."""
-    return Document(doc_id, f"https://example.com/{doc_id}", datetime(2026, 11, 17, tzinfo=UTC), text)
+    return Document(
+        doc_id, f"https://example.com/{doc_id}", datetime(2026, 11, 17, tzinfo=UTC), text, "Zvi Mowshowitz"
+    )
 
 
 def whitespace_tokenizer(_hf: str, _revision: str) -> Tokenizer:

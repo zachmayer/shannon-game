@@ -29,15 +29,22 @@ api = "google:new-trained-in-the-month"
 released = 2026-11-17
 cutoff = 2026-11-01
 usd = { input = 4, cache_read = 0.2, cache_write = 4, output = 20 }
+
+["new-supposed-earlier"]
+api = "google:new-supposed-earlier"
+released = 2026-11-17
+supposed_cutoff = 2026-10-31
+usd = { input = 4, cache_read = 0.2, cache_write = 4, output = 20 }
 """
 NOVEMBER = [post("a", "# A")]
 
 
 def test_a_model_is_its_api_name_release_date_prices_and_cutoff_if_stated() -> None:
-    old, new, earlier, _in_the_month = closed.parse(TOML)
+    old, new, earlier, _in_the_month, supposed = closed.parse(TOML)
     assert old == ClosedModel("old", "anthropic:old", date(2026, 10, 31), 4, 0.2, 5, 20, cutoff=None)
     assert (old.lab, new.lab, earlier.lab) == ("Anthropic", "OpenAI", "Google")
     assert earlier.cutoff == date(2026, 10, 31)
+    assert (supposed.cutoff, supposed.supposed_cutoff) == (None, date(2026, 10, 31))
 
 
 def test_cost_prices_cached_tokens_apart_from_the_rest_of_the_input() -> None:
@@ -60,6 +67,8 @@ def test_only_models_trained_before_the_documents_month_may_be_chosen() -> None:
     # released in the month: only its lab's word that its training data ends before the month lets it in
     chosen = closed.choose(models, ("new-trained-earlier", "old"), NOVEMBER)
     assert [model.name for model in chosen] == ["new-trained-earlier", "old"]
+    (supposed,) = closed.choose(models, ("new-supposed-earlier",), NOVEMBER)  # or Zach's guess that it does
+    assert supposed.name == "new-supposed-earlier"
     with pytest.raises(ValueError, match=r"Released on or after 2026-11-01.* cutoff in .*: new$"):
         closed.choose(models, ("old", "new"), NOVEMBER)
     with pytest.raises(ValueError, match=r": new-trained-in-the-month$"):

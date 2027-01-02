@@ -14,11 +14,17 @@ LABS = {"anthropic": "Anthropic", "google": "Google", "openai": "OpenAI"}  # by 
 OPENROUTER = "openrouter"  # the provider of the models that those labs' own APIs don't serve
 # Whose they are, by OpenRouter's name for the lab, which starts the model's
 OPENROUTER_LABS = {
+    "amazon": "Amazon",
     "anthropic": "Anthropic",
     "deepseek": "DeepSeek",
     "meta": "Meta",
+    "mistralai": "Mistral",
     "moonshotai": "Moonshot AI",
     "nvidia": "NVIDIA",
+    "qwen": "Alibaba",
+    "tencent": "Tencent",
+    "thinkingmachines": "Thinking Machines",
+    "x-ai": "xAI",
     "xiaomi": "Xiaomi",
     "z-ai": "Z.ai",
 }
@@ -48,6 +54,8 @@ class ClosedModel:
     cache_write_usd: float
     output_usd: float
     cutoff: date | None = None  # the last day its lab says its training data reaches
+    supposed_cutoff: date | None = None  # Zach's guess at it, where the lab states none
+    left_out: str = ""  # why this month's report leaves the model out, as the end of a sentence: empty if not
 
     @property
     def lab(self) -> str:
@@ -61,8 +69,10 @@ class ClosedModel:
 
     def trained_before(self, day: date) -> bool:
         """Whether its training data ends before the day: it was released before then, or its lab states
-        a cutoff before then."""
-        return self.released < day or (self.cutoff is not None and self.cutoff < day)
+        a cutoff before then, or Zach supposes one."""
+        return any(
+            end is not None and end < day for end in (self.released, self.cutoff, self.supposed_cutoff)
+        )
 
     def usd(self, usage: Usage) -> float:
         """What the usage costs at list prices."""
@@ -90,6 +100,8 @@ def parse(text: str) -> list[ClosedModel]:
             entry["usd"]["cache_write"],
             entry["usd"]["output"],
             entry.get("cutoff"),
+            entry.get("supposed_cutoff"),
+            entry.get("left_out", ""),
         )
         for name, entry in tomllib.loads(text).items()
     ]

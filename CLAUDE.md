@@ -1,6 +1,7 @@
 # shannon-game
 
 - **Merge level: push to main.** Claude may push its own work to `main` after `make check` passes.
+- **Results compare every model on one common set of questions,** score and cost alike (Zach's rule): drop or resample a question for all models or for none.
 - **`make check`** (ruff, ty, pytest) before every push. No CI: the local run is the gate.
 - **`inputs/documents/` holds [Everything is Tokens](https://github.com/zachmayer/everything-is-tokens)' copies of the posts.** Never edit one: the answers about it are kept by its exact text.
 - **Modal runs and API calls cost money.** `make samples` and `make answers` need Zach's OK for the amount, each time. `make answers` takes no run without `CAP`: it asks nothing more once that's spent, but the questions already sent still cost, so a run can end a little over.

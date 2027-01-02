@@ -211,15 +211,11 @@ GPT_REASONING = [
     ("gpt-5.3-codex", "none"),
     ("gpt-5.2", "none"),
     ("gpt-5.1", "none"),
-    ("gpt-5", "minimal"),
-    ("gpt-5-mini", "minimal"),
-    ("gpt-5-nano", "minimal"),
     ("gpt-4.1", None),  # doesn't reason
     ("gpt-4.1-mini", None),
     ("gpt-4o", None),
     ("gpt-4o-2024-11-20", None),
     ("gpt-4o-mini", None),
-    ("o3", "low"),  # can't stop reasoning
 ]
 
 
@@ -266,6 +262,7 @@ def test_pydantic_ai_still_needs_told_how_a_newer_claude_reasons(name: str) -> N
 GEMINI_REASONING = [
     ("gemini-4-neon", "LOW"),  # Gemini 4 can't stop thinking, and takes no level below low
     ("gemini-4-hydrogen", "LOW"),
+    ("gemini-helium", "MINIMAL"),
     ("gemini-4-carbon", "LOW"),
     ("gemini-3.1-pro-preview", "LOW"),
     ("gemini-3.1-pro-preview-customtools", "LOW"),
@@ -360,6 +357,18 @@ OPENROUTER_REASONING = [
     ("nemotron-3-ultra", "none"),
     ("mimo-v2.6-pro", "none"),
     ("mimo-v2.6-flash", "none"),
+    ("hy4-flash", "none"),
+    ("qwen4-max", "none"),
+    ("inkling-2-mini", "none"),
+    ("grok-4.7", "low"),
+    ("muse-wonder", "minimal"),
+    ("muse-glimmer-1.5", "minimal"),
+    ("mistral-large-4", "low"),
+    ("mistral-5-flash", "low"),
+    ("mistral-5-nano", "low"),
+    ("inkling-2-small", "minimal"),
+    ("hy4", "none"),
+    ("ergo-1.0", "low"),
     ("glm-5.3-flash", "minimal"),  # can't stop reasoning
     ("muse-spark-1.3", "minimal"),
 ]

@@ -26,7 +26,9 @@ TEXTS = {
 }
 QUESTIONS = len(TEXTS) * COUNT
 CONTROL = len(TEXTS) * len(range(0, COUNT, EVERY))
-FRONT_MATTER = "---\nurl: https://example.com\npublished: 2026-11-17T00:00:00+00:00\n---\n\n"
+FRONT_MATTER = (
+    "---\nurl: https://example.com\npublished: 2026-11-17T00:00:00+00:00\nauthors: Zvi Mowshowitz\n---\n\n"
+)
 CLOSED_MODELS = """
 [reader]
 api = "anthropic:reader"

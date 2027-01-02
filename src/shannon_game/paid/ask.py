@@ -23,7 +23,7 @@ from shannon_game.answers import engine
 from shannon_game.closed import ClosedModel
 from shannon_game.paid import web
 from shannon_game.paid.panel import QUESTIONS
-from shannon_game.questions import COUNT
+from shannon_game.questions import WRITTEN
 
 RUNS_A_DAY = 10  # of all customers' jobs
 BLOCK = 100  # questions counted at a time
@@ -79,9 +79,9 @@ def question(data: Any, models: dict[str, ClosedModel]) -> tuple[ClosedModel, st
         and isinstance(data["prompt"], str)
         and len(data["prompt"]) <= MOST_PROMPT
         and isinstance(data["shown"], list)
-        and len(data["shown"]) == COUNT
+        and len(data["shown"]) == WRITTEN + 2
         and all(isinstance(shown, str) and 0 < len(shown) <= MOST_CANDIDATE for shown in data["shown"])
-        and len(set(data["shown"])) == COUNT
+        and len(set(data["shown"])) == WRITTEN + 2
     ):
         raise HTTPException(400)
     return models[data["model"]], data["prompt"], data["shown"]

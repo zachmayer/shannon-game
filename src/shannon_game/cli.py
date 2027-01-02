@@ -67,14 +67,15 @@ def page_command() -> None:
 def answers_command(
     names: tuple[str, ...], cap: float, concurrency: int, *, again: bool, control: bool
 ) -> None:
-    """Ask each MODEL every question it hasn't answered, through its API, into outputs/answers/. It needs
-    its key in the environment: ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY or OPENROUTER_API_KEY."""
-    documents = month.documents()
+    """Ask each MODEL every question it hasn't answered, through its API, into
+    outputs/answers/. It needs its key in the environment: ANTHROPIC_API_KEY, OPENAI_API_KEY,
+    GOOGLE_API_KEY or OPENROUTER_API_KEY."""
+    documents, every_model, all_questions = month.documents(), closed.read(), questions.read()
     try:
-        models = closed.choose(closed.read(), names, documents.values())
+        models = closed.choose(every_model, names, documents.values())
     except ValueError as error:  # a model that can't be asked
         raise click.ClickException(str(error)) from error
-    run = Run(models, documents, questions.read(), cap, concurrency, again=again)
+    run = Run(models, documents, all_questions, cap, concurrency, again=again)
     if control:
         run = run.control()
     if stale := [file for model in run.models for file in cache.stale(model, documents.values())]:
@@ -99,11 +100,13 @@ def answers_command(
 def report_command() -> None:
     """Report every closed model that has answered every question: outputs/results/ranks.csv and
     models.csv, and the README's ranking and chart."""
-    models, documents, all_questions = closed.read(), month.documents(), questions.read()
-    table = report.report(models, documents, all_questions)
+    models = [model for model in closed.read() if not model.left_out]
+    documents, all_questions = month.documents(), questions.read()
+    table = report.report(closed.read(), documents, all_questions)
+    scored = cache.unrefused(models, documents, all_questions)
     for model in models:
-        if 0 < len(cache.cached(model, documents, all_questions)) < len(all_questions):
-            click.echo(f"not reported: {cache.summary(model, documents, all_questions)}")
+        if 0 < len(cache.cached(model, documents, scored)) < len(scored):
+            click.echo(f"not reported: {cache.summary(model, documents, scored)}")
     if table is None:
         click.echo(report.NOT_YET)
     else:

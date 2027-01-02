@@ -105,6 +105,62 @@ def test_ranks_has_every_answer_of_each_model_that_answered_every_question() -> 
 
 
 @pytest.mark.usefixtures("run")
+def test_a_question_any_model_refused_is_dropped_for_every_model_and_counted() -> None:
+    gave = Answer(None, f"{cache.REFUSED}: no", 1, Usage(1000, 0, 0, 0, 0), [])
+    cache.save(GEMINI, DOCUMENTS[FIRST.doc_id], {FIRST: gave})  # though Gemini isn't reported itself
+    table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
+    assert table is not None
+    assert table["questions"].to_dict() == {"gpt": 2, "claude": 2}
+    assert {row["cut"] for row in read(report.RANKS) if row["doc_id"] == FIRST.doc_id} == {str(SECOND.cut)}
+    rows = read(report.RANKS)  # the control drops it too, and a model's cost is of the questions left
+    assert str(FIRST.cut) not in {row["cut"] for row in rows if row["doc_id"] == FIRST.doc_id}
+    costs = [float(row["usd"]) for row in rows if row["model"] == "claude" and row["passage"] == "shown"]
+    assert table["usd"]["claude"] == pytest.approx(sum(costs))
+    assert "I dropped 1 questions" in Path("README.md").read_text()
+    save(GEMINI, {SECOND: (1, 2, 3), THIRD: (1, 2, 3, 4)})  # and with the rest answered, it is
+    cache.save(GEMINI, DOCUMENTS[FIRST.doc_id], {FIRST: gave, SECOND: answer(SECOND, (1, 2, 3), 0)})
+    table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
+    assert table is not None
+    assert table["refused"].to_dict() == {"gemini": 1, "gpt": 0, "claude": 0}
+
+
+@pytest.mark.usefixtures("run")
+def test_a_model_left_out_is_named_and_what_it_refused_stays_in_for_the_others() -> None:
+    gave = Answer(None, f"{cache.REFUSED}: no", 1, Usage(1000, 0, 0, 0, 0), [])
+    cache.save(GEMINI, DOCUMENTS[FIRST.doc_id], {FIRST: gave})
+    table = report.report([GPT, CLAUDE, replace(GEMINI, left_out="it refused a lot")], DOCUMENTS, QUESTIONS)
+    assert table is not None
+    assert table["questions"].to_dict() == {"gpt": 3, "claude": 3}
+    assert "I left out gemini: it refused a lot." in Path("README.md").read_text().splitlines()
+
+
+@pytest.mark.usefixtures("run")
+def test_the_opus_chart_shows_a_left_out_opus_on_the_questions_no_opus_refused() -> None:
+    gone = replace(CLAUDE, name="claude-opus-1", left_out="it refused a lot")
+    here = replace(CLAUDE, name="claude-opus-2", released=date(2026, 9, 2))
+    gave = Answer(None, f"{cache.REFUSED}: no", 1, Usage(1000, 0, 0, 0, 0), [])
+    cache.save(gone, DOCUMENTS[FIRST.doc_id], {FIRST: gave, SECOND: answer(SECOND, (1, 2, 3), 0)})
+    save(gone, {THIRD: (1, 2, 3, 4)})
+    save(here, {FIRST: (4, 3, 2, 1), SECOND: (1, 2, 3), THIRD: (4, 3, 2, 1)})
+    opus = report.opus_table([gone, here], DOCUMENTS, QUESTIONS)
+    assert opus["questions"].to_dict() == {"claude-opus-1": 2, "claude-opus-2": 2}
+    assert opus["score"].to_dict() == pytest.approx({"claude-opus-1": 1, "claude-opus-2": 0})
+    report.report([gone, here, GPT], DOCUMENTS, QUESTIONS)
+    assert "Opus 1<" in report.OPUS_CHART.read_text()
+    assert "claude-opus-1 " not in report.CLOSED_SCORES.read_text()
+
+
+@pytest.mark.usefixtures("run")
+def test_a_control_question_any_model_refused_is_dropped_from_the_control_alone() -> None:
+    gave = Answer(None, f"{cache.REFUSED}: no", 1, Usage(1000, 0, 0, 0, 0), [])
+    cache.save(control(GPT), DOCUMENTS[FIRST.doc_id], {FIRST: gave})
+    table = report.report([GPT, CLAUDE], DOCUMENTS, QUESTIONS)
+    assert table is not None
+    assert table["questions"].to_dict() == {"gpt": 3, "claude": 3}
+    assert table["no_passage"]["claude"] == pytest.approx(score((4, 3, 2, 1)))
+
+
+@pytest.mark.usefixtures("run")
 def test_models_has_a_row_for_each_model_best_score_first() -> None:
     table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
     assert table is not None
@@ -142,6 +198,7 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
         "Rank",
         "Model",
         "Score",
+        "No answer",
         "Thought",
         "Cost per 1,000 documents",
         "Lab",
@@ -149,14 +206,15 @@ def test_the_readme_gets_the_ranking_its_notes_and_the_chart() -> None:
     ]
     claude = (1 + score((2, 1, 3, 4))) / 3
     assert [cells(line) for line in lines[2:4]] == [
-        ["1", "claude", f"{claude:.3f}", "0%", "$9.00", "Anthropic", "2026-09-01"],
-        ["2", "gpt", f"{score((2, 3, 1, 4)) / 3:.3f}", "33%", "$4.50", "OpenAI", "2026-10-01"],
+        ["1", "claude", f"{claude:.3f}", "33%", "0%", "$9.00", "Anthropic", "2026-09-01"],
+        ["2", "gpt", f"{score((2, 3, 1, 4)) / 3:.3f}", "0%", "33%", "$4.50", "OpenAI", "2026-10-01"],
     ]
     assert lines[5].startswith(f"{report.THOUGHT_NOTE} The ranking is noisy: models within about ")
-    assert lines[7].endswith(
+    assert lines[7] == report.NO_ANSWER_NOTE
+    assert lines[9].endswith(
         "(docs/charts/all.svg)](https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg)"
     )
-    assert lines[9] == "Open the chart and hover over a point to see which model it is."
+    assert lines[11] == "Open the chart and hover over a point to see which model it is."
     svg = report.CHART.read_text()
     assert re.search(rf"<title>claude: score {claude:.3f} \(.*?\), \$9.00 per 1,000 documents,", svg)
     assert "<title>gemini" not in svg  # it hasn't answered every question
@@ -195,8 +253,20 @@ def test_a_model_released_once_the_month_began_is_marked_and_its_cutoff_reported
     assert (gpt["released"], gpt["cutoff"]) == ("2026-11-01", "2026-06-30")
     lines = Path("README.md").read_text().splitlines()
     (marked,) = [line for line in lines if report.LATE in line and line.startswith("|")]
-    assert cells(marked)[1::5] == ["gpt", "2026-11-01\\*"]
+    assert cells(marked)[1::6] == ["gpt", "2026-11-01\\*"]
     assert report.LATE_NOTE in lines
+
+
+@pytest.mark.usefixtures("run")
+def test_a_model_let_in_on_a_supposed_cutoff_has_its_own_mark_and_reports_no_cutoff() -> None:
+    late = replace(GPT, released=date(2026, 11, 1), supposed_cutoff=date(2026, 10, 31))
+    report.report([late, CLAUDE], DOCUMENTS, QUESTIONS)
+    assert read(report.CLOSED_SCORES)[1]["cutoff"] == ""
+    lines = Path("README.md").read_text().splitlines()
+    (marked,) = [line for line in lines if report.SUPPOSED in line and line.startswith("|")]
+    assert cells(marked)[1::6] == ["gpt", "2026-11-01†"]
+    assert report.SUPPOSED_NOTE in lines
+    assert report.LATE_NOTE not in lines
 
 
 @pytest.mark.usefixtures("run")
@@ -216,4 +286,4 @@ def test_one_answer_with_thinking_is_distinct_from_none() -> None:
     table = report.report([GPT], DOCUMENTS, QUESTIONS)
     assert table is not None
     table.loc["gpt", "thought"] = 1 / 220
-    assert cells(report.ranking(table, set()).splitlines()[-1])[3] == "<1%"
+    assert cells(report.ranking(table, {}).splitlines()[-1])[4] == "<1%"

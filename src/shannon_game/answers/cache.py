@@ -16,6 +16,7 @@ from shannon_game.month import Document
 from shannon_game.questions import Question, by_document
 
 ANSWERS = Path("outputs/answers")
+REFUSED = "ContentFilterError"  # how the error of an answer that a lab's safety filter stopped begins
 
 
 def path(doc_id: str, model_name: str) -> Path:
@@ -62,6 +63,21 @@ def cached(
                     saved["messages"],
                 )
     return answers
+
+
+def refused(model: ClosedModel, documents: dict[str, Document], questions: list[Question]) -> set[Question]:
+    """The questions the model's lab refused to let it answer."""
+    answers = cached(model, documents, questions)
+    return {question for question, answer in answers.items() if (answer.error or "").startswith(REFUSED)}
+
+
+def unrefused(
+    models: Iterable[ClosedModel], documents: dict[str, Document], questions: list[Question]
+) -> list[Question]:
+    """The questions none of the models refused. Only these are scored, for every model alike, so that a
+    score measures the model and not its lab's filter."""
+    dropped = set().union(*(refused(model, documents, questions) for model in models))
+    return [question for question in questions if question not in dropped]
 
 
 def missing(
