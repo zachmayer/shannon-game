@@ -203,7 +203,7 @@ What `make report` writes:
   - `no_passage`: its score on the control, empty if it wasn't asked
   - `usd`, `usd_per_1000`: what its answers cost in all, and per 1,000 documents
   - `lab`, `released`, and `cutoff`: the training cutoff `inputs/models.toml` records for it, empty if none
-- The README's ranking, between its `results` markers, its table of the Pareto frontier, between its `frontier` markers, `docs/charts/all.svg`, and `docs/charts/opus.svg`, each Claude Opus's score by its release date. A `*` on a release date marks a model released once the month had begun.
+- The README's ranking, between its `results` markers, its table of the Pareto frontier, between its `frontier` markers, `docs/charts/all.svg`, and `docs/charts/opus.svg`, each Claude Opus's score by its release date. A `*` on a release date marks a model released once the month had begun, and a `†` one let in on a supposed cutoff.
 
 Code: `src/shannon_game/score.py`, `report.py` and `chart.py`.
 
@@ -251,14 +251,14 @@ Eight models were released in December and take part on their labs' training cut
 
 | Measure | Models | Rank correlation with the score |
 |---|---:|---:|
-| Anpaure's index | 35 | 0.95 |
-| Anthropic's published pretraining losses | 7 | 0.96 |
-| OpenAI's published pretraining losses | 6 | 0.94 |
+| Anpaure's index | 43 | 0.97 |
+| Anthropic's published pretraining losses | 9 | 0.85 |
+| OpenAI's published pretraining losses | 10 | 0.98 |
 
-- **Anpaure's index** has models rank a real continuation, six words of prose or a line of code, against seven that Mistral Small 24B sampled, at places in other documents of November 2026. Its measure is the share of the seven a model ranks below the real one.
-- **Anthropic's losses** are on its own code, read from the labels of a chart in [Measuring Model Capabilities for Pacing the Frontier](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier). This ranking has the same order but for Opus 4.8, which it puts after 4.6.
-- **OpenAI's losses** are per token on its own code, from [Perplexity and Intelligence](https://openai.com/index/perplexity-and-intelligence/). This ranking has the same order but puts GPT-5.5 a hair (0.001) before GPT-5.6 Sol.
-- **Google and Gemma:** against the line through the 35 models' scores here and on Anpaure's index, Google's nine models average 0.021 below it, Anthropic's twelve 0.008 above and OpenAI's fourteen 0.006 above. So there is no sign that Gemma's guesses favor Google.
+- **Anpaure's index** (here, its models from the three big labs) has models rank a real continuation, six words of prose or a line of code, against seven that Mistral Small 24B sampled, at places in other documents of November 2026. Its measure is the share of the seven a model ranks below the real one.
+- **Anthropic's losses** are on its own code, read from the labels of a chart in [Measuring Model Capabilities for Pacing the Frontier](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier). The first five are in the same order: Fable 5.2, Opus 5.5, Fable 5.1, Fable 5 and Opus 5. Then this ranking puts Opus 4.8 last, not next, and Opus 4.1 before 4.5 and 4.6, not after them.
+- **OpenAI's losses** are per token on its own code, from [Perplexity and Intelligence](https://openai.com/index/perplexity-and-intelligence/). This ranking has the same order but puts GPT-5.5 a hair (0.001) before GPT-5.6 Sol. GPT-5.3 Codex's loss, which ties with GPT-5.4's, is read from the copy of OpenAI's chart in Anthropic's post.
+- **Google and Gemma:** against the line through the 43 models' scores here and on Anpaure's index, Google's nine models average 0.021 below it, Anthropic's fourteen 0.008 above and OpenAI's twenty 0.004 above. So there is no sign that Gemma's guesses favor Google.
 
 **Opus over time,** on the 438 questions no Opus refused: Opus 5.6 scores 0.101 above Opus 4.1, 16 months older, and nearly all of it came after Opus 5, in July 2026. From 4.1 to 5 the scores run between 0.38 and 0.45, and 4.7 (0.401) and 4.8 (0.378) are the lowest. Opus 4.1 answers by a tool call, unlike the others, which could move its score.
 

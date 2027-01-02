@@ -59,7 +59,7 @@ NO_ANSWER_NOTE = (
 LATE = "\\*"
 LATE_NOTE = (
     f"Some models (marked with a {LATE}) came out after the month began, but I included them "
-    "because their labs say their training data ends before the first one."
+    "because their labs say their training data ends before the first post."
 )
 SUPPOSED = "†"  # and on one let in by Zach's guess at its cutoff
 SUPPOSED_NOTE = (

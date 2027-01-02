@@ -130,7 +130,7 @@ I left out claude-opus-4-7: a safety filter refused 28% of its questions, even a
 
 I left out mistral-large-4: it can't stop thinking, and ran out of output on 31% of its questions.
 
-Some models (marked with a \*) came out after the month began, but I included them because their labs say their training data ends before the first one.
+Some models (marked with a \*) came out after the month began, but I included them because their labs say their training data ends before the first post.
 
 The labs of the models marked with a † don't say when their training data ends. I included them because I think it ends before the first post, but they may have read some of the posts.
 

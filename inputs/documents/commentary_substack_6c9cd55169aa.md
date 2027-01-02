@@ -4,7 +4,7 @@ published: 2026-12-01T15:08:12.811000+00:00
 source: substack
 domain: commentary
 license: https://thezvi.substack.com/about
-authors: Zvi Mowshowitz
+authors: Zvi Mowshowitz, Balsa Research
 ---
 
 # Giving Tuesday: Balsa Research, Lightcone Commons and My Current Outlook
