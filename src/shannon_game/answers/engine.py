@@ -26,8 +26,6 @@ from shannon_game.questions import Question
 # and these add up to more than the minute a lab's rate limit counts over.
 TRIES = 8
 WAIT = 60.0  # the longest wait, in seconds
-SHOWN = "The passage below is"
-HIDDEN = "A passage, which isn't shown, is"  # what the no-passage control is told instead
 # Models newer than the installed Pydantic AI, each with the model it reasons like, whose settings it is sent.
 # Pydantic AI would send GPT-6.3 Astra no reasoning effort, which leaves it to reason as long as OpenAI's
 # default, and would turn off the thinking of Claude Opus 5.6 and Sonnet 5.6, which Anthropic rejects. Delete
@@ -55,7 +53,7 @@ LEAST = {
     }.items()
 }
 ASK = """\
-an excerpt from a longer text: it starts at a random point and stops partway through. \
+The passage below is an excerpt from a longer text: it starts at a random point and stops partway through. \
 One of the ten continuations is the real one.
 
 Rank the continuations from the most likely authentic continuation down. Write out each one exactly as given.
@@ -148,13 +146,13 @@ def passage(text: str, cut: int) -> str:
     return re.sub(r"^\S*\s+", "", text[:cut][-PASSAGE - 1 :])
 
 
-def prompt(question: Question, text: str | None) -> str:
-    """What a model reads for one question of a document, given its text: None for the no-passage control."""
+def prompt(question: Question, text: str) -> str:
+    """What a model reads for one question of a document, given its text."""
     listed = "\n".join(f"<continuation>{phrase}</continuation>" for phrase in question.shown)
-    continuations = f"<continuations>\n{listed}\n</continuations>\n\n{LAST}"
-    if text is None:
-        return f"{HIDDEN} {ASK}\n\n{continuations}"
-    return f"{SHOWN} {ASK}\n\n<passage>\n{passage(text, question.cut)}\n</passage>\n\n{continuations}"
+    return (
+        f"{ASK}\n\n<passage>\n{passage(text, question.cut)}\n</passage>\n\n"
+        f"<continuations>\n{listed}\n</continuations>\n\n{LAST}"
+    )
 
 
 async def ask(agent: Agent[None, str], content: str, shown: list[str]) -> Answer:

@@ -55,15 +55,7 @@ def page_command() -> None:
 )
 @click.option("--concurrency", default=4, show_default=True, help="Documents asked about at once, per model.")
 @click.option("--again", is_flag=True, help="Also ask the questions a model gave no ranking for.")
-@click.option(
-    "--no-passage",
-    "control",
-    is_flag=True,
-    help="Ask the control instead: every fifth question of a document, without its passage.",
-)
-def answers_command(
-    names: tuple[str, ...], cap: float, concurrency: int, *, again: bool, control: bool
-) -> None:
+def answers_command(names: tuple[str, ...], cap: float, concurrency: int, *, again: bool) -> None:
     """Ask each MODEL every question it hasn't answered, through its API, into
     outputs/answers/. It needs its key in the environment: ANTHROPIC_API_KEY, OPENAI_API_KEY,
     GOOGLE_API_KEY or OPENROUTER_API_KEY."""
@@ -73,9 +65,7 @@ def answers_command(
     except ValueError as error:  # a model that can't be asked
         raise click.ClickException(str(error)) from error
     run = Run(models, documents, all_questions, cap, concurrency, again=again)
-    if control:
-        run = run.control()
-    if stale := [file for model in run.models for file in cache.stale(model, documents.values())]:
+    if stale := [file for model in models for file in cache.stale(model, documents.values())]:
         msg = (
             f"{len(stale)} files hold answers asked another way, or about another text, which new answers "
             f"would replace. Move them aside first: one is {stale[0]}"
@@ -86,8 +76,8 @@ def answers_command(
         stopped = asyncio.run(run.ask())
     except UserError as error:  # a lab's key that isn't set
         raise click.ClickException(str(error)) from error
-    for model in run.models:
-        click.echo(cache.summary(model, run.documents, run.questions))
+    for model in models:
+        click.echo(cache.summary(model, documents, all_questions))
     click.echo(f"spent ${run.spent:,.4f} of the ${cap:,g} cap, at list prices")
     if stopped:
         raise click.ClickException("Stopped; run it again to ask the rest:\n" + "\n".join(stopped))

@@ -13,8 +13,8 @@ from click.testing import CliRunner
 from stand_ins import candidates, labs_answer, whitespace_tokenizer
 
 from shannon_game import cli, closed, month, page, phrases, questions, report
-from shannon_game.answers import EVERY, engine
 from shannon_game.answers import cache as answers_cache
+from shannon_game.answers import engine
 from shannon_game.month import GEMMA, OpenModel
 from shannon_game.questions import COUNT
 from shannon_game.samples import SAMPLES_PER_CUT, Cuts, Sample, cache
@@ -25,7 +25,6 @@ TEXTS = {
     for animal in ("cat", "dog")
 }
 QUESTIONS = len(TEXTS) * COUNT
-CONTROL = len(TEXTS) * len(range(0, COUNT, EVERY))
 FRONT_MATTER = (
     "---\nurl: https://example.com\npublished: 2026-11-17T00:00:00+00:00\nauthors: Zvi Mowshowitz\n---\n\n"
 )
@@ -71,13 +70,13 @@ def sample(_model: OpenModel, documents: list[Cuts]) -> Iterator[list[list[Sampl
 
 def rank(api: str, prompt: str) -> list[str]:
     """The reader has read the posts: it gives the official order. The guesser ranks the candidates as they
-    come, and so does the reader where it isn't shown the passage."""
+    come."""
     shown = candidates(prompt)
-    passage = re.search("<passage>\n(.*)\n</passage>", prompt, re.DOTALL)
-    if api == "openai:guesser" or passage is None:
+    if api == "openai:guesser":
         return shown
-    (document,) = [document for document in month.documents().values() if passage[1] in document.text]
-    _, after = document.text.split(passage[1])
+    (passage,) = re.findall("<passage>\n(.*)\n</passage>", prompt, re.DOTALL)
+    (document,) = [document for document in month.documents().values() if passage in document.text]
+    _, after = document.text.split(passage)
     real = next(candidate for candidate in shown if after.startswith(f" {candidate} "))
     return sorted(shown, key=lambda candidate: (candidate != real, "wrong" not in candidate, candidate))
 
@@ -107,18 +106,11 @@ def test_a_month_runs_from_its_documents_to_its_ranking(monkeypatch: pytest.Monk
     assert "not reported: reader" in sg("report")
     assert f"reader: {QUESTIONS} of {QUESTIONS} questions answered" in sg("answers", *everyone, "--cap", "1")
     assert "reader: 0 questions to ask" in sg("answers", *everyone, "--cap", "1")
-    hidden = sg("answers", *everyone, "--cap", "1", "--no-passage")
-    assert f"reader.no-passage: {CONTROL} of {CONTROL}" in hidden
 
     sg("report")
     with report.RANKS.open(newline="") as file:
-        rows = Counter((row["model"], row["passage"]) for row in csv.DictReader(file))
-    assert rows == {
-        ("reader", "shown"): QUESTIONS,
-        ("guesser", "shown"): QUESTIONS,
-        ("reader", "hidden"): CONTROL,
-        ("guesser", "hidden"): CONTROL,
-    }
+        rows = Counter(row["model"] for row in csv.DictReader(file))
+    assert rows == {"reader": QUESTIONS, "guesser": QUESTIONS}
     with report.CLOSED_SCORES.open(newline="") as file:
         scores = {row["model"]: float(row["score"]) for row in csv.DictReader(file)}
     assert list(scores) == ["reader", "guesser"]  # best first

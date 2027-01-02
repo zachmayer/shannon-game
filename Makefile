@@ -3,11 +3,9 @@
 .PHONY: help install samples questions page answers report lint test check
 
 # The closed models to ask, by their names in inputs/models.toml, and the most the run may spend, in
-# dollars at list prices (make answers MODELS='...' CAP=...). NO_PASSAGE=1 asks the control instead: every
-# fifth question, without the passage.
+# dollars at list prices (make answers MODELS='...' CAP=...).
 MODELS ?=
 CAP ?=
-NO_PASSAGE ?=
 # uv's installer puts uv in ~/.local/bin
 export PATH := $(HOME)/.local/bin:$(PATH)
 
@@ -29,8 +27,8 @@ questions: ## Every document's questions, from the samples, into outputs/results
 page: ## docs/index.html, the page that walks through every question
 	uv run --locked sg page
 
-answers: ## Ask closed models through their APIs, which costs money: make answers MODELS='gpt-6-luna claude-haiku-5-5' CAP=5 (NO_PASSAGE=1 asks the control; ARGS=--again asks unranked questions again)
-	PYDANTIC_AI_NO_BANNER=1 uv run --locked sg answers $(addprefix --model ,$(MODELS)) $(addprefix --cap ,$(CAP)) $(if $(NO_PASSAGE),--no-passage) $(ARGS)
+answers: ## Ask closed models through their APIs, which costs money: make answers MODELS='gpt-6-luna claude-haiku-5-5' CAP=5 (ARGS=--again asks unranked questions again)
+	PYDANTIC_AI_NO_BANNER=1 uv run --locked sg answers $(addprefix --model ,$(MODELS)) $(addprefix --cap ,$(CAP)) $(ARGS)
 
 report: ## Every closed model that has answered every question: outputs/results/ranks.csv and models.csv, and the README's ranking and chart
 	uv run --locked sg report

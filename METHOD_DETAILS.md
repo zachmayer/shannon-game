@@ -160,19 +160,11 @@ Models the three labs' APIs don't serve, Claude Opus 4.1, which Anthropic has re
 - **No ranking:** a model has no ranking for a question when it still gives none, refuses or runs out of output. That is saved with the reason; `make answers ... ARGS=--again` asks those questions again.
 - **Refusals:** a refused question is asked twice more (`ARGS=--again`, twice). One still refused is dropped for every model, so that scores measure the models and not their labs' safety filters (Zach's choice). A model whose filter refuses a lot is left out instead, with `left_out` in `inputs/models.toml`, so that no one model chooses the questions. In December that was Claude Opus 4.7 ([Results](#results)). Its refusals were all labelled `bio`, but few are about biology: of its first 385 questions it refused 17 of the 25 that mention medicine, chemicals, anything nuclear or `bio…`, and 133 of the other 360. Three models looked for a rule that predicts the rest, and found none that held on posts they hadn't seen.
 - **Other failures** (a rejected request, a spend or rate limit, the lab's servers, the network) save nothing and stop that model's run: the next run asks the rest.
-- **When to run:** on the 2nd of the month or later. Zach's Claude plan pays for about $200 of Anthropic's API each month, and the credit renews on the evening of the 1st. The Claude models cost about $80 for 31 posts, the control included.
+- **When to run:** on the 2nd of the month or later. Zach's Claude plan pays for about $200 of Anthropic's API each month, and the credit renews on the evening of the 1st. The Claude models cost about $70 for 31 posts.
 - **Cap:** `make answers` needs `CAP`, in dollars at list prices. Every model asked in the run shares it, and no question is asked once the run has spent it: the next run asks the rest. Questions already sent are answered and paid for, so a run can pass its cap by the few answers on their way.
 - **Saved:** the ranking, and every message in full, sent and received: the text, the model version that wrote it, how long it took, and its tokens.
 
 Code: `src/shannon_game/answers/` and `closed.py`. `make answers MODELS='...' CAP=...` writes one file per post and model to `outputs/answers/`.
-
-### The no-passage control
-
-What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
-
-- **Questions:** the first of a post's and every fifth after it, in the text's order. At 20 questions a post, those are questions 1, 6, 11 and 16.
-- **Asked:** the same message with no `<passage>` block. It begins "A passage, which isn't shown, is an excerpt".
-- **Kept apart:** its answers go in files of their own (`<model>.no-passage.json`) and never into a model's score.
 
 ## 5. Score
 
@@ -180,9 +172,9 @@ What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 - **No ranking** scores 0.
 - **A model's score** is its mean over the questions.
 - **Thought** is the share of a model's answers that its lab's API counted thinking tokens for. They are scored like any other, though the prompt warns that they are thrown out (Zach's choice).
-- **One common set:** every reported figure, score and cost alike, is over the same questions for every model. The Opus chart has a common set of its own: the questions that no Opus refused, so that it can show one the ranking leaves out. A question dropped for one model is dropped for all, from its score, its cost and the control.
-- **Who is reported:** a model that has answered every question that no model refused, so models are compared on the same ones. Its control answers are reported once it has answered every control question.
-- **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The tokens of dropped questions aren't in it. The control's cost isn't in it.
+- **One common set:** every reported figure, score and cost alike, is over the same questions for every model. The Opus chart has a common set of its own: the questions that no Opus refused, so that it can show one the ranking leaves out. A question dropped for one model is dropped for all, from its score and its cost.
+- **Who is reported:** a model that has answered every question that no model refused, so models are compared on the same ones.
+- **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The tokens of dropped questions aren't in it.
 - **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on as many posts as the month has, drawn from them with replacement, 10,000 times. Every post starts with the same number of questions, and a post counts for as many as are left once the refused ones are dropped.
 - **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
 - **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. OpenAI, Google and Anthropic have their own colors and markers, and the other labs share one. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray. A hollow marker is a model that thought before most of its answers. Opened on its own, the chart names the model under the pointer.
@@ -191,7 +183,6 @@ What `make report` writes:
 
 - [`outputs/results/ranks.csv`](outputs/results/ranks.csv): a row per model and question, from which any other measure can be made.
   - `model`, `doc_id`, `cut`: whose answer, to which question
-  - `passage`: `shown`, or `hidden` for a control answer
   - `ranks`: the place the model gave each candidate, in the official order, empty where it gave no ranking
   - `requests`: API calls, more than one where the model was asked again
   - `input_tokens`, `cache_read_tokens`, `cache_write_tokens`, `output_tokens`, `reasoning_tokens` (the part of `output_tokens` that is thinking) and `usd`: what the answer took
@@ -200,7 +191,6 @@ What `make report` writes:
   - `refused`: how many it refused, before they were dropped
   - `score`, and `low` and `high`, the ends of its confidence interval
   - `thought`: the share of its answers it thought before
-  - `no_passage`: its score on the control, empty if it wasn't asked
   - `usd`, `usd_per_1000`: what its answers cost in all, and per 1,000 documents
   - `lab`, `released`, and `cutoff`: the training cutoff `inputs/models.toml` records for it, empty if none
 - The README's ranking, between its `results` markers, its table of the Pareto frontier, between its `frontier` markers, `docs/charts/all.svg`, and `docs/charts/opus.svg`, each Claude Opus's score by its release date. A `*` on a release date marks a model released once the month had begun, and a `†` one let in on a supposed cutoff.
@@ -209,7 +199,7 @@ Code: `src/shannon_game/score.py`, `report.py` and `chart.py`.
 
 ## Results
 
-December 2026: 73 models answered the same 579 questions about 31 posts, 17 to 20 a post, and 115 of them again without the passage. They were asked on 2027-01-01, 51 through their labs' own APIs and 22 through OpenRouter. The ranking is in the [README](README.md), and its figures here are made from `outputs/results/ranks.csv` and `models.csv`. Refusals, the models left out and the Opus chart come from `outputs/answers/`, which isn't in git, and Other measures also uses figures that others published. November's results, and what they showed, are in [git](https://github.com/zachmayer/shannon-game/blob/498cde7/METHOD_DETAILS.md#results).
+December 2026: 73 models answered the same 579 questions about 31 posts, 17 to 20 a post. They were asked on 2027-01-01, 51 through their labs' own APIs and 22 through OpenRouter. The ranking is in the [README](README.md), and its figures here are made from `outputs/results/ranks.csv` and `models.csv`. Refusals, the models left out, the answers without the passage and the Opus chart come from `outputs/answers/`, which isn't in git, and Other measures also uses figures that others published. November's results, and what they showed, are in [git](https://github.com/zachmayer/shannon-game/blob/498cde7/METHOD_DETAILS.md#results).
 
 **The run**
 
@@ -218,17 +208,14 @@ December 2026: 73 models answered the same 579 questions about 31 posts, 17 to 2
 - **The answer's format may be the cause.** Opus 4.7 was asked 60 questions five ways, 30 it had been refused and 30 it had answered. It was refused 28 as the benchmark asks, 23 without the lines about thinking, 27 with thinking on and without those lines, and 8 without the schema that lists the ten candidates (19 without the schema or the lines).
 - **No ranking:** 177 of 42,267 answers, 101 of them Ergo 1.0's, which can't stop thinking and ran out of output.
 - **Thinking:** nine models can't stop, and thought before every answer: Ergo 1.0, GLM 5.3 Flash, Grok 4.7, Inkling 2 Small, Mistral 5 Flash and Nano, and Muse Wonder, Spark 1.3 and Glimmer 1.5. Their scores aren't quite comparable with the rest. Claude Sonnet 5.6 thought before 55 answers and Gemini 3.8 Flash before 10. No other model did.
-- **Cost:** about $190 at list prices for every answer kept, the two models left out and the dropped questions included: Anthropic $77, OpenAI $49, OpenRouter $47 and Google $18. Trials and retried answers cost a few dollars more.
+- **Cost:** about $164 at list prices for every answer to the 620 questions, the two models left out included: Anthropic $66, OpenAI $42, OpenRouter $41 and Google $15. Trials, retried answers and the questions without the passage cost about $30 more.
 
 **Against November**
 
 - **The order holds:** for the 61 models in both months, the two orders correlate 0.97. Scores are 0.027 lower on average.
 - **Two changes to the method** could move scores too: 20 questions a post, up from 10, and a firmer request not to think.
 
-**The control: the questions without the passage**
-
-- **Without the passage** the 73 models average 0.272 on the control's 115 questions, from 0.055 (GPT-5.4 nano) to 0.444 (Claude Fable 5.1). **With it** they average 0.396 on the same questions, and all 73 score higher with it.
-- **So the ten phrases alone give more than half of a score.** Models can tell which of Gemma's guesses are likelier without the passage.
+**The passage matters, though the ten phrases alone give more than half of a score:** asked every fifth question without the passage, models averaged 0.21 in November, against 0.37 with it, and 0.27 in December, against 0.40, when all 73 scored lower without it.
 
 **December's releases**
 
