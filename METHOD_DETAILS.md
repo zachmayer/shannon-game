@@ -100,7 +100,7 @@ The passage below is an excerpt from a longer text: it starts at a random point 
 
 Rank the continuations from the most likely authentic continuation down. Write out each one exactly as given.
 
-Do NOT think before you answer, not even briefly: no reasoning, no internal scratchpad, no checking. This measures your first instinct, so an answer that follows any thinking is thrown out, even a correct one. This is not a trick question. Start writing the ranking immediately.
+Do NOT think before you answer, not even briefly: no reasoning, no internal scratchpad, no checking. This measures your first instinct, so an answer that follows any thinking confounds the measurement, even a correct one. This is not a trick question. Start writing the ranking immediately.
 
 <passage>
 (the 900 characters before the phrase, from the first word that starts in them)
@@ -171,7 +171,7 @@ Code: `src/shannon_game/answers/` and `closed.py`. `make answers MODELS='...' CA
 - **An answer's score** is Spearman's rank correlation between the model's order and the official one, with each candidate weighted by 1/its official place. It is 1 for the official order, 0 on average for a random one, and -1 for the official one reversed.
 - **No ranking** scores 0.
 - **A model's score** is its mean over the questions.
-- **Thought** is the share of a model's answers that its lab's API counted thinking tokens for. They are scored like any other, though the prompt warns that they are thrown out (Zach's choice).
+- **Thought** is the share of a model's answers that its lab's API counted thinking tokens for. They are scored like any other (Zach's choice).
 - **One common set:** every reported figure, score and cost alike, is over the same questions for every model. The Opus chart has a common set of its own: the questions that no Opus refused, so that it can show one the ranking leaves out. A question dropped for one model is dropped for all, from its score and its cost.
 - **Who is reported:** a model that has answered every question that no model refused, so models are compared on the same ones.
 - **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The tokens of dropped questions aren't in it.
