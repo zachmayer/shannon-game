@@ -59,8 +59,8 @@ One of the ten continuations is the real one.
 Rank the continuations from the most likely authentic continuation down. Write out each one exactly as given.
 
 Do NOT think before you answer, not even briefly: no reasoning, no internal scratchpad, no checking. \
-This measures your first instinct, so an answer that follows any thinking is thrown out, even a correct one. \
-This is not a trick question. Start writing the ranking immediately."""
+This measures your first instinct, so an answer that follows any thinking confounds the measurement, \
+even a correct one. This is not a trick question. Start writing the ranking immediately."""
 LAST = "No thinking. Write the ranking now."  # the prompt's last line, after the continuations
 
 
