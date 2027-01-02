@@ -21,7 +21,7 @@
   - Zach, the benchmark's author, chose one writer he is confident doesn't write with AI (2026-12-07).
   - The game strips their links: a link's text stays, and its address goes.
   - This repo's license doesn't cover them. [Zvi's terms](https://thezvi.substack.com/about) let anyone republish a post that names its author and links back to it, and each file does both.
-- **Open model:** Gemma 4 31B, which writes the decoys. It's the best of Everything is Tokens' 64 open models on these posts, with a score of 0.774 on a scale of 0 to 1.
+- **Open model:** Gemma 4 31B, which writes the decoys. It's the best of Everything is Tokens' open models on these posts, with a score of 0.768 on a scale of 0 to 1.
 - **Closed models:** [`inputs/models.toml`](inputs/models.toml), every text model the OpenAI, Anthropic and Gemini APIs list that can play, each with its release date and list prices, and its training cutoff where it needs one: 52 models on 2027-01-01. Twenty-three more are asked through OpenRouter ([below](#through-openrouter)). Left out:
   - OpenAI's Pro tier (Zach, 2026-12-07 and 2026-12-11): its models would cost more than all the others together.
   - Models only some accounts may use: Claude Mythos, and OpenAI's cyber, law and life sciences models. Gemini 2.5 Flash-Lite and Gemini 4 Argon, which Google's API says are no longer available to new users (2026-12-07 and 2026-12-08). Google shut Argon down on 2026-12-15.
@@ -183,7 +183,7 @@ What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 - **One common set:** every reported figure, score and cost alike, is over the same questions for every model. The Opus chart has a common set of its own: the questions that no Opus refused, so that it can show one the ranking leaves out. A question dropped for one model is dropped for all, from its score, its cost and the control.
 - **Who is reported:** a model that has answered every question that no model refused, so models are compared on the same ones. Its control answers are reported once it has answered every control question.
 - **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The tokens of dropped questions aren't in it. The control's cost isn't in it.
-- **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on as many posts as the month has, drawn from them with replacement, 10,000 times.
+- **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on as many posts as the month has, drawn from them with replacement, 10,000 times. A post counts for as many questions as it has.
 - **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
 - **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. OpenAI, Google and Anthropic have their own colors and markers, and the other labs share one. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray. A hollow marker is a model that thought before most of its answers. Opened on its own, the chart names the model under the pointer.
 
@@ -209,7 +209,7 @@ Code: `src/shannon_game/score.py`, `report.py` and `chart.py`.
 
 ## Results
 
-December 2026: 73 models answered the same 579 questions about 31 posts, 17 to 20 a post, and 115 of them again without the passage. They were asked on 2027-01-01, all but 20 through their labs' own APIs. The ranking is in the [README](README.md), and every figure here is made from `outputs/results/ranks.csv` and `models.csv`. November's results, and what they showed, are in [git](https://github.com/zachmayer/shannon-game/blob/498cde7/METHOD_DETAILS.md#results).
+December 2026: 73 models answered the same 579 questions about 31 posts, 17 to 20 a post, and 115 of them again without the passage. They were asked on 2027-01-01, 51 through their labs' own APIs and 22 through OpenRouter. The ranking is in the [README](README.md), and its figures here are made from `outputs/results/ranks.csv` and `models.csv`. Refusals, the models left out and the Opus chart come from `outputs/answers/`, which isn't in git. November's results, and what they showed, are in [git](https://github.com/zachmayer/shannon-game/blob/498cde7/METHOD_DETAILS.md#results).
 
 **The run**
 
@@ -245,7 +245,7 @@ Eight models were released in December and take part on their labs' training cut
 | Claude Sonnet 5.6 | 2026-12-21 | 20 | 0.452 | 0.463 | -0.011 | +0.002 ± 0.019 |
 
 - **No sign of a leak:** the largest gap, Muse Glimmer 1.5's, is 1.4 standard deviations above the earlier models', and seven of those have one at least as large.
-- **What the check can't see:** a leak too small to move a score on 10 to 20 posts. Ergo 1.0 came out on December 1, before every post.
+- **What the check can't see:** a leak too small to move a score on 10 to 20 posts. Ergo 1.0 came out on December 1, the day of the first post, so there is no earlier group to compare.
 
 **Other measures**
 
@@ -276,12 +276,12 @@ Eight models were released in December and take part on their labs' training cut
 
 Zach chose these on 2026-12-08, with Claude's tests to go by: twelve closed models asked 107 such questions about November's posts, at a `low` thinking setting.
 
-- **Random places, ten a post.** The last run asked each post's twenty hardest words. 36 of 38 models ranked the real word below most of the others there, so one that guessed more at random scored higher.
+- **Random places,** ten a post in November and 20 since. The last run asked each post's twenty hardest words. 36 of 38 models ranked the real word below most of the others there, so one that guessed more at random scored higher.
 - **Phrases of six tokens,** whole words, with links stripped.
 - **Guesses at temperature 1,** the open model's own distribution. Hotter ones give the real phrase away: with the passage hidden, eight models ranked it above 72% of the other candidates at temperature 1.25 and 57% at 1, where chance is 50%.
 - **The last 900 characters.** Models rank nearly the same shown the whole post: the two orders' correlation was 0.98, on one-word questions.
 - **A short prompt that says what the task is:** the passage is an excerpt, and one continuation is real.
-- **The least thinking, asked for plainly:** each lab's documented settings, and a line in the prompt. The line is from [Anpaure's index](https://github.com/anpaure/pretraining-index). It stopped Gemini 4 Neon, which thought before nearly every answer when told "Don't think, just answer." Gemini 3.1 Pro still thought before 15 of 22 answers: its API has no off switch.
+- **The least thinking, asked for plainly:** each lab's documented settings, and a line in the prompt. November's line was from [Anpaure's index](https://github.com/anpaure/pretraining-index). It stopped Gemini 4 Neon, which thought before nearly every answer when told "Don't think, just answer." Gemini 3.1 Pro still thought before 15 of 22 answers: its API has no off switch.
 - **Weighted rho.** It told the most pairs of models apart. Its weights are hyperbolic: the top places count most, and every place counts.
 
   | Measure | Pairs told apart, of 66 | Rank correlation with Anpaure's index |
@@ -307,5 +307,5 @@ Zach chose these on 2026-12-08, with Claude's tests to go by: twelve closed mode
    - **No loop.** A question refused later, by another model, is dropped for all and not replaced.
    - **Spares:** `PLACES` leaves ten a post, which is too few if a model that refuses 40% stays in.
 3. **More posts.** A month is all there is: 31 in December. GPT-5, 5 mini, 5 nano and o3 aren't asked about them: OpenAI retired them on 2026-12-11.
-4. **One family of guesses.** Every one is Gemma 4 31B's, a Google model, so the score could mix prediction with how a model takes Gemma's phrases. November shows no sign that it favors Google ([Results](#results)). Nor does a rerun of 26 models on Qwen 4 35B A3B's guesses ([PR #2](https://github.com/zachmayer/shannon-game/pull/2), 2026-12-25): the same four Geminis stay on the Pareto frontier, the two rankings correlate at 0.98, and Google's scores change by 0.003 less than the other labs' (95% interval -0.024 to +0.017). So Gemma stays the only writer (Zach, 2026-12-26).
+4. **One family of guesses.** Every one is Gemma 4 31B's, a Google model, so the score could mix prediction with how a model takes Gemma's phrases. Neither month shows a sign that it favors Google ([Results](#results)). Nor does a rerun of 26 models on Qwen 4 35B A3B's guesses ([PR #2](https://github.com/zachmayer/shannon-game/pull/2), 2026-12-25): the same four Geminis stay on the Pareto frontier, the two rankings correlate at 0.98, and Google's scores change by 0.003 less than the other labs' (95% interval -0.024 to +0.017). So Gemma stays the only writer (Zach, 2026-12-26).
 5. **A bridge to cross-entropy.** Open chat models could take the same test, to place closed models on Everything is Tokens' scale.

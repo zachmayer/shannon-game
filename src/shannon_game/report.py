@@ -58,7 +58,7 @@ NO_ANSWER_NOTE = (
 # The README's mark on a model released once the documents' month had begun, and what it means.
 LATE = "\\*"
 LATE_NOTE = (
-    f"Some models (marked with a {LATE}) technically came out after some of these posts, but I included them "
+    f"Some models (marked with a {LATE}) came out after the month began, but I included them "
     "because their labs say their training data ends before the first one."
 )
 SUPPOSED = "†"  # and on one let in by Zach's guess at its cutoff
@@ -155,6 +155,11 @@ def document_scores(rows: list[Rank]) -> pd.DataFrame:
     return scored(rows).groupby(["doc_id", "model"])["score"].mean().unstack()
 
 
+def question_counts(rows: list[Rank]) -> pd.Series:
+    """How many questions each document has, in document_scores' order."""
+    return scored(rows).groupby(["doc_id", "model"]).size().unstack().iloc[:, 0]
+
+
 def model_table(
     rows: list[Rank], hidden_rows: list[Rank], models: list[ClosedModel], refused: dict[str, int]
 ) -> pd.DataFrame:
@@ -172,7 +177,8 @@ def model_table(
             "usd_per_1000": 1000 * by_model["usd"].sum() / by_model["doc_id"].nunique(),
         }
     )
-    table["low"], table["high"] = score.intervals(document_scores(rows)[table.index].to_numpy())
+    by_document = document_scores(rows)[table.index]
+    table["low"], table["high"] = score.intervals(by_document.to_numpy(), question_counts(rows).to_numpy())
     table["no_passage"] = scored(hidden_rows).groupby("model")["score"].mean()
     table["refused"] = [refused[name] for name in table.index]
     by_name = {model.name: model for model in models}
@@ -225,7 +231,10 @@ def swap_gap(rows: list[Rank], order: list[str]) -> float:
     """How close in score two models must be for another month's documents to plausibly swap them: twice the
     standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs.
     order is the models, best first."""
-    return float(2 * document_scores(rows)[order].diff(axis=1).sem().median())
+    counts = question_counts(rows)
+    gaps = document_scores(rows)[order].diff(axis=1)
+    off = gaps - gaps.mul(counts, axis=0).sum() / counts.sum()  # how far each document's gap is from the gap
+    return float(2 * off.mul(counts / counts.mean(), axis=0).sem().median())
 
 
 def block(

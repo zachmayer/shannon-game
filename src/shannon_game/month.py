@@ -39,7 +39,7 @@ class OpenModel:
     start_token: str  # what it reads before a text
 
 
-# The best open model on Everything is Tokens' November 2026 posts. The "!" lets Modal give it no other GPU.
+# The best open model on Everything is Tokens' December 2026 posts. The "!" lets Modal give it no other GPU.
 GEMMA = OpenModel(
     "gemma-4-31b", "google/gemma-4-31B", "5bbc2fb1c1b2c611d06e3d9f23c170ba21659d89", "H100!", "<bos>"
 )

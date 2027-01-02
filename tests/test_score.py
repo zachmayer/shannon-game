@@ -72,6 +72,17 @@ def test_an_interval_is_the_middle_of_a_models_mean_scores_on_documents_drawn_ag
     assert (low, high) == pytest.approx((scores.mean() - reach, scores.mean() + reach), abs=0.0005)
 
 
+def test_a_document_counts_for_as_many_questions_as_it_has() -> None:
+    scores = np.random.default_rng(1).normal(0.4, 0.1, size=(22, 1))
+    same = score.intervals(scores, np.full(22, 7))
+    assert np.allclose(same, score.intervals(scores))
+    mostly = np.where(np.arange(22) == 0, 1e9, 1)  # nearly every draw with the first document is its score
+    low, high = score.intervals(scores, mostly)
+    assert scores[0, 0] == pytest.approx(low[0], abs=0.001) or scores[0, 0] == pytest.approx(
+        high[0], abs=0.001
+    )
+
+
 def test_every_model_gets_the_same_draws_every_time() -> None:
     scores = np.random.default_rng(1).normal(0.4, 0.1, size=(22, 1))
     low, high = score.intervals(np.hstack([scores, scores + 0.1]))

@@ -35,11 +35,14 @@ def score(given: Sequence[int] | None) -> float:
     return float(np.sum(weight * x * y) / np.sqrt(np.sum(weight * x**2) * np.sum(weight * y**2)))
 
 
-def intervals(scores: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """The low and high ends of each model's interval, from its scores: a row a document, a column a model.
+def intervals(scores: np.ndarray, questions: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """The low and high ends of each model's interval, from its mean scores: a row a document, a column a
+    model. questions is how many each document has, if they differ: a document counts for as much as it has.
     It is a bootstrap: the middle LEVEL of the model's mean scores on as many documents, drawn from these with
     replacement, DRAWS times. Every model gets the same draws, and every run."""
     count = len(scores)
     drawn = np.random.default_rng(0).integers(count, size=(DRAWS, count))
-    low, high = np.quantile(scores[drawn].mean(axis=1), [(1 - LEVEL) / 2, (1 + LEVEL) / 2], axis=0)
+    weight = np.ones(count) if questions is None else questions
+    means = (scores * weight[:, None])[drawn].sum(axis=1) / weight[drawn].sum(axis=1)[:, None]
+    low, high = np.quantile(means, [(1 - LEVEL) / 2, (1 + LEVEL) / 2], axis=0)
     return low, high
