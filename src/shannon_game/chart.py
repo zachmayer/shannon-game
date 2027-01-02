@@ -30,7 +30,6 @@ LEADER = 8  # how far off a label is, in points, before a thin line joins it to 
 MOSTLY = 0.5  # the share of its answers a model thought before, from which its marker is hollow
 HOLLOW = "Thinks before it answers"  # the legend's words for that
 ALPHA = 0.8  # points and intervals, so where two overlap both show
-DIME = 0.1
 # The labs: each has its own color and its own marker, so neither carries the lab alone. The diamond and
 # the square are sized to cover what the circle does.
 LAB_STYLES = {
@@ -60,14 +59,12 @@ def contenders(models: DataFrame) -> list[str]:
     return list(by_cost.index[by_cost["high"] >= by_cost["score"].cummax()])
 
 
-def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, source: str | None) -> str:
-    """An SVG scatter of score against usd_per_1000, the cost per 1,000 of the unit (documents, or
-    questions), one point per row (index: the model; columns score, low, high, usd_per_1000, lab, and
-    released and thought if known), the frontier as a step line. The contenders have their intervals, low to
-    high, and are named. A model that thought before most of its answers has a hollow marker. Each point's
-    title says which model it is: a browser shows it when the pointer is on the point. The log scale spreads
-    out the cheap models. The SVG's text is byte-identical for the same rows and labels. Its metadata names
-    the source it was drawn from, if given: an address that draws it again."""
+def cost_chart(models: DataFrame) -> str:
+    """An SVG scatter of score against usd_per_1000, one point per row (index: the model; columns score, low,
+    high, usd_per_1000, lab, released and thought), the frontier as a step line. The contenders have their
+    intervals, low to high, and are named. A model that thought before most of its answers has a hollow
+    marker. Each point's title says which model it is: a browser shows it when the pointer is on the point.
+    The log scale spreads out the cheap models. The SVG's text is byte-identical for the same rows."""
     points = {
         name: (cost, score)
         for name, cost, score in zip(models.index, models["usd_per_1000"], models["score"], strict=True)
@@ -97,10 +94,10 @@ def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, sour
         axes.plot([], [], marker, markersize=size, color=color, alpha=ALPHA, label=lab)  # for the legend
         for row in models[group == lab].itertuples():
             gid = f"model_{len(titles) + 1}"
-            released = f", released {row.released}" if "released" in models.columns else ""
+            hollow = row.thought >= MOSTLY
             titles[gid] = (
                 f"{row.Index}: score {row.score:.3f} ({row.low:.3f} to {row.high:.3f}), "
-                f"{dollars(row.usd_per_1000)} per 1,000 {unit}, {row.lab}{released}"
+                f"${row.usd_per_1000:,.2f} per 1,000 documents, {row.lab}, released {row.released}"
             )
             if row.Index in named:
                 at, ends = [row.usd_per_1000] * 2, [row.low, row.high]
@@ -122,17 +119,17 @@ def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, sour
                 row.score,
                 marker,
                 markersize=size,
-                markerfacecolor=SURFACE if thinks(row) else color,
+                markerfacecolor=SURFACE if hollow else color,
                 markeredgecolor=color,
-                markeredgewidth=1.5 if thinks(row) else 0,
+                markeredgewidth=1.5 if hollow else 0,
                 alpha=ALPHA,
                 zorder=2,
                 gid=gid,
             )
-    if any(thinks(row) for row in models.itertuples()):
+    if (models["thought"] >= MOSTLY).any():
         axes.plot([], [], "o", markersize=7, color=MUTED, markerfacecolor=SURFACE, label=HOLLOW)
-    axes.set_xlabel(x_label, color=INK)
-    axes.set_ylabel(y_label, color=INK)
+    axes.set_xlabel("Cost per 1,000 documents, at API list prices", color=INK)
+    axes.set_ylabel("Score", color=INK)
     axes.tick_params(colors=MUTED)
     axes.grid(color="#e5e5e5", linewidth=0.5)
     axes.set_axisbelow(True)
@@ -149,12 +146,7 @@ def cost_chart(models: DataFrame, *, unit: str, x_label: str, y_label: str, sour
         to_marker(axes, interval, point, ends, marker_reach)
     figure.canvas.draw()  # the legend takes its place, so labels can keep off it
     label_models(axes, models.loc[named], frontier, list(points.values()), drawn_lines(axes))
-    return svg(figure, titles, source)
-
-
-def thinks(row: object) -> bool:
-    """Whether a row of cost_chart's is of a model that thought before most of its answers."""
-    return getattr(row, "thought", 0.0) >= MOSTLY
+    return svg(figure, titles)
 
 
 def opus_chart(models: DataFrame) -> str:
@@ -193,7 +185,7 @@ def opus_chart(models: DataFrame) -> str:
         axes.spines[side].set_color(RULE)
     axes.margins(x=0.06, y=0.15)  # room for the labels
     figure.tight_layout()
-    return svg(figure, {}, None)
+    return svg(figure, {})
 
 
 def reach(marker: str) -> float:
@@ -277,18 +269,12 @@ def label_models(
             axes.plot(xs, ys, color=RULE, linewidth=0.5, zorder=1.2)
 
 
-def dollars(usd: float) -> str:
-    """An amount as a chart's title gives it: to the cent, or to two figures below a DIME."""
-    return f"${usd:,.2f}" if usd >= DIME else f"${usd:.2g}"
-
-
-def svg(figure: Figure, titles: dict[str, str], source: str | None) -> str:
-    """The same SVG text for the same figure, titles and source. The group with each id gets its title, which
-    a browser shows as a tooltip when the pointer is on what the group draws."""
+def svg(figure: Figure, titles: dict[str, str]) -> str:
+    """The same SVG text for the same figure and titles. The group with each id gets its title, which a
+    browser shows as a tooltip when the pointer is on what the group draws."""
     drawn = StringIO()
-    metadata = {"Date": None} if source is None else {"Date": None, "Source": source}
     with mpl.rc_context({"svg.hashsalt": "shannon-game", "svg.fonttype": "none"}):
-        figure.savefig(drawn, format="svg", metadata=metadata)
+        figure.savefig(drawn, format="svg", metadata={"Date": None})
     text = drawn.getvalue().replace("</style>", f"{HALO}</style>")
     for gid, title in titles.items():
         opened = f'<g id="{gid}">'

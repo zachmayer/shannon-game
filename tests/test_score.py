@@ -68,14 +68,14 @@ def test_an_order_and_its_reverse_cancel_out_so_a_random_one_scores_0_on_average
 def test_an_interval_is_the_middle_of_a_models_mean_scores_on_documents_drawn_again() -> None:
     scores = np.random.default_rng(1).normal(0.4, 0.1, size=(400, 1))
     reach = 1.2816 * scores.std() / 20  # the middle 80% of a normal distribution: the mean of 400 draws
-    (low,), (high,) = score.intervals(scores)
+    (low,), (high,) = score.intervals(scores, np.ones(400))
     assert (low, high) == pytest.approx((scores.mean() - reach, scores.mean() + reach), abs=0.0005)
 
 
 def test_a_document_counts_for_as_many_questions_as_it_has() -> None:
     scores = np.random.default_rng(1).normal(0.4, 0.1, size=(22, 1))
     same = score.intervals(scores, np.full(22, 7))
-    assert np.allclose(same, score.intervals(scores))
+    assert np.allclose(same, score.intervals(scores, np.ones(22)))
     mostly = np.where(np.arange(22) == 0, 1e9, 1)  # nearly every draw with the first document is its score
     low, high = score.intervals(scores, mostly)
     assert scores[0, 0] == pytest.approx(low[0], abs=0.001) or scores[0, 0] == pytest.approx(
@@ -85,7 +85,7 @@ def test_a_document_counts_for_as_many_questions_as_it_has() -> None:
 
 def test_every_model_gets_the_same_draws_every_time() -> None:
     scores = np.random.default_rng(1).normal(0.4, 0.1, size=(22, 1))
-    low, high = score.intervals(np.hstack([scores, scores + 0.1]))
+    low, high = score.intervals(np.hstack([scores, scores + 0.1]), np.ones(22))
     assert (low[1] - low[0], high[1] - high[0]) == pytest.approx((0.1, 0.1))
-    again = score.intervals(scores)
+    again = score.intervals(scores, np.ones(22))
     assert (low[0], high[0]) == pytest.approx((again[0][0], again[1][0]))

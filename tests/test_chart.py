@@ -13,7 +13,6 @@ from shannon_game.chart import (
     OTHER,
     contenders,
     cost_chart,
-    dollars,
     opus_chart,
     pareto,
 )
@@ -35,25 +34,15 @@ ROWS = pd.DataFrame(
         "high": [0.63, 0.88, 0.73, 0.68],
         "lab": ["Anthropic", "Anthropic", "OpenAI", "Google"],
         "released": ["2026-10-01", "2026-09-01", "2026-08-01", "2026-07-01"],
+        "thought": [0.0, 0.0, 0.0, 0.0],
     },
     index=["cheap", "best", "middle", "beaten & co"],  # & is escaped in SVG
 )
 
 
-def drawn(rows: pd.DataFrame, source: str | None = None) -> str:
-    """The month's chart of the rows."""
-    return cost_chart(
-        rows,
-        unit="documents",
-        x_label="Cost per 1,000 documents, at API list prices",
-        y_label="Score",
-        source=source,
-    )
-
-
 def test_the_chart_is_the_same_svg_every_time() -> None:
-    svg = drawn(ROWS)
-    assert drawn(ROWS) == svg
+    svg = cost_chart(ROWS)
+    assert cost_chart(ROWS) == svg
     frontier = ("cheap", "middle", "best")  # nothing is cheaper and better
     for name in frontier:
         assert f">{name}</text>" in svg
@@ -69,13 +58,13 @@ def test_the_chart_is_the_same_svg_every_time() -> None:
 
 
 def test_a_model_whose_interval_reaches_the_frontier_is_named_too() -> None:
-    svg = drawn(ROWS.assign(high=[0.63, 0.88, 0.73, 0.70]))
+    svg = cost_chart(ROWS.assign(high=[0.63, 0.88, 0.73, 0.70]))
     assert ">beaten &amp; co</text>" in svg
     assert svg.count('<g id="interval_') == len(ROWS)
 
 
 def test_every_point_has_one_title_saying_which_model_it_is() -> None:
-    titles = re.findall(r"<title>(.*?)</title>", drawn(ROWS))
+    titles = re.findall(r"<title>(.*?)</title>", cost_chart(ROWS))
     assert sorted(titles) == [
         "beaten &amp; co: score 0.650 (0.620 to 0.680), $60.00 per 1,000 documents, Google, "
         "released 2026-07-01",
@@ -86,17 +75,17 @@ def test_every_point_has_one_title_saying_which_model_it_is() -> None:
 
 
 def test_a_lab_without_a_style_of_its_own_is_drawn_as_another_lab() -> None:
-    svg = drawn(ROWS.assign(lab=["Anthropic", "DeepSeek", "OpenAI", "Google"]))
+    svg = cost_chart(ROWS.assign(lab=["Anthropic", "DeepSeek", "OpenAI", "Google"]))
     assert f">{OTHER}</text>" in svg
     assert "$90.00 per 1,000 documents, DeepSeek" in svg
-    assert OTHER not in drawn(ROWS)
+    assert OTHER not in cost_chart(ROWS)
 
 
 def test_only_a_model_that_mostly_thinks_has_a_hollow_marker_and_the_legend_says_so() -> None:
-    thought = drawn(ROWS.assign(thought=[0.0, 0.09, 1.0, 0.0]))
+    thought = cost_chart(ROWS.assign(thought=[0.0, 0.09, 1.0, 0.0]))
     assert f">{HOLLOW}</text>" in thought
-    plain = drawn(ROWS.assign(thought=[0.0, 0.09, 0.0, 0.0]))
-    assert plain == drawn(ROWS)
+    plain = cost_chart(ROWS.assign(thought=[0.0, 0.09, 0.0, 0.0]))
+    assert plain == cost_chart(ROWS)
     assert HOLLOW not in plain
     marker = r'<g id="model_\d+"><title>middle:.*?</g>\s*</g>'
     hollow, filled = (re.search(marker, svg, re.DOTALL) for svg in (thought, plain))
@@ -111,24 +100,6 @@ def test_the_opus_chart_names_each_model_with_its_score() -> None:
     assert opus_chart(rows) == svg
     for text in ("Opus 5.5", "0.600", "Opus 5", "0.850"):
         assert f">{text}</text>" in svg
-
-
-def test_a_chart_without_release_dates_names_its_source_and_its_unit() -> None:
-    svg = cost_chart(
-        ROWS.drop(columns="released").assign(usd_per_1000=[0.0126, 9.0, 4.0, 6.0]),
-        unit="questions",
-        x_label="Cost per 1,000 questions",
-        y_label="Score on 200 questions",
-        source="https://example.com/v1.svg?q=200",
-    )
-    titles = re.findall(r"<title>(.*?)</title>", svg)
-    assert "cheap: score 0.600 (0.570 to 0.630), $0.013 per 1,000 questions, Anthropic" in titles
-    assert "<dc:source>https://example.com/v1.svg?q=200</dc:source>" in svg
-    assert ">Score on 200 questions</text>" in svg
-
-
-def test_an_amount_is_to_the_cent_or_two_figures_below_a_dime() -> None:
-    assert [dollars(usd) for usd in (1234.5, 0.1, 0.0999, 0.0126)] == ["$1,234.50", "$0.10", "$0.1", "$0.013"]
 
 
 def beats(a: tuple[float, float], b: tuple[float, float]) -> bool:

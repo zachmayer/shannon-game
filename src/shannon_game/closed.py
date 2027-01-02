@@ -62,11 +62,6 @@ class ClosedModel:
         provider, name = self.api.split(":", 1)
         return OPENROUTER_LABS[name.split("/")[0]] if provider == OPENROUTER else LABS[provider]
 
-    @property
-    def direct(self) -> bool:
-        """Whether its lab's own API is asked, not OpenRouter."""
-        return not self.api.startswith(f"{OPENROUTER}:")
-
     def trained_before(self, day: date) -> bool:
         """Whether its training data ends before the day: it was released before then, or its lab states
         a cutoff before then, or Zach supposes one."""

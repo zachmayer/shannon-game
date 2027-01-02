@@ -308,14 +308,7 @@ def report(
     )
     README.write_text(readme, encoding="utf-8")
     CHART.parent.mkdir(parents=True, exist_ok=True)
-    chart = cost_chart(
-        table,
-        unit="documents",
-        x_label="Cost per 1,000 documents, at API list prices",
-        y_label="Score",
-        source=None,
-    )
-    CHART.write_text(chart, encoding="utf-8")
+    CHART.write_text(cost_chart(table), encoding="utf-8")
     opus = opus_table(opuses, documents, questions)
     if len(opus) > 1:
         OPUS_CHART.write_text(opus_chart(opus), encoding="utf-8")

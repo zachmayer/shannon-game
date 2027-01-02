@@ -10,7 +10,7 @@ from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 from pydantic_ai.models import Model
 from pydantic_ai.models.anthropic import AnthropicModel
-from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
+from pydantic_ai.models.openai import OpenAIResponsesModel
 from pydantic_ai.models.openrouter import OpenRouterModel, OpenRouterModelSettings
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -136,11 +136,7 @@ def make_agent(model: Model | str) -> Agent[None, str]:
         # framing_announcement never: a model is told the prompt and nothing else. Pydantic AI otherwise adds
         # a paragraph of its own, for Claude Sonnet 4.6 always and for most of Claude and Gemini once an
         # answer is sent back.
-        # openai_store False: OpenAI keeps no copy of the question or its answer, which the paid service owes
-        # its customers' text. The other labs ignore it.
-        model_settings=OpenAIResponsesModelSettings(
-            thinking=False, max_tokens=MAX_TOKENS, framing_announcement="never", openai_store=False
-        ),
+        model_settings={"thinking": False, "max_tokens": MAX_TOKENS, "framing_announcement": "never"},
         # a rate limit, an overloaded or failing server, a dropped connection: wait and try again
         capabilities=[RetryOnModelErrors(max_attempts=TRIES, max_delay=WAIT)],
     )
