@@ -8,6 +8,7 @@ from hypothesis import strategies as st
 from matplotlib.transforms import Bbox
 
 from shannon_game.chart import (
+    HOLLOW,
     LAB_STYLES,
     OTHER,
     contenders,
@@ -89,6 +90,19 @@ def test_a_lab_without_a_style_of_its_own_is_drawn_as_another_lab() -> None:
     assert f">{OTHER}</text>" in svg
     assert "$90.00 per 1,000 documents, DeepSeek" in svg
     assert OTHER not in drawn(ROWS)
+
+
+def test_only_a_model_that_mostly_thinks_has_a_hollow_marker_and_the_legend_says_so() -> None:
+    thought = drawn(ROWS.assign(thought=[0.0, 0.09, 1.0, 0.0]))
+    assert f">{HOLLOW}</text>" in thought
+    plain = drawn(ROWS.assign(thought=[0.0, 0.09, 0.0, 0.0]))
+    assert plain == drawn(ROWS)
+    assert HOLLOW not in plain
+    marker = r'<g id="model_\d+"><title>middle:.*?</g>\s*</g>'
+    hollow, filled = (re.search(marker, svg, re.DOTALL) for svg in (thought, plain))
+    assert hollow is not None
+    assert filled is not None
+    assert hollow[0] != filled[0]
 
 
 def test_the_opus_chart_names_each_model_with_its_score() -> None:

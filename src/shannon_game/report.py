@@ -48,7 +48,9 @@ MODEL_COLUMNS = [
 ]
 NOT_YET = "No closed model has answered every question yet."
 ONE_PERCENT = 0.01
-THOUGHT_NOTE = "Some models thought some of the time, despite being asked not to."
+THOUGHT_NOTE = (
+    "Some models thought some of the time, despite being asked not to. I scored those answers like the rest."
+)
 NO_ANSWER_NOTE = (
     "No answer is how often a model ran out of output or never gave a full ranking. Each of those scores 0, "
     "so a high share pulls its score down."
@@ -98,6 +100,18 @@ def ranks(
         )
         for question, answer in answers.items()
     ]
+
+
+def opus_table(
+    opuses: list[ClosedModel], documents: dict[str, Document], questions: list[Question]
+) -> pd.DataFrame:
+    """The Opus chart's rows, each Claude Opus that answered them all, one left out of the ranking included:
+    on the questions that no Opus refused, so they are compared on the same ones, though fewer than the
+    ranking's."""
+    common = cache.unrefused(opuses, documents, questions)
+    answers = [ranks(model, documents, common, shown=True) for model in opuses]
+    rows = [row for answered in answers if len(answered) == len(common) for row in answered]
+    return model_table(rows, [], opuses, {model.name: 0 for model in opuses}) if rows else pd.DataFrame()
 
 
 def write_ranks(rows: list[Rank]) -> None:
@@ -251,6 +265,7 @@ def report(
 ) -> pd.DataFrame | None:
     """Write ranks.csv, models.csv, the README's blocks and its chart. Returns models.csv's table: None if
     no model has answered every question yet."""
+    opuses = [model for model in models if model.name.startswith(OPUS)]
     left_out = [model for model in models if model.left_out]
     models = [model for model in models if not model.left_out]
     scored_questions = cache.unrefused(models, documents, questions)
@@ -292,7 +307,7 @@ def report(
         source=None,
     )
     CHART.write_text(chart, encoding="utf-8")
-    opus = table[table.index.str.startswith(OPUS)]
+    opus = opus_table(opuses, documents, questions)
     if len(opus) > 1:
         OPUS_CHART.write_text(opus_chart(opus), encoding="utf-8")
     return table

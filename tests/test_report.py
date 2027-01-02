@@ -135,6 +135,22 @@ def test_a_model_left_out_is_named_and_what_it_refused_stays_in_for_the_others()
 
 
 @pytest.mark.usefixtures("run")
+def test_the_opus_chart_shows_a_left_out_opus_on_the_questions_no_opus_refused() -> None:
+    gone = replace(CLAUDE, name="claude-opus-1", left_out="it refused a lot")
+    here = replace(CLAUDE, name="claude-opus-2", released=date(2026, 9, 2))
+    gave = Answer(None, f"{cache.REFUSED}: no", 1, Usage(1000, 0, 0, 0, 0), [])
+    cache.save(gone, DOCUMENTS[FIRST.doc_id], {FIRST: gave, SECOND: answer(SECOND, (1, 2, 3), 0)})
+    save(gone, {THIRD: (1, 2, 3, 4)})
+    save(here, {FIRST: (4, 3, 2, 1), SECOND: (1, 2, 3), THIRD: (4, 3, 2, 1)})
+    opus = report.opus_table([gone, here], DOCUMENTS, QUESTIONS)
+    assert opus["questions"].to_dict() == {"claude-opus-1": 2, "claude-opus-2": 2}
+    assert opus["score"].to_dict() == pytest.approx({"claude-opus-1": 1, "claude-opus-2": 0})
+    report.report([gone, here, GPT], DOCUMENTS, QUESTIONS)
+    assert "Opus 1<" in report.OPUS_CHART.read_text()
+    assert "claude-opus-1 " not in report.CLOSED_SCORES.read_text()
+
+
+@pytest.mark.usefixtures("run")
 def test_a_control_question_any_model_refused_is_dropped_from_the_control_alone() -> None:
     gave = Answer(None, f"{cache.REFUSED}: no", 1, Usage(1000, 0, 0, 0, 0), [])
     cache.save(control(GPT), DOCUMENTS[FIRST.doc_id], {FIRST: gave})

@@ -179,13 +179,13 @@ What a model makes of the candidates alone: `make answers ... NO_PASSAGE=1`.
 - **An answer's score** is Spearman's rank correlation between the model's order and the official one, with each candidate weighted by 1/its official place. It is 1 for the official order, 0 on average for a random one, and -1 for the official one reversed.
 - **No ranking** scores 0.
 - **A model's score** is its mean over the questions.
-- **Thought** is the share of a model's answers that its lab's API counted thinking tokens for.
-- **One common set:** every reported figure, score and cost alike, is over the same questions for every model. A question dropped for one model is dropped for all, from its score, its cost and the control.
+- **Thought** is the share of a model's answers that its lab's API counted thinking tokens for. They are scored like any other, though the prompt warns that they are thrown out (Zach's choice).
+- **One common set:** every reported figure, score and cost alike, is over the same questions for every model. The Opus chart has a common set of its own: the questions that no Opus refused, so that it can show one the ranking leaves out. A question dropped for one model is dropped for all, from its score, its cost and the control.
 - **Who is reported:** a model that has answered every question that no model refused, so models are compared on the same ones. Its control answers are reported once it has answered every control question.
 - **Cost per 1,000 documents:** what the model's answers cost, from the tokens its API reports at the list prices in `inputs/models.toml`, over the posts it was asked about, times 1,000. The tokens of dropped questions aren't in it. The control's cost isn't in it.
 - **Confidence interval:** 80%, a bootstrap over posts. It runs from the 10th to the 90th percentile of the model's mean scores on as many posts as the month has, drawn from them with replacement, 10,000 times.
 - **Could swap:** the README says how close two models must be for another month's posts to plausibly swap them. It is twice the standard error of the gap between neighbours in the ranking, the median over the neighbouring pairs, with posts as the unit.
-- **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. OpenAI, Google and Anthropic have their own colors and markers, and the other labs share one. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray. Opened on its own, the chart names the model under the pointer.
+- **Chart:** score against cost per 1,000 documents, on a log scale, with the Pareto frontier: the models that no other model beats on both. OpenAI, Google and Anthropic have their own colors and markers, and the other labs share one. The frontier's models have their confidence intervals, and names in bold. So does any model whose interval reaches as high as the frontier at its cost, with its name in gray. A hollow marker is a model that thought before most of its answers. Opened on its own, the chart names the model under the pointer.
 
 What `make report` writes:
 
@@ -260,7 +260,7 @@ Eight models were released in December and take part on their labs' training cut
 - **OpenAI's losses** are per token on its own code, from [Perplexity and Intelligence](https://openai.com/index/perplexity-and-intelligence/). This ranking has the same order but puts GPT-5.5 a hair (0.001) before GPT-5.6 Sol.
 - **Google and Gemma:** against the line through the 35 models' scores here and on Anpaure's index, Google's nine models average 0.021 below it, Anthropic's twelve 0.008 above and OpenAI's fourteen 0.006 above. So there is no sign that Gemma's guesses favor Google.
 
-**Opus over time:** Opus 5.6 scores 0.100 above Opus 4.1, 16 months older, and nearly all of it came after Opus 5, in July 2026. From 4.1 to 5 the scores run between 0.38 and 0.44. Opus 4.1 answers by a tool call, unlike the others, which could move its score.
+**Opus over time,** on the 438 questions no Opus refused: Opus 5.6 scores 0.101 above Opus 4.1, 16 months older, and nearly all of it came after Opus 5, in July 2026. From 4.1 to 5 the scores run between 0.38 and 0.45, and 4.7 (0.401) and 4.8 (0.378) are the lowest. Opus 4.1 answers by a tool call, unlike the others, which could move its score.
 
 **Repeatability**
 

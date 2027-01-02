@@ -120,7 +120,7 @@ You can [work through some examples](https://zachmayer.github.io/shannon-game/) 
 |     72 | nemotron-3.5-super-vl              |   0.196 |         <1% |        0% |                      $2.35 | NVIDIA            | 2026-10-15   |
 |     73 | gpt-5.4-nano                       |   0.139 |          2% |        0% |                      $4.59 | OpenAI            | 2026-03-17   |
 
-Some models thought some of the time, despite being asked not to. The ranking is noisy: models within about 0.03 of each other could swap.
+Some models thought some of the time, despite being asked not to. I scored those answers like the rest. The ranking is noisy: models within about 0.03 of each other could swap.
 
 No answer is how often a model ran out of output or never gave a full ranking. Each of those scores 0, so a high share pulls its score down.
 
@@ -142,6 +142,8 @@ Open the chart and hover over a point to see which model it is.
 ## Opus over time
 
 Each Claude Opus's score by its release date, with 80% confidence intervals. If Opus models have stayed about the same size, this shows how much more Anthropic gets out of a model that size. Opus 4.1 is the oldest I could run.
+
+The ranking leaves out Opus 4.7, because a safety filter refused so many of its questions. Here it's back: every Opus is scored on the 438 questions that none of them refused, so the scores differ a little from the ranking's.
 
 ![Claude Opus's score by release date](docs/charts/opus.svg)
 
