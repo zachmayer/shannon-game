@@ -302,7 +302,7 @@ Zach chose these on 2026-12-08, with Claude's tests to go by: twelve closed mode
 ## Open
 
 1. **The answer's schema.** It lists the ten candidates a second time, and may be what sets off Anthropic's filter ([Results](#results)). Before January's run, test asking every model without it: that may leave few refusals to resample.
-2. **Resampling what is refused** (Zach's choice, from January 2027's posts on). Ask the models that refuse most first: in December, Claude Opus 4.7 and 4.8. Replace a question that stays refused after two retries with a new place in the same post, then ask every other model the questions that are left, the same ones for all. This is a plan to use with judgment, not a rule:
+2. **Resampling what is refused** (Zach's choice, from January 2027's posts on). January's goal is Claude Opus 4.7 back in the ranking and a full set of questions for every model, so that neither the ranking nor the Opus chart needs a note about refusals. Ask the models that refuse most first: in December, Claude Opus 4.7 and 4.8. Replace a question that stays refused after two retries with a new place in the same post, then ask every other model the questions that are left, the same ones for all. This is a plan to use with judgment, not a rule:
    - **No model chooses the questions.** If one model's refusals would replace a lot of them, stop, and think about dropping that model from the ranking instead. The same goes for a model that often runs out of output.
    - **No loop.** A question refused later, by another model, is dropped for all and not replaced.
    - **Spares:** `PLACES` leaves ten a post, which is too few if a model that refuses 40% stays in.
