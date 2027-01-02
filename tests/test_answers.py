@@ -1,6 +1,5 @@
 import asyncio
 import json
-import re
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -11,7 +10,7 @@ from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, Text
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from stand_ins import candidates, labs_answer, post
 
-from shannon_game.answers import AGAIN, ASKING, Answer, cache, control, control_questions, engine
+from shannon_game.answers import AGAIN, ASKING, Answer, cache, engine
 from shannon_game.answers.run import ROUGH_OUTPUT, Run
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.phrases import PASSAGE
@@ -46,12 +45,6 @@ def test_a_prompt_is_the_task_the_passage_and_the_candidates() -> None:
         f"<continuations>\n{listed}\n</continuations>\n\n"
         "No thinking. Write the ranking now."
     )
-
-
-def test_the_controls_prompt_is_the_same_without_the_passage() -> None:
-    unseen = re.sub("<passage>.*</passage>\n\n", "", engine.prompt(FIRST, TEXT), flags=re.DOTALL)
-    unseen = unseen.replace("The passage below is", "A passage, which isn't shown, is")
-    assert engine.prompt(FIRST, None) == unseen
 
 
 def test_a_passage_is_the_last_900_characters_from_the_first_word_that_starts_in_them() -> None:
@@ -237,31 +230,3 @@ def test_a_plan_guesses_a_runs_cost_from_the_prompts() -> None:
     run = Run([CLAUDE], DOCUMENTS, [replace(FIRST, official=("x" * 3_000_000, "you"))], PLENTY)
     usd = 4 + 20 * ROUGH_OUTPUT / 1e6  # about a million tokens read, at $4 a million, and an answer at $20
     assert run.plan() == f"claude: 1 questions to ask, roughly ${usd:.2f}"
-    assert run.control().plan() == f"claude.no-passage: 1 questions to ask, roughly ${usd:.2f}"
-
-
-def test_the_control_asks_every_fifth_question_of_each_document_in_the_texts_order() -> None:
-    first = [Question("web_a", cut, OFFICIAL) for cut in (60, 10, 30, 20, 50, 40)]
-    second = [Question("web_b", cut, OFFICIAL) for cut in (5, 6)]
-    assert [(question.doc_id, question.cut) for question in control_questions([*first, *second])] == [
-        ("web_a", 10),
-        ("web_a", 60),
-        ("web_b", 5),
-    ]
-
-
-def test_the_control_is_asked_without_the_passage_and_its_answers_are_kept_apart(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    read: list[str] = []
-
-    def rank(_api: str, prompt: str) -> list[str]:
-        read.append(prompt)
-        return candidates(prompt)
-
-    labs_answer(monkeypatch, rank)
-    assert asyncio.run(Run([CLAUDE], DOCUMENTS, [FIRST, SECOND], PLENTY).control().ask()) == []
-    assert read == [engine.prompt(FIRST, None)]  # the first question alone
-    assert Path("outputs/answers/web_a/claude.no-passage.json").exists()
-    assert list(cache.cached(control(CLAUDE), DOCUMENTS, [FIRST])) == [FIRST]
-    assert cache.cached(CLAUDE, DOCUMENTS, [FIRST]) == {}  # the model itself has answered nothing

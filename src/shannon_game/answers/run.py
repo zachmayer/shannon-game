@@ -2,12 +2,12 @@
 spent its cap."""
 
 import asyncio
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import ModelAPIError
 
-from shannon_game.answers import cache, control, control_questions, engine
+from shannon_game.answers import cache, engine
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.month import Document
 from shannon_game.questions import Question, by_document
@@ -23,20 +23,14 @@ class Run:
     cap: float  # dollars at list prices: no question is asked once the run has spent this
     concurrency: int = 4  # documents asked about at once, per model
     again: bool = False  # also ask the questions a model gave no ranking for
-    shown: bool = True  # whether the models read the passage: False for the no-passage control
     spent: float = 0.0
-
-    def control(self) -> "Run":
-        """The no-passage control of this run."""
-        models = [control(model) for model in self.models]
-        return replace(self, models=models, questions=control_questions(self.questions), shown=False)
 
     def missing(self, model: ClosedModel) -> list[Question]:
         """The questions left to ask the model."""
         return cache.missing(model, self.documents, self.questions, again=self.again)
 
     def prompt(self, question: Question) -> str:
-        return engine.prompt(question, self.documents[question.doc_id].text if self.shown else None)
+        return engine.prompt(question, self.documents[question.doc_id].text)
 
     def plan(self) -> str:
         """What the run will ask, to read before it starts: the questions left for each model, and roughly

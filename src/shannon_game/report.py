@@ -2,8 +2,7 @@
 outputs/results/ranks.csv, one row per model and question, from which any measure can be made again;
 outputs/results/models.csv, one row per model; and the README's table of the Pareto frontier, and its
 ranking with a chart of score against cost. A question that any model refused is dropped for them all. A
-model is reported once it has answered every other question: models are compared on the same ones. Its
-answers to the no-passage control are reported beside them, and never scored with them."""
+model is reported once it has answered every other question: models are compared on the same ones."""
 
 import csv
 from dataclasses import astuple, dataclass, fields
@@ -12,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from shannon_game import closed, score
-from shannon_game.answers import cache, control, control_questions
+from shannon_game.answers import cache
 from shannon_game.chart import cost_chart, opus_chart, pareto
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.month import Document
@@ -28,9 +27,8 @@ OPUS = "claude-opus-"
 CHART_URL = "https://github.com/zachmayer/shannon-game/raw/main/docs/charts/all.svg"
 # The README's blocks: each goes between markers of its name, <!-- results:start --> and <!-- results:end -->.
 RESULTS, FRONTIER = "results", "frontier"
-SHOWN, HIDDEN = "shown", "hidden"  # ranks.csv's passage column: whether the model read it
 TOKENS = [field.name for field in fields(Usage)]
-RANK_COLUMNS = ["model", "doc_id", "cut", "passage", "ranks", "requests", *TOKENS, "usd"]
+RANK_COLUMNS = ["model", "doc_id", "cut", "ranks", "requests", *TOKENS, "usd"]
 MODEL_COLUMNS = [
     "questions",
     "unranked",
@@ -39,7 +37,6 @@ MODEL_COLUMNS = [
     "low",
     "high",
     "thought",
-    "no_passage",
     "usd",
     "usd_per_1000",
     "lab",
@@ -75,24 +72,20 @@ class Rank:
     model: str
     doc_id: str
     cut: int
-    shown: bool  # whether the model read the passage: False for the no-passage control
     ranks: tuple[int, ...] | None  # each candidate's, in the official order: None if it gave no ranking
     requests: int
     usage: Usage
     usd: float
 
 
-def ranks(
-    model: ClosedModel, documents: dict[str, Document], questions: list[Question], *, shown: bool
-) -> list[Rank]:
+def ranks(model: ClosedModel, documents: dict[str, Document], questions: list[Question]) -> list[Rank]:
     """The model's answers to the questions: fewer than the questions if it hasn't answered them all."""
-    answers = cache.cached(model if shown else control(model), documents, questions)
+    answers = cache.cached(model, documents, questions)
     return [
         Rank(
             model.name,
             question.doc_id,
             question.cut,
-            shown,
             score.ranks(question, answer.ranking),
             answer.requests,
             answer.usage,
@@ -109,9 +102,9 @@ def opus_table(
     on the questions that no Opus refused, so they are compared on the same ones, though fewer than the
     ranking's."""
     common = cache.unrefused(opuses, documents, questions)
-    answers = [ranks(model, documents, common, shown=True) for model in opuses]
+    answers = [ranks(model, documents, common) for model in opuses]
     rows = [row for answered in answers if len(answered) == len(common) for row in answered]
-    return model_table(rows, [], opuses, {model.name: 0 for model in opuses}) if rows else pd.DataFrame()
+    return model_table(rows, opuses, {model.name: 0 for model in opuses}) if rows else pd.DataFrame()
 
 
 def write_ranks(rows: list[Rank]) -> None:
@@ -126,7 +119,6 @@ def write_ranks(rows: list[Rank]) -> None:
                     row.model,
                     row.doc_id,
                     row.cut,
-                    SHOWN if row.shown else HIDDEN,
                     "" if row.ranks is None else " ".join(map(str, row.ranks)),
                     row.requests,
                     *astuple(row.usage),
@@ -160,12 +152,9 @@ def question_counts(rows: list[Rank]) -> pd.Series:
     return scored(rows).groupby(["doc_id", "model"]).size().unstack().iloc[:, 0]
 
 
-def model_table(
-    rows: list[Rank], hidden_rows: list[Rank], models: list[ClosedModel], refused: dict[str, int]
-) -> pd.DataFrame:
-    """models.csv: a row per model, best score first, from its answers with the passage (rows) and to the
-    control (hidden_rows), if it was asked. refused counts the questions each model refused, which the rows
-    leave out. METHOD_DETAILS.md says what each column is."""
+def model_table(rows: list[Rank], models: list[ClosedModel], refused: dict[str, int]) -> pd.DataFrame:
+    """models.csv: a row per model, best score first, from its answers. refused counts the questions each
+    model refused, which the rows leave out. METHOD_DETAILS.md says what each column is."""
     by_model = scored(rows).groupby("model", sort=False)
     table = pd.DataFrame(
         {
@@ -179,7 +168,6 @@ def model_table(
     )
     by_document = document_scores(rows)[table.index]
     table["low"], table["high"] = score.intervals(by_document.to_numpy(), question_counts(rows).to_numpy())
-    table["no_passage"] = scored(hidden_rows).groupby("model")["score"].mean()
     table["refused"] = [refused[name] for name in table.index]
     by_name = {model.name: model for model in models}
     table["lab"] = [by_name[name].lab for name in table.index]
@@ -278,19 +266,13 @@ def report(
     left_out = [model for model in models if model.left_out]
     models = [model for model in models if not model.left_out]
     scored_questions = cache.unrefused(models, documents, questions)
-    hidden_questions = [question for question in control_questions(questions) if question in scored_questions]
-    hidden_questions = cache.unrefused(map(control, models), documents, hidden_questions)
     refused = {model.name: len(cache.refused(model, documents, questions)) for model in models}
     rows: list[Rank] = []
-    hidden_rows: list[Rank] = []
     for model in models:
-        answers = ranks(model, documents, scored_questions, shown=True)
-        hidden_answers = ranks(model, documents, hidden_questions, shown=False)
+        answers = ranks(model, documents, scored_questions)
         if len(answers) == len(scored_questions):
             rows += answers
-            if len(hidden_answers) == len(hidden_questions):
-                hidden_rows += hidden_answers
-    write_ranks(rows + hidden_rows)
+    write_ranks(rows)
     readme = README.read_text(encoding="utf-8")
     if not rows:
         CLOSED_SCORES.write_text(",".join(["model", *MODEL_COLUMNS]) + "\n")
@@ -298,7 +280,7 @@ def report(
             readme = with_block(readme, name, NOT_YET)
         README.write_text(readme, encoding="utf-8")
         return None
-    table = model_table(rows, hidden_rows, models, refused)
+    table = model_table(rows, models, refused)
     table.to_csv(CLOSED_SCORES, index_label="model", lineterminator="\n")
     began = closed.month_began(documents.values())
     marks = {m.name: SUPPOSED if m.supposed_cutoff else LATE for m in models if m.released >= began}

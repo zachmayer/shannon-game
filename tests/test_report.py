@@ -8,14 +8,14 @@ import pytest
 from stand_ins import post
 
 from shannon_game import report
-from shannon_game.answers import Answer, cache, control
+from shannon_game.answers import Answer, cache
 from shannon_game.closed import ClosedModel, Usage
 from shannon_game.questions import Question, by_document
 from shannon_game.score import score
 
 DOCUMENTS = {doc_id: post(doc_id, "# T\nhi there you") for doc_id in ("web_a", "web_b")}
 FOUR, THREE = ("there", "you", "T", "the"), ("you", "there", "T")
-# two questions of one document and one of another: the first and the third are the control's
+# two questions of one document and one of another
 FIRST, SECOND, THIRD = Question("web_a", 6, FOUR), Question("web_a", 12, THREE), Question("web_b", 6, FOUR)
 QUESTIONS = [FIRST, SECOND, THIRD]
 CLAUDE = ClosedModel("claude", "anthropic:claude", date(2026, 9, 1), 4.0, 0.2, 5.0, 20.0)
@@ -58,15 +58,12 @@ def cells(line: str) -> list[str]:
 
 @pytest.fixture
 def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Three models' answers: Claude's and GPT's to every question, Claude's to the control too, and
-    Gemini's to one question."""
+    """Three models' answers: Claude's and GPT's to every question, and Gemini's to one."""
     monkeypatch.chdir(tmp_path)
     Path("README.md").write_text(README)
     save(CLAUDE, {FIRST: (1, 2, 3, 4), SECOND: None, THIRD: (2, 1, 3, 4)})
     save(GPT, {FIRST: (4, 3, 2, 1), SECOND: (1, 2, 3), THIRD: (2, 3, 1, 4)}, thought_on=THIRD)
     save(GEMINI, {FIRST: (1, 2, 3, 4)})
-    save(control(CLAUDE), {FIRST: (2, 1, 3, 4), THIRD: (4, 3, 2, 1)})
-    save(control(GPT), {FIRST: (1, 2, 3, 4)})  # one of the control's two questions
 
 
 @pytest.mark.usefixtures("run")
@@ -77,7 +74,6 @@ def test_ranks_has_every_answer_of_each_model_that_answered_every_question() -> 
         "model",
         "doc_id",
         "cut",
-        "passage",
         "ranks",
         "requests",
         "input_tokens",
@@ -87,17 +83,15 @@ def test_ranks_has_every_answer_of_each_model_that_answered_every_question() -> 
         "reasoning_tokens",
         "usd",
     ]
-    assert [(row["model"], row["doc_id"], row["cut"], row["passage"], row["ranks"]) for row in rows] == [
-        ("gpt", "web_a", "6", "shown", "4 3 2 1"),  # each candidate's rank, in the official order
-        ("gpt", "web_a", "12", "shown", "1 2 3"),
-        ("gpt", "web_b", "6", "shown", "2 3 1 4"),  # its one control answer isn't the whole control: left out
-        ("claude", "web_a", "6", "shown", "1 2 3 4"),
-        ("claude", "web_a", "12", "shown", ""),  # no ranking
-        ("claude", "web_b", "6", "shown", "2 1 3 4"),
-        ("claude", "web_a", "6", "hidden", "2 1 3 4"),  # the control: the same questions, without the passage
-        ("claude", "web_b", "6", "hidden", "4 3 2 1"),
+    assert [(row["model"], row["doc_id"], row["cut"], row["ranks"]) for row in rows] == [
+        ("gpt", "web_a", "6", "4 3 2 1"),  # each candidate's rank, in the official order
+        ("gpt", "web_a", "12", "1 2 3"),
+        ("gpt", "web_b", "6", "2 3 1 4"),
+        ("claude", "web_a", "6", "1 2 3 4"),
+        ("claude", "web_a", "12", ""),  # no ranking
+        ("claude", "web_b", "6", "2 1 3 4"),
     ]
-    assert [row["requests"] for row in rows[3:6]] == ["1", "3", "1"]
+    assert [row["requests"] for row in rows[3:]] == ["1", "3", "1"]
     assert [row["reasoning_tokens"] for row in rows[:3]] == ["0", "0", "60"]
     tokens = ("input_tokens", "cache_read_tokens", "cache_write_tokens", "output_tokens")
     assert [rows[0][name] for name in tokens] == ["1000", "0", "0", "100"]
@@ -111,10 +105,9 @@ def test_a_question_any_model_refused_is_dropped_for_every_model_and_counted() -
     table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
     assert table is not None
     assert table["questions"].to_dict() == {"gpt": 2, "claude": 2}
-    assert {row["cut"] for row in read(report.RANKS) if row["doc_id"] == FIRST.doc_id} == {str(SECOND.cut)}
-    rows = read(report.RANKS)  # the control drops it too, and a model's cost is of the questions left
-    assert str(FIRST.cut) not in {row["cut"] for row in rows if row["doc_id"] == FIRST.doc_id}
-    costs = [float(row["usd"]) for row in rows if row["model"] == "claude" and row["passage"] == "shown"]
+    rows = read(report.RANKS)
+    assert {row["cut"] for row in rows if row["doc_id"] == FIRST.doc_id} == {str(SECOND.cut)}
+    costs = [float(row["usd"]) for row in rows if row["model"] == "claude"]  # of the questions left
     assert table["usd"]["claude"] == pytest.approx(sum(costs))
     assert "I dropped 1 questions" in Path("README.md").read_text()
     save(GEMINI, {SECOND: (1, 2, 3), THIRD: (1, 2, 3, 4)})  # and with the rest answered, it is
@@ -151,16 +144,6 @@ def test_the_opus_chart_shows_a_left_out_opus_on_the_questions_no_opus_refused()
 
 
 @pytest.mark.usefixtures("run")
-def test_a_control_question_any_model_refused_is_dropped_from_the_control_alone() -> None:
-    gave = Answer(None, f"{cache.REFUSED}: no", 1, Usage(1000, 0, 0, 0, 0), [])
-    cache.save(control(GPT), DOCUMENTS[FIRST.doc_id], {FIRST: gave})
-    table = report.report([GPT, CLAUDE], DOCUMENTS, QUESTIONS)
-    assert table is not None
-    assert table["questions"].to_dict() == {"gpt": 3, "claude": 3}
-    assert table["no_passage"]["claude"] == pytest.approx(score((4, 3, 2, 1)))
-
-
-@pytest.mark.usefixtures("run")
 def test_models_has_a_row_for_each_model_best_score_first() -> None:
     table = report.report([GPT, CLAUDE, GEMINI], DOCUMENTS, QUESTIONS)
     assert table is not None
@@ -174,11 +157,10 @@ def test_models_has_a_row_for_each_model_best_score_first() -> None:
     # drawing two documents with replacement gets one of them twice a quarter of the time
     ends = [float(claude["low"]), float(claude["high"])]
     assert ends == pytest.approx(sorted([(1 + 0) / 2, score((2, 1, 3, 4))]))
-    assert float(claude["no_passage"]) == pytest.approx((score((2, 1, 3, 4)) - 1) / 2)
-    # the answers with the passage alone, over the two documents asked about
+    # over the two documents asked about
     assert float(claude["usd"]) == pytest.approx(3 * 0.006)
     assert float(claude["usd_per_1000"]) == pytest.approx(1000 * 3 * 0.006 / 2)
-    assert (gpt["model"], gpt["unranked"], gpt["lab"], gpt["no_passage"]) == ("gpt", "0", "OpenAI", "")
+    assert (gpt["model"], gpt["unranked"], gpt["lab"]) == ("gpt", "0", "OpenAI")
     assert float(gpt["score"]) == pytest.approx((-1 + 1 + score((2, 3, 1, 4))) / 3)
     # one of its three answers came after thinking
     assert (float(claude["thought"]), float(gpt["thought"])) == (0, pytest.approx(1 / 3))
