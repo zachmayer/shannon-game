@@ -215,7 +215,7 @@ December 2026: 73 models answered the same 579 questions about 31 posts, 17 to 2
 - **The order holds:** for the 61 models in both months, the two orders correlate 0.97. Scores are 0.027 lower on average.
 - **Two changes to the method** could move scores too: 20 questions a post, up from 10, and a firmer request not to think.
 
-**The passage matters, though the ten phrases alone give more than half of a score:** asked every fifth question without the passage, models averaged 0.21 in November, against 0.37 with it, and 0.27 in December, against 0.40, when all 73 scored lower without it.
+**The passage matters, though the ten phrases alone give more than half of a score:** asked every fifth question again without the passage, models averaged 0.21 in November and 0.27 in December, against 0.37 and 0.40 with it on the same questions. In December all 73 scored lower without it.
 
 **December's releases**
 
